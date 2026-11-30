@@ -1,0 +1,14 @@
+# Source-of-truth documents: never reformatted (whitespace-only diffs would hide real changes).
+docs/cahier-des-charges.md
+docs/DECISIONS.md
+docs/HANDOFF.md
+docs/mockups/
+PLAN.md
+CLAUDE.md
+
+# Generated or vendored.
+frontend/src/app/core/api/
+node_modules/
+dist/
+coverage/
+.angular/

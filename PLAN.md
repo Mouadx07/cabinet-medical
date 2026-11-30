@@ -34,7 +34,7 @@ Do **not** carry over: the 3,000-line `app.component.ts`, localStorage persisten
 
 ## J1 · Tue 1 Dec — Foundations
 
-### T-01 — Monorepo scaffold `[ ]`
+### T-01 — Monorepo scaffold `[x]`
 - **Refs:** cahier §10.2, §12.4, ENF-08, ENF-27
 - **Build:** folders per `CLAUDE.md` §3; `README.md` (quick start); `.editorconfig`; `.gitignore`; `.env.example` (no real values); pre-commit (ruff, ruff-format, prettier, gitleaks); `docs/` with the cahier; `docs/adr/0001-stack.md`; PR template with checklist (requirement IDs, tests, screenshots, DoD); Conventional Commits.
 - **Done when:** `pre-commit run --all-files` passes on an empty project.

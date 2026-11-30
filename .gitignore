@@ -1,0 +1,58 @@
+# --- Environment and secrets (ENF-08) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+infra/certs/*
+!infra/certs/.gitkeep
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+staticfiles/
+media/
+
+# --- Node / Angular ---
+node_modules/
+dist/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# --- Playwright / e2e ---
+test-results/
+playwright-report/
+e2e/.auth/
+
+# --- Backups and dumps (never commit real data) ---
+backups/
+*.dump
+*.sql.gz
+*.gpg
+
+# --- AI evaluation outputs ---
+ai-service/eval/out/
+
+# --- OS / IDE ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# --- Claude Code local settings ---
+.claude/settings.local.json
