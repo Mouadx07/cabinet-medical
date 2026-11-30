@@ -2,9 +2,10 @@
 
 Chaque choix d’architecture important est consigné ici (ENF-30). Une fiche n’est jamais réécrite : une décision remplacée reçoit le statut « Remplacée par ADR-xxxx » et une nouvelle fiche est créée.
 
-| N°                    | Titre          | Statut   |
-| --------------------- | -------------- | -------- |
-| [0001](0001-stack.md) | Pile technique | Acceptée |
+| N°                          | Titre                                | Statut   |
+| --------------------------- | ------------------------------------ | -------- |
+| [0001](0001-stack.md)       | Pile technique                       | Acceptée |
+| [0002](0002-permissions.md) | Matrice des permissions dans le code | Acceptée |
 
 ## Modèle
 
