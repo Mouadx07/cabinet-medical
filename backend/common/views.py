@@ -10,12 +10,12 @@ from django.core.cache import cache
 from django.db import connection
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from drf_spectacular.utils import extend_schema
-from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from common.errors import MESSAGES, error_body
+from common.permissions import PublicEndpoint
 from common.schemas import HealthSerializer
 
 logger = logging.getLogger("medicab.health")
@@ -47,7 +47,7 @@ class HealthView(APIView):
     """Liveness for the container health check. Public, reveals no version or detail."""
 
     authentication_classes = []
-    permission_classes = [AllowAny]
+    permission_classes = [PublicEndpoint]
     throttle_classes = []
 
     @extend_schema(
