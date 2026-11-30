@@ -1,0 +1,178 @@
+# MediCAB stack (T-05, cahier §10 and §12, ENF-02, ENF-22, OBJ-08, D-27 → D-29).
+# Start with `make up` (creates .env and its secrets, then `docker compose up --build --wait`).
+#
+# Networks:
+#   internal  — no Internet, no published port: backend, postgres, redis, ai-service, mailpit.
+#   public    — the only network with published ports: nginx (443, 80 → 443), mailpit UI (127.0.0.1).
+#   ai-egress — ai-service only, to reach Ollama running natively on the host (D-29).
+
+name: medicab
+
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: '10m', max-file: '3' }
+
+services:
+  nginx:
+    <<: *defaults
+    build:
+      context: ./frontend
+      additional_contexts:
+        nginx: ./infra/nginx
+    image: medicab/nginx:local
+    ports:
+      - '443:443'
+      - '80:80'
+    volumes:
+      - ./infra/certs:/etc/nginx/mkcert:ro
+      - tls:/etc/nginx/tls
+      # Django static files (Swagger UI assets), collected by the backend at start.
+      - api-static:/usr/share/nginx/api-static:ro
+    networks: [public, internal]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/healthz']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    <<: *defaults
+    build: ./backend
+    image: medicab/backend:local
+    env_file: .env
+    environment:
+      # Overrides the value in .env (meant for running Django on the host).
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: '5432'
+      REDIS_URL: redis://redis:6379/0
+      AI_SERVICE_URL: http://ai-service:8001
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: '1025'
+    volumes:
+      - api-static:/app/staticfiles
+    networks: [internal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # `localhost` (not 127.0.0.1) so the Host header is in DJANGO_ALLOWED_HOSTS. 503 if the DB is down.
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=4)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  postgres:
+    <<: *defaults
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-medicab}
+      POSTGRES_USER: ${POSTGRES_USER:-medicab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env (lancer make up)}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Convenience only: migration common/0001 also creates the extensions (D-31).
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [internal]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -q']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    <<: *defaults
+    image: redis:7.4-alpine
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    networks: [internal]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ai-service:
+    <<: *defaults
+    build: ./ai-service
+    image: medicab/ai-service:local
+    # Only what the service needs: no database or Django secret (least privilege).
+    environment:
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?AI_SERVICE_TOKEN manquant dans .env (lancer make up)}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+      OLLAMA_READ_TIMEOUT: ${OLLAMA_READ_TIMEOUT:-60}
+    # No `ports`: reachable only from the backend on the internal network (IA-01, D-29).
+    expose: ['8001']
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    networks: [internal, ai-egress]
+    healthcheck:
+      # /health always answers 200, Ollama up or down (D-29, IA-04).
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=4)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  mailpit:
+    <<: *defaults
+    image: axllent/mailpit:v1.27
+    # UI on the host loopback only (D-28). SMTP 1025 stays on the internal network.
+    ports:
+      - '127.0.0.1:8025:8025'
+    networks: [internal, public]
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # Optional: Ollama in a container (`docker compose --profile ollama up -d`), then set
+  # OLLAMA_BASE_URL=http://ollama:11434 in .env. By default Ollama runs natively (D-29).
+  ollama:
+    <<: *defaults
+    image: ollama/ollama:0.12.6
+    profiles: [ollama]
+    volumes:
+      - ollama:/root/.ollama
+    networks: [internal, ai-egress]
+    healthcheck:
+      test: ['CMD', 'ollama', 'list']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+networks:
+  internal:
+    internal: true
+  public: {}
+  ai-egress: {}
+
+volumes:
+  pgdata: {}
+  tls: {}
+  api-static: {}
+  ollama: {}

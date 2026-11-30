@@ -1,0 +1,61 @@
+# Development override with hot reload (cahier §12.1). Used by `make dev`:
+#   docker compose -f compose.yaml -f infra/compose/dev.yml up --build --wait
+# Paths are relative to the project directory (the folder of compose.yaml).
+# Polling is used for file watching: bind mounts from Windows do not forward change events.
+
+services:
+  nginx:
+    volumes:
+      - ./infra/nginx/dev.conf:/etc/nginx/conf.d/medicab.conf:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+  frontend:
+    restart: unless-stopped
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm ci --no-audit --no-fund && npx ng serve --host 0.0.0.0 --port 4200 --poll 1000"
+    volumes:
+      - ./frontend:/app
+      # Linux node_modules and build cache stay in volumes, not in the Windows folder.
+      - frontend_node_modules:/app/node_modules
+      - frontend_angular_cache:/app/.angular
+    # `public` is needed for `npm ci`. No published port: reached through nginx only.
+    networks: [public]
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:4200/']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 180s
+
+  backend:
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+    command: ['python', 'manage.py', 'runserver', '0.0.0.0:8000']
+    volumes:
+      - ./backend:/app
+
+  ai-service:
+    environment:
+      WATCHFILES_FORCE_POLLING: 'true'
+    command:
+      [
+        'uvicorn',
+        'app.main:app',
+        '--host',
+        '0.0.0.0',
+        '--port',
+        '8001',
+        '--reload',
+        '--reload-dir',
+        '/app/app',
+      ]
+    volumes:
+      - ./ai-service/app:/app/app
+      - ./ai-service/prompts:/app/prompts
+
+volumes:
+  frontend_node_modules: {}
+  frontend_angular_cache: {}

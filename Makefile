@@ -2,7 +2,8 @@
 # T-01: lint/check run pre-commit. T-02: backend venv, tests and type checks.
 # T-03: frontend install, lint (ESLint + tsc), tests (Vitest + coverage) and bundle size.
 # T-04: AI service venv, tests (pytest + respx, coverage) and type checks.
-# The stack targets (up, down, seed, ...) are completed in T-05 and later.
+# T-05: Docker Compose stack (up, dev, down, logs) and infra tests. seed (T-25), api-client (T-07),
+# e2e, eval-ai, backup and restore are completed in later tasks.
 
 PYTHON ?= python
 PRE_COMMIT := $(PYTHON) -m pre_commit
@@ -16,12 +17,17 @@ else
   VENV_PY := .venv/bin/python
 endif
 
-# Throwaway PostgreSQL for the tests, bound to 127.0.0.1 only. Replaced by Compose in T-05.
+# Throwaway PostgreSQL for the tests, bound to 127.0.0.1 only. Kept apart from the Compose
+# stack on purpose: tests never touch the stack's data, and the stack publishes no DB port (D-28).
 TEST_DB := medicab-test-db
 TEST_DB_PORT := 55432
 
+# Compose stack (compose.yaml) and its development override with hot reload.
+COMPOSE := docker compose
+COMPOSE_DEV := $(COMPOSE) -f compose.yaml -f infra/compose/dev.yml
+
 .DEFAULT_GOAL := help
-.PHONY: help up down seed test test-db venv fe-install bundle-size e2e lint api-client check eval-ai backup restore hooks
+.PHONY: help env up dev down logs seed test test-db venv fe-install bundle-size e2e lint api-client check eval-ai backup restore hooks
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -54,35 +60,47 @@ bundle-size: $(FE_STAMP) ## Production build + initial bundle <= 500 KB gzip (EN
 
 check: lint test bundle-size ## Run before every commit: lint + test + bundle size (+ api-client drift from T-07)
 
-up: ## Start the full stack
-	@echo "make up : à venir (T-05)"
+env: ## Create .env from .env.example and generate its empty secrets (never overwrites)
+	@sh scripts/init-env.sh .env.example .env
 
-down: ## Stop the full stack
-	@echo "make down : à venir (T-05)"
+up: env ## Build and start the full stack (https://localhost)
+	$(COMPOSE) up -d --build --wait --remove-orphans
+	@echo "MediCAB : https://localhost | Mailpit : http://127.0.0.1:8025"
+
+dev: env ## Start the stack with hot reload (backend, AI service, Angular dev server)
+	$(COMPOSE_DEV) up -d --build --wait --remove-orphans
+	@echo "MediCAB (dev) : https://localhost | Mailpit : http://127.0.0.1:8025"
+
+down: ## Stop the full stack (data volumes are kept)
+	$(COMPOSE_DEV) down --remove-orphans
+
+logs: ## Follow the logs of the stack
+	$(COMPOSE_DEV) logs -f --tail=100
 
 seed: ## Load deterministic fictitious data
-	@echo "make seed : à venir (T-05)"
+	@echo "make seed : à venir (T-25)"
 
-test-db: ## Start the throwaway test PostgreSQL 16 on 127.0.0.1:55432 (until T-05)
+test-db: ## Start the throwaway test PostgreSQL 16 on 127.0.0.1:55432 (separate from the stack)
 	@docker start $(TEST_DB) >/dev/null 2>&1 || docker run -d --name $(TEST_DB) 		-p 127.0.0.1:$(TEST_DB_PORT):5432 		-e POSTGRES_USER=medicab -e POSTGRES_PASSWORD=medicab_test -e POSTGRES_DB=medicab 		postgres:16-alpine >/dev/null
 	@until docker exec $(TEST_DB) pg_isready -U medicab -q; do sleep 1; done
 
 test: test-db $(FE_STAMP) ## Unit and API tests with coverage (backend, AI service, frontend)
 	cd backend && $(VENV_PY) -m pytest
 	cd ai-service && $(VENV_PY) -m pytest
+	cd infra && ../backend/$(VENV_PY) -m pytest
 	cd frontend && npm run test:ci
 
 e2e: ## Playwright end-to-end + axe
-	@echo "make e2e : à venir (T-05)"
+	@echo "make e2e : à venir (T-47)"
 
 api-client: ## Regenerate the Angular API client
-	@echo "make api-client : à venir (T-05)"
+	@echo "make api-client : à venir (T-07)"
 
 eval-ai: ## AI evaluation report
-	@echo "make eval-ai : à venir (T-05)"
+	@echo "make eval-ai : à venir (T-36)"
 
 backup: ## Encrypted DB backup
-	@echo "make backup : à venir (T-05)"
+	@echo "make backup : à venir (T-49)"
 
 restore: ## Restore the DB from a backup
-	@echo "make restore : à venir (T-05)"
+	@echo "make restore : à venir (T-49)"
