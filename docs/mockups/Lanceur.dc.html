@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MediCAB — Lanceur d’applications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1F2937}
+a{color:inherit;text-decoration:none}
+.dots{background-color:#F9FAFB;background-image:radial-gradient(#D9DCE1 1px,transparent 1px);background-size:18px 18px}
+.tile:hover .ic{transform:translateY(-2px);box-shadow:0 6px 16px rgba(31,41,55,.14)}
+.tile:focus-visible .ic{outline:3px solid #714B67;outline-offset:3px}
+</style>
+</helmet>
+<div class="dots" style="min-height: 900px; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 14px 28px; gap: 16px; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="7" fill="#714B67"/><path d="M14 8v12M8 14h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+      <span style="font-weight: 700; font-size: 17px; letter-spacing: -0.2px">MediCAB</span>
+      <span style="font-size: 13px; color: #6B7280">· Cabinet de démonstration</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 18px">
+      <button aria-label="Rechercher (Ctrl+K)" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid #E5E7EB; border-radius: 6px; background: #fff; color: #6B7280; font: inherit; font-size: 13px; cursor: pointer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Rechercher<span style="border: 1px solid #E5E7EB; border-radius: 4px; padding: 1px 5px; font-size: 11px">Ctrl K</span>
+      </button>
+      <button aria-label="Notifications, 2 non lues" style="position: relative; width: 36px; height: 36px; border: 0; background: transparent; color: #374151; cursor: pointer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+        <span style="position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; border-radius: 8px; background: #D44C59; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px">2</span>
+      </button>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="font-size: 14px; font-weight: 500">{{userName}}</span>
+        <span style="width: 34px; height: 34px; border-radius: 8px; background: #017E84; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 14px">{{initials}}</span>
+      </div>
+    </div>
+  </header>
+
+  <main style="flex: 1; display: flex; justify-content: center; padding: 48px 24px 64px">
+    <nav aria-label="Applications" style="display: grid; grid-template-columns: repeat(6, minmax(0, 132px)); gap: 36px 28px; align-content: start; max-width: 960px">
+
+      <sc-if value="{{showPatients}}" hint-placeholder-val="{{ true }}">
+      <a class="tile" href="Patients.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <span class="ic" style="width: 96px; height: 96px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(31,41,55,.10); display: grid; place-items: center; transition: all .15s">
+          <svg width="58" height="58" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="15" r="9" fill="#F7A440"/><path d="M8 42c0-10 7-16 16-16s16 6 16 16z" fill="#714B67"/><path d="M24 26c9 0 16 6 16 16H24z" fill="#A47A9C"/></svg>
+        </span>
+        <span style="font-size: 15px; font-weight: 500">Patients</span>
+      </a>
+      </sc-if>
+
+      <sc-if value="{{showAgenda}}" hint-placeholder-val="{{ true }}">
+      <a class="tile" href="#" style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <span class="ic" style="width: 96px; height: 96px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(31,41,55,.10); display: grid; place-items: center; transition: all .15s">
+          <svg width="58" height="58" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="10" width="36" height="32" rx="6" fill="#21B799"/><rect x="6" y="10" width="36" height="11" rx="5" fill="#017E84"/><rect x="13" y="5" width="5" height="10" rx="2.5" fill="#1F2937"/><rect x="30" y="5" width="5" height="10" rx="2.5" fill="#1F2937"/><rect x="13" y="27" width="9" height="9" rx="2" fill="#fff"/></svg>
+        </span>
+        <span style="font-size: 15px; font-weight: 500">Agenda</span>
+      </a>
+      </sc-if>
+
+      <sc-if value="{{showWaiting}}" hint-placeholder-val="{{ true }}">
+      <a class="tile" href="SalleAttente.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <span class="ic" style="width: 96px; height: 96px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(31,41,55,.10); display: grid; place-items: center; transition: all .15s">
+          <svg width="58" height="58" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h28L24 24z" fill="#E46A5E"/><path d="M10 42h28L24 24z" fill="#F6C343"/><rect x="8" y="4" width="32" height="4" rx="2" fill="#714B67"/><rect x="8" y="40" width="32" height="4" rx="2" fill="#714B67"/></svg>
+        </span>
+        <span style="font-size: 15px; font-weight: 500">Salle d’attente</span>
+      </a>
+      </sc-if>
+
+      <sc-if value="{{showConsult}}" hint-placeholder-val="{{ true }}">
+      <a class="tile" href="Consultation.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <span class="ic" style="width: 96px; height: 96px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(31,41,55,.10); display: grid; place-items: center; transition: all .15s">
+          <svg width="58" height="58" viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="8" width="26" height="34" rx="5" fill="#4C9AE0"/><circle cx="33" cy="31" r="11" fill="#E46A5E"/><path d="M33 25v12M27 31h12" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>
+        </span>
+        <span style="font-size: 15px; font-weight: 500">Consultations</span>
+      </a>
+      </sc-if>
+
+      <sc-if value="{{showRx}}" hint-placeholder-val="{{ true }}">
+      <a class="tile" href="#" style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <span class="ic" style="width: 96px; height: 96px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(31,41,55,.10); display: grid; place-items: center; transition: all .15s">
+          <svg width="58" height="58" viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-40 24 24)"><path d="M24 8a8 8 0 0 1 8 8v8H16v-8a8 8 0 0 1 8-8z" fill="#714B67"/><path d="M16 24h16v8a8 8 0 0 1-16 0z" fill="#F7A440"/></g></svg>
+        </span>
+        <span style="font-size: 15px; font-weight: 500">Ordonnances</span>
+      </a>
+      </sc-if>
+
+      <sc-if value="{{showBilling}}" hint-placeholder-val="{{ true }}">
+      <a class="tile" href="#" style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <span class="ic" style="width: 96px; height: 96px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(31,41,55,.10); display: grid; place-items: center; transition: all .15s">
+          <svg width="58" height="58" viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="6" width="28" height="34" rx="4" fill="#F6C343"/><rect x="6" y="12" width="28" height="30" rx="4" fill="#017E84"/><path d="M12 22h16M12 28h16M12 34h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+        </span>
+        <span style="font-size: 15px; font-weight: 500">Facturation</span>
+      </a>
+      </sc-if>
+
+      <a class="tile" href="#" style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <span class="ic" style="width: 96px; height: 96px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(31,41,55,.10); display: grid; place-items: center; transition: all .15s">
+          <svg width="58" height="58" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="24" width="10" height="18" rx="3" fill="#E46A5E"/><rect x="19" y="14" width="10" height="28" rx="3" fill="#714B67"/><rect x="32" y="6" width="10" height="36" rx="3" fill="#F7A440"/></svg>
+        </span>
+        <span style="font-size: 15px; font-weight: 500">Tableaux de bord</span>
+      </a>
+
+
+      <sc-if value="{{showAudit}}" hint-placeholder-val="{{ true }}">
+      <a class="tile" href="#" style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <span class="ic" style="width: 96px; height: 96px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(31,41,55,.10); display: grid; place-items: center; transition: all .15s">
+          <svg width="58" height="58" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 40 10v12c0 11-7 18-16 22C15 40 8 33 8 22V10z" fill="#4C9AE0"/><path d="M24 4v40C15 40 8 33 8 22V10z" fill="#017E84"/><path d="m17 24 5 5 9-10" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <span style="font-size: 15px; font-weight: 500">Journal d’audit</span>
+      </a>
+      </sc-if>
+
+      <sc-if value="{{showUsers}}" hint-placeholder-val="{{ true }}">
+      <a class="tile" href="#" style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <span class="ic" style="width: 96px; height: 96px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(31,41,55,.10); display: grid; place-items: center; transition: all .15s">
+          <svg width="58" height="58" viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="16" r="7" fill="#E46A5E"/><circle cx="33" cy="18" r="6" fill="#F6C343"/><path d="M4 40c0-8 6-13 13-13s13 5 13 13z" fill="#714B67"/><path d="M26 40c0-7 3-11 8-11s10 4 10 11z" fill="#21B799"/></svg>
+        </span>
+        <span style="font-size: 15px; font-weight: 500">Utilisateurs</span>
+      </a>
+      </sc-if>
+
+      <sc-if value="{{showSettings}}" hint-placeholder-val="{{ true }}">
+      <a class="tile" href="#" style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+        <span class="ic" style="width: 96px; height: 96px; border-radius: 16px; background: #fff; box-shadow: 0 2px 6px rgba(31,41,55,.10); display: grid; place-items: center; transition: all .15s">
+          <svg width="58" height="58" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="11" width="36" height="5" rx="2.5" fill="#D1D5DB"/><rect x="6" y="22" width="36" height="5" rx="2.5" fill="#D1D5DB"/><rect x="6" y="33" width="36" height="5" rx="2.5" fill="#D1D5DB"/><circle cx="30" cy="13.5" r="6" fill="#714B67"/><circle cx="16" cy="24.5" r="6" fill="#F7A440"/><circle cx="34" cy="35.5" r="6" fill="#017E84"/></svg>
+        </span>
+        <span style="font-size: 15px; font-weight: 500">Paramètres</span>
+      </a>
+      </sc-if>
+
+    </nav>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"role":{"editor":"enum","options":["Médecin","Secrétaire","Responsable","Administrateur"],"default":"Médecin"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const role = this.props.role ?? 'Médecin';
+    const users = { 'Médecin': ['Dr Karim Benali', 'KB'], 'Secrétaire': ['Salma Idrissi', 'SI'], 'Responsable': ['Dr Karim Benali', 'KB'], 'Administrateur': ['Admin technique', 'AT'] };
+    const u = users[role] || users['Médecin'];
+    return {
+      userName: u[0], initials: u[1],
+      showPatients: role === 'Médecin' || role === 'Secrétaire',
+      showAgenda: role !== 'Administrateur',
+      showWaiting: role === 'Médecin' || role === 'Secrétaire',
+      showConsult: role === 'Médecin',
+      showRx: role === 'Médecin',
+      showBilling: role !== 'Administrateur',
+      showAudit: role === 'Responsable' || role === 'Administrateur',
+      showUsers: role === 'Administrateur',
+      showSettings: role === 'Responsable'
+    };
+  }
+}
+</script>
+</body>
+</html>

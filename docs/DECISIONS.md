@@ -1,0 +1,64 @@
+# DECISIONS.md — clarifications to the cahier des charges
+
+Answers to the pre-flight review of T-01 → T-13 (30 Nov 2026). These are **binding**. The cahier (`docs/cahier-des-charges.md`), `PLAN.md` and `CLAUDE.md` have been updated to match; if any text still disagrees, this file wins and the other text must be fixed.
+
+## Product and UX
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| D-01 | After login: dashboard or launcher? | **Launcher** (`/`) for every role. Dashboards are an app in the launcher. EF-01 updated. |
+| D-02 | "Paramètres" tile for the Admin? | **No.** Paramètres (clinic settings, acts, hours, doctor profiles) is Responsable only. Admin system health lives in Tableaux de bord (EF-56, action `dashboard.system_health`). |
+| D-03 | "Assistant IA" app tile | **Removed.** The AI lives inside the consultation. Launcher has 10 apps. |
+| D-04 | Systray bell in Lot 1 | **Kept, polled** (no real-time): every 30 s, doctor sees "patients arrivés pour vous" and "brouillons non finalisés depuis plus de 24 h"; secretary sees "rendez-vous à confirmer demain". No new model; computed on request. Real-time push stays Lot 3. |
+| D-05 | Page size | **25** everywhere. §9.3 updated to "1-25 / 200". |
+| D-06 | Dark mode timing | Tokens for light **and** dark exist from T-03/T-14 and components use tokens only from day 1. The theme toggle and the "works in dark" check start with T-55. Before T-55 the theme menu item is hidden. |
+| D-07 | Chatter attachments | **None in the chatter.** Medical attachments stay in the Dossier tab (doctor only, EF-24). Chatter = tracked changes + administrative internal notes. |
+
+## Roles, permissions, data
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| D-08 | Permission values | `yes`, `no`, `read`, `author` (creator of the record), `own` (scope limited to the user's own resources, e.g. a doctor's own agenda). |
+| D-09 | INPE, signature, stamp | On a **`DoctorProfile`** (one-to-one with a doctor User), managed by the **Responsable** (T-24). The Admin manages accounts only. Stamp added to the model. |
+| D-10 | Responsable and patient data | Sees **only** first name, last name and file number of patients embedded in agenda and invoices. No patient list, no contact data, no clinical data. |
+| D-11 | Clinical fields (RG-30) — hidden from non-doctors | Everything in: antecedents, allergies (incl. the allergy badge), current treatments, medical attachments, consultations (all fields incl. vitals and diagnosis), prescriptions and lines, certificates and letters, AI drafts, AI call records' links to consultations. **Not clinical:** appointment reason (administrative text, UI hint "pas de détail médical"), coverage organism, registration number, **ALD flag** (needed for AMO billing), invoice lines (act labels). |
+| D-12 | Internal notes | New entity `InternalNote` (author, resource type, resource id, text, created_at), append-only. On patients: readable and writable by Médecin and Secrétaire; UI hint "notes administratives uniquement". Clinical notes belong in consultations. |
+| D-13 | Audit of field changes | Administrative fields: store old and new values. Clinical fields: store only the field name ("champ modifié"), never values. |
+| D-14 | Last administrator | Cannot be deactivated **and** cannot have its role changed; an admin cannot deactivate itself or change its own role. |
+| D-15 | Patient record export (loi 09-08) | Action `patients.export_record`, doctor only, audited: JSON + PDF summary. Built in T-29 (backend) and T-31 (button). |
+
+## Authentication and security
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| D-16 | Locked account message | Same generic message as EF-02 ("E-mail ou mot de passe incorrect"). The account owner gets an email ("compte verrouillé 15 min") — sent only for existing accounts, so nothing leaks to the attacker. |
+| D-17 | Session lifetime | Access token 15 min (in memory). Refresh token in httpOnly cookie, **sliding 30 min** (enforces inactivity server-side), **absolute max 12 h**. Rotation + blacklist, with a **10 s grace** for the just-rotated token. |
+| D-18 | Multiple tabs | Only one tab refreshes at a time (Web Locks API), and it shares the new access token with the other tabs (BroadcastChannel). Logout in one tab logs out all tabs. |
+| D-19 | Forced password change | While `must_change_password` is true, every endpoint except `auth/change-password`, `auth/logout` and `auth/me` returns 403 `password_change_required`. |
+| D-20 | CSRF on cookie endpoints | `auth/refresh` and `auth/logout` require header `X-Requested-With: MediCAB` **and** an `Origin` matching the app's origin; the cookie is `SameSite=Strict; Secure; HttpOnly; Path=/api/auth`. |
+| D-21 | Failed login with unknown email | Audit event with `actor = null`, IP, and `details.email_sha256` (hash of the normalized typed email) — never the raw text. |
+| D-22 | Login throttle | Rate from setting `LOGIN_THROTTLE_RATE` (default `10/min`, raised in tests/CI). Throttle cache = **Redis** (shared across gunicorn workers). Nginx sends `X-Real-IP`; Django trusts it only from the nginx container (`NUM_PROXIES = 1`). |
+| D-23 | 409 stale-version format | `{"code":"stale_version","message":"Modifié par <nom> à HH:MM","fields":{},"modified_by":"<nom>","modified_at":"<ISO>"}`. `BaseModel` gains **`updated_by`**. |
+
+## Infrastructure and tooling
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| D-24 | Repo | Branch `v2` of the fork **`Mouadx07/cabinet-medical`**. Old demo tagged `demo-v0`; read-only reference clone in `../demo-v0`. |
+| D-25 | Tools named in PLAN | **All tools named in `PLAN.md`, the cahier or `CLAUDE.md` are pre-approved** (pre-commit, gitleaks, respx, pydantic-settings, gunicorn, ng-openapi-gen, mkcert, pip-audit, Trivy, coverage, OWASP ZAP, k6, etc.). Anything else: ask. |
+| D-26 | Windows / `make` | `make` is required (Windows: `winget install ezwinports.make`; documented in README). "Only Docker" in §12 becomes "Docker and make". No PowerShell wrapper. |
+| D-27 | TLS certificate | Use mkcert certs from `infra/certs/` if present; otherwise nginx generates a self-signed cert at first start (openssl in the container). |
+| D-28 | Published ports | Public: nginx 443 (and 80 → redirect). Dev tools bound to **127.0.0.1 only**: Mailpit UI 8025. Nothing else published. |
+| D-29 | Ollama | Runs **natively** on the host. `OLLAMA_BASE_URL` default `http://host.docker.internal:11434`; `extra_hosts: ["host.docker.internal:host-gateway"]` on ai-service; ai-service is on the internal network **and** a non-internal network for host egress, with no published port; its `/health` reports Ollama status but never fails because of it. The `ollama` container is an optional compose profile. Default `OLLAMA_MODEL=qwen2.5:7b`. |
+| D-30 | Celery | **Lot 2 only** (T-56, reminders). PDFs are generated synchronously (≤ 2 s). Backups run in a small cron container (T-49). Redis is in Lot 1 for cache and throttling. |
+| D-31 | Postgres extensions | Created by a Django migration (`CreateExtension` for btree_gist, unaccent, pg_trgm) so test databases get them; init SQL kept as a convenience. |
+| D-32 | Custom user model timing | T-02 creates a minimal `accounts.User` (email login) and sets `AUTH_USER_MODEL` **before the first migration**; T-08 extends it. |
+| D-33 | Audit trigger vs test cleanup | Row-level `BEFORE UPDATE OR DELETE` trigger. `TRUNCATE` is not blocked (used by test cleanup); the production DB role is not granted TRUNCATE on the audit table. |
+| D-34 | Password history | New entity `PasswordHistory` (user, hash, created_at), last 3 kept (RG-03). |
+| D-35 | Design tokens timing | T-03 ships a minimal token file (colors, typography, radii — light and dark) so T-12/T-13 never hard-code colors; T-14 completes it. |
+| D-36 | Recette environment and nightly jobs | No remote server: the "recette" environment is the demo machine running the same Docker stack. CI has no deploy step. A scheduled GitHub Actions workflow runs nightly backup → restore on a seeded DB. k6 runs in T-58. |
+
+## Still pending (not blocking T-01 → T-13)
+
+- Supervisor validation of the cahier v2.0 (L-01).
+- Verify Moroccan public holiday dates (T-24) and AMO reimbursement rates (T-53).

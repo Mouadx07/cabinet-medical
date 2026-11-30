@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MediCAB — Fiche patient</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1F2937;background:#F9FAFB}
+a{color:inherit;text-decoration:none}
+dt{color:#6B7280;font-size:13px}dd{margin:0;font-size:14px}
+</style>
+</helmet>
+<div style="min-height: 1000px; display: flex; flex-direction: column">
+  <header style="height: 48px; background: #fff; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; gap: 20px; padding: 0 16px">
+    <a href="Lanceur.dc.html" aria-label="Retour au lanceur d’applications" style="display: grid; place-items: center; width: 32px; height: 32px; color: #374151">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="4" height="4" rx="1"/><rect x="7" y="1" width="4" height="4" rx="1"/><rect x="13" y="1" width="4" height="4" rx="1"/><rect x="1" y="7" width="4" height="4" rx="1"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="13" y="7" width="4" height="4" rx="1"/><rect x="1" y="13" width="4" height="4" rx="1"/><rect x="7" y="13" width="4" height="4" rx="1"/><rect x="13" y="13" width="4" height="4" rx="1"/></svg>
+    </a>
+    <span style="font-weight: 600; font-size: 16px">Patients</span>
+    <nav aria-label="Menu Patients" style="display: flex; gap: 4px; font-size: 14px; color: #4B5563">
+      <a href="Patients.dc.html" style="padding: 6px 10px; border-radius: 6px; background: #F3EEF2; color: #714B67; font-weight: 500">Patients</a>
+      <a href="#" style="padding: 6px 10px">Doublons</a>
+      <a href="#" style="padding: 6px 10px">Archivés</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <span style="font-size: 14px; font-weight: 500">Dr Karim Benali</span>
+      <span style="width: 30px; height: 30px; border-radius: 7px; background: #017E84; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px">KB</span>
+    </div>
+  </header>
+
+  <section style="background: #fff; border-bottom: 1px solid #E5E7EB; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+    <a href="Patients.dc.html" style="background: #714B67; color: #fff; font-size: 14px; font-weight: 500; padding: 7px 14px; border-radius: 6px">Nouveau</a>
+    <nav aria-label="Fil d’Ariane" style="font-size: 17px"><a href="Patients.dc.html" style="color: #017E84">Patients</a> <span style="color: #9CA3AF">/</span> <span style="font-weight: 500">Youssef Amrani</span></nav>
+    <span style="font-size: 12px; color: #1E7B34; display: inline-flex; align-items: center; gap: 4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Enregistré à 10:42</span>
+    <div style="margin-left: auto; font-size: 14px; color: #4B5563">3 / 200</div>
+  </section>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 16px; align-items: flex-start">
+    <main style="flex: 999 1 760px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+        <a href="SalleAttente.dc.html" style="background: #714B67; color: #fff; font-size: 14px; font-weight: 500; padding: 7px 14px; border-radius: 6px">Démarrer une consultation</a>
+        <button style="background: #fff; border: 1px solid #D1D5DB; color: #374151; font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 6px; cursor: pointer">Nouveau rendez-vous</button>
+        <button style="background: #fff; border: 1px solid #D1D5DB; color: #374151; font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 6px; cursor: pointer">Exporter le dossier</button>
+        <div role="group" aria-label="Statut du patient" style="margin-left: auto; display: flex; font-size: 13px">
+          <span style="padding: 6px 16px 6px 14px; background: #714B67; color: #fff; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); font-weight: 500">Actif</span>
+          <span style="padding: 6px 16px; background: #E5E7EB; color: #4B5563; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%); margin-left: -4px">À suivre</span>
+          <span style="padding: 6px 14px 6px 16px; background: #E5E7EB; color: #4B5563; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 8px 50%); margin-left: -4px">Archivé</span>
+        </div>
+      </div>
+
+      <article style="background: #fff; border: 1px solid #E5E7EB; border-radius: 8px; box-shadow: 0 1px 3px rgba(31,41,55,.06)">
+        <div style="display: flex; flex-wrap: wrap; border-bottom: 1px solid #E5E7EB">
+          <a href="#" style="flex: 1 1 120px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-right: 1px solid #E5E7EB"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#714B67" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span style="line-height: 1.2"><b style="display: block; font-size: 15px">3</b><span style="font-size: 12px; color: #6B7280">Rendez-vous</span></span></a>
+          <a href="Consultation.dc.html" style="flex: 1 1 120px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-right: 1px solid #E5E7EB"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#714B67" stroke-width="2" aria-hidden="true"><path d="M9 3h6v4H9zM6 5H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1M12 11v6M9 14h6"/></svg><span style="line-height: 1.2"><b style="display: block; font-size: 15px">5</b><span style="font-size: 12px; color: #6B7280">Consultations</span></span></a>
+          <a href="#" style="flex: 1 1 120px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-right: 1px solid #E5E7EB"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#714B67" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6"/></svg><span style="line-height: 1.2"><b style="display: block; font-size: 15px">4</b><span style="font-size: 12px; color: #6B7280">Documents</span></span></a>
+          <a href="#" style="flex: 1 1 120px; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-right: 1px solid #E5E7EB"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#714B67" stroke-width="2" aria-hidden="true"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg><span style="line-height: 1.2"><b style="display: block; font-size: 15px">2</b><span style="font-size: 12px; color: #6B7280">Factures</span></span></a>
+          <a href="#" style="flex: 1 1 140px; display: flex; align-items: center; gap: 10px; padding: 10px 14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D44C59" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16v.5"/></svg><span style="line-height: 1.2"><b style="display: block; font-size: 15px; color: #B4232F">250,00 MAD</b><span style="font-size: 12px; color: #6B7280">Solde dû</span></span></a>
+        </div>
+
+        <div style="padding: 24px 28px; display: flex; flex-direction: column; gap: 20px">
+          <div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap">
+            <span style="width: 72px; height: 72px; border-radius: 10px; background: #F3EEF2; color: #714B67; display: grid; place-items: center; font-size: 26px; font-weight: 600">YA</span>
+            <div style="display: flex; flex-direction: column; gap: 6px">
+              <h1 style="margin: 0; font-size: 26px; font-weight: 600">Youssef Amrani</h1>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                <span style="font-size: 12px; padding: 3px 8px; border-radius: 10px; background: #E6F2F3; color: #015E63">CNSS</span>
+                <span style="font-size: 12px; padding: 3px 8px; border-radius: 10px; background: #F3EEF2; color: #5A3A52">Hypertension</span>
+                <span style="font-size: 12px; padding: 3px 8px; border-radius: 10px; background: #EEF2FF; color: #3730A3">Rappels acceptés</span>
+              </div>
+            </div>
+          </div>
+          <div role="alert" style="display: flex; gap: 10px; align-items: center; background: #FCEBEC; border: 1px solid #F3C1C6; color: #8F1D28; border-radius: 6px; padding: 10px 14px; font-size: 14px">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18v.5"/></svg>
+            <span><b>Allergies :</b> Pénicillines (sévère — urticaire, œdème) · Arachide (modérée)</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px">
+            <dl style="margin: 0; display: grid; grid-template-columns: 150px 1fr; gap: 10px 12px">
+              <dt>N° de dossier</dt><dd>P-2026-00012</dd>
+              <dt>CIN</dt><dd>BE123456</dd>
+              <dt>Date de naissance</dt><dd>14/03/1984 (42 ans)</dd>
+              <dt>Sexe</dt><dd>Homme</dd>
+              <dt>Téléphone</dt><dd>06 12 34 56 78</dd>
+              <dt>E-mail</dt><dd>y.amrani@example.ma</dd>
+            </dl>
+            <dl style="margin: 0; display: grid; grid-template-columns: 170px 1fr; gap: 10px 12px">
+              <dt>Adresse</dt><dd>12 rue Ibn Sina, Maârif</dd>
+              <dt>Ville</dt><dd>Casablanca</dd>
+              <dt>Organisme</dt><dd>CNSS</dd>
+              <dt>N° d’immatriculation</dt><dd>123 456 789</dd>
+              <dt>ALD</dt><dd>Non</dd>
+              <dt>Contact d’urgence</dt><dd>Fatima Amrani · 06 98 76 54 32</dd>
+            </dl>
+          </div>
+
+          <div>
+            <div role="tablist" aria-label="Dossier du patient" style="display: flex; gap: 4px; border-bottom: 1px solid #E5E7EB; font-size: 14px; flex-wrap: wrap">
+              <button role="tab" aria-selected="true" style="border: 1px solid #E5E7EB; border-bottom-color: #fff; margin-bottom: -1px; background: #fff; font: inherit; font-weight: 500; padding: 8px 14px; border-radius: 6px 6px 0 0">Dossier médical</button>
+              <button role="tab" aria-selected="false" style="border: 0; background: none; font: inherit; color: #6B7280; padding: 8px 14px">Consultations</button>
+              <button role="tab" aria-selected="false" style="border: 0; background: none; font: inherit; color: #6B7280; padding: 8px 14px">Constantes</button>
+              <button role="tab" aria-selected="false" style="border: 0; background: none; font: inherit; color: #6B7280; padding: 8px 14px">Documents</button>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-top: 16px; font-size: 14px">
+              <div><h2 style="margin: 0 0 8px; font-size: 14px; font-weight: 600">Antécédents</h2><ul style="margin: 0; padding-left: 18px; line-height: 1.7"><li>Hypertension artérielle (2019)</li><li>Appendicectomie (2004)</li><li>Père : diabète de type 2</li><li>Tabac : sevré depuis 2021</li></ul></div>
+              <div><h2 style="margin: 0 0 8px; font-size: 14px; font-weight: 600">Traitements en cours</h2><ul style="margin: 0; padding-left: 18px; line-height: 1.7"><li>Amlodipine 5 mg — 1 cp le matin</li><li>Depuis le 02/09/2026</li></ul></div>
+              <div><h2 style="margin: 0 0 8px; font-size: 14px; font-weight: 600">Dernières constantes</h2><ul style="margin: 0; padding-left: 18px; line-height: 1.7"><li>TA <b style="color: #B45309">145/92</b> mmHg</li><li>Poids 82 kg · IMC 26,8</li><li>Le 24/11/2026</li></ul></div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <aside aria-label="Historique" style="flex: 1 1 340px; background: #fff; border: 1px solid #E5E7EB; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; gap: 8px">
+        <button style="background: #714B67; color: #fff; border: 0; font: inherit; font-size: 13px; font-weight: 500; padding: 6px 12px; border-radius: 6px; cursor: pointer">Ajouter une note</button>
+      </div>
+      <div style="font-size: 12px; color: #6B7280; display: flex; align-items: center; gap: 8px"><span style="flex: 1; height: 1px; background: #E5E7EB"></span>Aujourd’hui<span style="flex: 1; height: 1px; background: #E5E7EB"></span></div>
+      <sc-for list="{{log}}" as="e" hint-placeholder-count="4">
+        <div style="display: flex; gap: 10px">
+          <span style="flex: none; width: 30px; height: 30px; border-radius: 7px; background: {{e.color}}; color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 600">{{e.ini}}</span>
+          <div style="font-size: 13px; line-height: 1.5"><b style="font-weight: 600">{{e.who}}</b> <span style="color: #9CA3AF">· {{e.when}}</span><div style="color: #374151">{{e.what}}</div></div>
+        </div>
+      </sc-for>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { log: [
+      { ini: 'SI', color: '#017E84', who: 'Salma Idrissi', when: '10:42', what: 'Téléphone : 06 12 34 50 00 → 06 12 34 56 78' },
+      { ini: 'KB', color: '#714B67', who: 'Dr Karim Benali', when: '09:15', what: 'Consultation CONS-2026-00418 finalisée' },
+      { ini: 'KB', color: '#714B67', who: 'Dr Karim Benali', when: '09:02', what: 'Allergie ajoutée : Arachide (modérée)' },
+      { ini: 'SI', color: '#017E84', who: 'Salma Idrissi', when: '08:47', what: 'Rendez-vous du 01/12 marqué « Arrivé »' },
+      { ini: 'SI', color: '#017E84', who: 'Salma Idrissi', when: '12/01/2026', what: 'Fiche créée (doublon vérifié : aucun)' }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MediCAB — Consultation et assistant IA</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1F2937;background:#F9FAFB}
+a{color:inherit;text-decoration:none}
+label{font-size:12px;color:#6B7280;display:block;margin-bottom:4px}
+.f{width:100%;box-sizing:border-box;height:36px;border:1px solid #D1D5DB;border-radius:6px;padding:0 10px;font:inherit;font-size:14px}
+</style>
+</helmet>
+<div style="min-height: 1000px; display: flex; flex-direction: column">
+  <header style="height: 48px; background: #fff; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; gap: 20px; padding: 0 16px">
+    <a href="Lanceur.dc.html" aria-label="Retour au lanceur d’applications" style="display: grid; place-items: center; width: 32px; height: 32px; color: #374151">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="4" height="4" rx="1"/><rect x="7" y="1" width="4" height="4" rx="1"/><rect x="13" y="1" width="4" height="4" rx="1"/><rect x="1" y="7" width="4" height="4" rx="1"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="13" y="7" width="4" height="4" rx="1"/><rect x="1" y="13" width="4" height="4" rx="1"/><rect x="7" y="13" width="4" height="4" rx="1"/><rect x="13" y="13" width="4" height="4" rx="1"/></svg>
+    </a>
+    <span style="font-weight: 600; font-size: 16px">Consultations</span>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <span style="font-size: 14px; font-weight: 500">Dr Karim Benali</span>
+      <span style="width: 30px; height: 30px; border-radius: 7px; background: #017E84; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px">KB</span>
+    </div>
+  </header>
+
+  <section style="background: #fff; border-bottom: 1px solid #E5E7EB; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+    <nav aria-label="Fil d’Ariane" style="font-size: 17px"><a href="SalleAttente.dc.html" style="color: #017E84">Salle d’attente</a> <span style="color: #9CA3AF">/</span> <a href="FichePatient.dc.html" style="color: #017E84">Youssef Amrani</a> <span style="color: #9CA3AF">/</span> <span style="font-weight: 500">Consultation du 01/12/2026</span></nav>
+    <span style="font-size: 12px; color: #1E7B34">Brouillon enregistré à 10:51</span>
+  </section>
+
+  <div style="padding: 12px 16px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+    <button style="background: #714B67; color: #fff; border: 0; font: inherit; font-size: 14px; font-weight: 500; padding: 8px 14px; border-radius: 6px; cursor: pointer">Terminer et facturer</button>
+    <button style="background: #fff; border: 1px solid #D1D5DB; font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 6px; cursor: pointer">Finaliser</button>
+    <button style="background: #fff; border: 1px solid #D1D5DB; font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 6px; cursor: pointer">Prescrire</button>
+    <button style="background: #fff; border: 1px solid #D1D5DB; font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 6px; cursor: pointer">Certificat</button>
+    <div role="group" aria-label="Statut de la consultation" style="margin-left: auto; display: flex; font-size: 13px">
+      <span style="padding: 6px 18px 6px 14px; background: #714B67; color: #fff; font-weight: 500; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%)">Brouillon</span>
+      <span style="padding: 6px 14px 6px 18px; background: #E5E7EB; color: #4B5563; margin-left: -4px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 8px 50%)">Finalisée</span>
+    </div>
+  </div>
+
+  <div role="alert" style="margin: 12px 16px 0; display: flex; gap: 10px; align-items: center; background: #FCEBEC; border: 1px solid #F3C1C6; color: #8F1D28; border-radius: 6px; padding: 8px 14px; font-size: 14px">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18v.5"/></svg>
+    <span><b>Youssef Amrani, 42 ans</b> · Allergies : Pénicillines (sévère) · Arachide (modérée)</span>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; padding: 12px 16px 24px; align-items: flex-start">
+    <main style="flex: 1 1 560px; min-width: 0; background: #fff; border: 1px solid #E5E7EB; border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 18px">
+      <div>
+        <h2 style="margin: 0 0 10px; font-size: 15px; font-weight: 600">Constantes</h2>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+          <div><label for="ta">Tension (mmHg)</label><input id="ta" class="f" value="145 / 92" style="border-color: #E99D00; background: #FFF8E6"></div>
+          <div><label for="fc">FC (bpm)</label><input id="fc" class="f" value="78"></div>
+          <div><label for="t">Température (°C)</label><input id="t" class="f" value="" placeholder="—"></div>
+          <div><label for="sp">SpO2 (%)</label><input id="sp" class="f" value="98"></div>
+          <div><label for="po">Poids (kg)</label><input id="po" class="f" value="82"></div>
+          <div><label for="ta2">Taille (cm)</label><input id="ta2" class="f" value="175"></div>
+          <div><label for="imc">IMC (calculé)</label><input id="imc" class="f" value="26,8" readonly style="background: #F3F4F6"></div>
+          <div><label for="gl">Glycémie (g/L)</label><input id="gl" class="f" value="" placeholder="—"></div>
+        </div>
+        <p style="margin: 8px 0 0; font-size: 12px; color: #B45309">Tension au-dessus de 140/90 mmHg.</p>
+      </div>
+      <div>
+        <div style="display: flex; align-items: center; margin-bottom: 8px">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 600"><label for="notes" style="font-size: 15px; color: #1F2937; margin: 0">Notes du médecin</label></h2>
+          <button style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #D1D5DB; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#714B67" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Dicter</button>
+        </div>
+        <textarea id="notes" style="width: 100%; box-sizing: border-box; min-height: 190px; border: 1px solid #D1D5DB; border-radius: 6px; padding: 12px; font: inherit; font-size: 14px; line-height: 1.6; resize: vertical">Suivi HTA. Céphalées matinales depuis 1 sem, pas de douleur thoracique. Observance moyenne amlodipine (oublis le WE). TA 145/92, FC 78. Ex : RAS cardio-pulm. Plan : renforcer observance, MAPA ? Bilan rénal + iono. Contrôle 4 sem.</textarea>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <div><label for="dg">Diagnostic</label><input id="dg" class="f" value="HTA insuffisamment contrôlée"></div>
+        <div><label for="mo">Motif</label><input id="mo" class="f" value="Suivi tension"></div>
+      </div>
+    </main>
+
+    <aside aria-label="Assistant IA" style="flex: 1 1 460px; min-width: 0; background: #fff; border: 1px solid #E5E7EB; border-radius: 8px; display: flex; flex-direction: column">
+      <div style="padding: 14px 16px; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+        <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path d="M20 6c1.5 8 4 10.5 12 12-8 1.5-10.5 4-12 12-1.5-8-4-10.5-12-12 8-1.5 10.5-4 12-12z" fill="#714B67"/><path d="M36 26c1 5 2.5 6.5 7 7.5-4.5 1-6 2.5-7 7.5-1-5-2.5-6.5-7-7.5 4.5-1 6-2.5 7-7.5z" fill="#21B799"/></svg>
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600">Brouillon IA — compte rendu SOAP</h2>
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; background: #FDF3DC; color: #8A5A00">À valider par le médecin</span>
+        <span style="margin-left: auto; font-size: 13px; color: #4B5563">{{acceptedCount}} / 4 acceptées</span>
+      </div>
+      <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+        <sc-for list="{{sections}}" as="s" hint-placeholder-count="4">
+          <section style="border: 1px solid {{s.border}}; background: {{s.bg}}; border-radius: 8px; padding: 12px">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+              <span style="width: 22px; height: 22px; border-radius: 5px; background: #714B67; color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700">{{s.letter}}</span>
+              <h3 style="margin: 0; font-size: 14px; font-weight: 600">{{s.title}}</h3>
+              <span style="margin-left: auto; font-size: 12px; font-weight: 500; color: {{s.stateColor}}">{{s.stateLabel}}</span>
+            </div>
+            <p style="margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: #374151">{{s.text}}</p>
+            <div style="display: flex; gap: 6px">
+              <button onClick="{{s.accept}}" style="background: #714B67; color: #fff; border: 0; font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; cursor: pointer">Accepter</button>
+              <button style="background: #fff; border: 1px solid #D1D5DB; font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; cursor: pointer">Modifier</button>
+              <button onClick="{{s.reject}}" style="background: #fff; border: 1px solid #D1D5DB; color: #8F1D28; font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; cursor: pointer">Rejeter</button>
+            </div>
+          </section>
+        </sc-for>
+        <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 8px; padding: 12px; font-size: 13px; line-height: 1.6">
+          <b style="font-weight: 600">Informations manquantes</b>
+          <ul style="margin: 4px 0 8px; padding-left: 18px; color: #374151"><li>Température non mentionnée dans les notes</li><li>Glycémie non mentionnée dans les notes</li></ul>
+          <b style="font-weight: 600; color: #8A5A00">Avertissement</b>
+          <p style="margin: 4px 0 0; color: #374151">« MAPA ? » est formulé comme une question : repris tel quel, à confirmer.</p>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: #6B7280">Généré localement sur le serveur du cabinet · modèle qwen2.5:7b · prompt soap_v1 · 11,4 s · aucune donnée identifiante envoyée</p>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { st: { S: 'accepted', O: 'accepted', A: 'pending', P: 'pending' } }; }
+  renderVals() {
+    const base = [
+      { letter: 'S', title: 'Subjectif', text: 'Patient suivi pour HTA. Céphalées matinales depuis une semaine, sans douleur thoracique. Observance moyenne de l’amlodipine, avec des oublis le week-end.' },
+      { letter: 'O', title: 'Objectif', text: 'TA 145/92 mmHg, FC 78 bpm. Examen cardio-pulmonaire sans particularité.' },
+      { letter: 'A', title: 'Analyse', text: 'HTA insuffisamment contrôlée.' },
+      { letter: 'P', title: 'Plan', text: 'Renforcer l’observance. Bilan rénal et ionogramme. MAPA à discuter. Contrôle dans 4 semaines.' }
+    ];
+    const look = {
+      accepted: { label: 'Acceptée — reportée dans la consultation', color: '#1E7B34', border: '#B7E0C2', bg: '#F3FBF5' },
+      rejected: { label: 'Rejetée', color: '#8F1D28', border: '#F3C1C6', bg: '#FFF7F8' },
+      pending: { label: 'En attente de votre décision', color: '#6B7280', border: '#E5E7EB', bg: '#fff' }
+    };
+    const st = this.state.st;
+    const set = (k, v) => () => this.setState({ st: { ...this.state.st, [k]: v } });
+    const sections = base.map((s) => {
+      const l = look[st[s.letter]];
+      return { ...s, stateLabel: l.label, stateColor: l.color, border: l.border, bg: l.bg, accept: set(s.letter, 'accepted'), reject: set(s.letter, 'rejected') };
+    });
+    return { sections, acceptedCount: Object.values(st).filter((v) => v === 'accepted').length };
+  }
+}
+</script>
+</body>
+</html>

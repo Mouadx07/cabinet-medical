@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>MediCAB — Salle d’attente</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1F2937;background:#F9FAFB}
+a{color:inherit;text-decoration:none}
+.card:hover{box-shadow:0 4px 12px rgba(31,41,55,.12)}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column">
+  <header style="height: 48px; background: #fff; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; gap: 20px; padding: 0 16px">
+    <a href="Lanceur.dc.html" aria-label="Retour au lanceur d’applications" style="display: grid; place-items: center; width: 32px; height: 32px; color: #374151">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="4" height="4" rx="1"/><rect x="7" y="1" width="4" height="4" rx="1"/><rect x="13" y="1" width="4" height="4" rx="1"/><rect x="1" y="7" width="4" height="4" rx="1"/><rect x="7" y="7" width="4" height="4" rx="1"/><rect x="13" y="7" width="4" height="4" rx="1"/><rect x="1" y="13" width="4" height="4" rx="1"/><rect x="7" y="13" width="4" height="4" rx="1"/><rect x="13" y="13" width="4" height="4" rx="1"/></svg>
+    </a>
+    <span style="font-weight: 600; font-size: 16px">Salle d’attente</span>
+    <nav aria-label="Menu Salle d’attente" style="display: flex; gap: 4px; font-size: 14px; color: #4B5563">
+      <a href="#" style="padding: 6px 10px; border-radius: 6px; background: #F3EEF2; color: #714B67; font-weight: 500">Aujourd’hui</a>
+      <a href="#" style="padding: 6px 10px">Clôture de journée</a>
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+      <span style="font-size: 14px; font-weight: 500">Dr Karim Benali</span>
+      <span style="width: 30px; height: 30px; border-radius: 7px; background: #017E84; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px">KB</span>
+    </div>
+  </header>
+
+  <section style="background: #fff; border-bottom: 1px solid #E5E7EB; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px">
+    <span style="font-size: 18px; font-weight: 500">Mardi 1 décembre 2026</span>
+    <div style="flex: 1 1 320px; max-width: 560px; display: flex; align-items: center; border: 1px solid #D1D5DB; border-radius: 6px; height: 36px; padding: 0 10px; gap: 8px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span style="background: #E6F2F3; color: #015E63; font-size: 13px; padding: 3px 8px; border-radius: 4px"><b style="font-weight: 600">Médecin</b> Dr Karim Benali ×</span>
+      <span style="color: #9CA3AF; font-size: 14px">Rechercher…</span>
+    </div>
+    <div style="margin-left: auto; display: flex; gap: 20px; font-size: 13px; color: #4B5563">
+      <span>Attente moyenne <b style="color: #1F2937">14 min</b></span>
+      <span>Patients vus <b style="color: #1F2937">2 / 8</b></span>
+    </div>
+  </section>
+
+  <main style="flex: 1; padding: 16px; overflow-x: auto">
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(250px, 1fr)); gap: 16px; align-items: start">
+      <sc-for list="{{columns}}" as="col" hint-placeholder-count="4">
+        <section aria-label="{{col.title}}" style="background: #F1F2F4; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 2px 4px">
+            <span style="width: 10px; height: 10px; border-radius: 3px; background: {{col.dot}}"></span>
+            <h2 style="margin: 0; font-size: 14px; font-weight: 600">{{col.title}}</h2>
+            <span style="margin-left: auto; font-size: 12px; color: #6B7280; background: #fff; padding: 1px 8px; border-radius: 10px">{{col.count}}</span>
+          </div>
+          <sc-for list="{{col.cards}}" as="c" hint-placeholder-count="2">
+            <article class="card" style="background: #fff; border: 1px solid #E5E7EB; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span style="width: 32px; height: 32px; border-radius: 8px; background: #F3EEF2; color: #714B67; display: grid; place-items: center; font-size: 12px; font-weight: 600">{{c.ini}}</span>
+                <div style="line-height: 1.3"><a href="FichePatient.dc.html" style="font-weight: 600; font-size: 14px">{{c.name}}</a><div style="font-size: 12px; color: #6B7280">{{c.time}} · {{c.reason}}</div></div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+                <span style="font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #E6F2F3; color: #015E63">{{c.cov}}</span>
+                <sc-if value="{{c.allergy}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #FCEBEC; color: #8F1D28">Allergie</span></sc-if>
+                <span style="margin-left: auto; font-size: 12px; font-weight: 500; color: {{c.waitColor}}">{{c.wait}}</span>
+              </div>
+              <sc-if value="{{c.hasAction}}" hint-placeholder-val="{{ true }}">
+                <a href="{{c.href}}" style="text-align: center; font-size: 13px; font-weight: 500; padding: 7px; border-radius: 6px; background: {{c.btnBg}}; color: {{c.btnFg}}; border: 1px solid {{c.btnBorder}}">{{c.action}}</a>
+              </sc-if>
+            </article>
+          </sc-for>
+        </section>
+      </sc-for>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sec = { btnBg: '#fff', btnFg: '#374151', btnBorder: '#D1D5DB', href: '#' };
+    const pri = { btnBg: '#714B67', btnFg: '#fff', btnBorder: '#714B67', href: 'Consultation.dc.html' };
+    const quiet = '#6B7280', warn = '#B45309';
+    return { columns: [
+      { title: 'Confirmé', dot: '#17A2B8', count: 3, cards: [
+        { ini: 'NE', name: 'Nadia El Fassi', time: '11:00', reason: 'Contrôle', cov: 'CNOPS', allergy: false, wait: 'dans 25 min', waitColor: quiet, hasAction: true, action: 'Marquer arrivé', ...sec },
+        { ini: 'AC', name: 'Adam Chraibi', time: '11:20', reason: 'Première visite', cov: 'Aucune', allergy: false, wait: 'dans 45 min', waitColor: quiet, hasAction: true, action: 'Marquer arrivé', ...sec },
+        { ini: 'LH', name: 'Lina Haddad', time: '11:40', reason: 'Consultation', cov: 'CNOPS', allergy: true, wait: 'dans 65 min', waitColor: quiet, hasAction: true, action: 'Marquer arrivé', ...sec }
+      ] },
+      { title: 'Arrivé', dot: '#E99D00', count: 2, cards: [
+        { ini: 'YA', name: 'Youssef Amrani', time: '10:20', reason: 'Suivi tension', cov: 'CNSS', allergy: true, wait: 'attend depuis 18 min', waitColor: warn, hasAction: true, action: 'Appeler', ...pri },
+        { ini: 'SB', name: 'Sarah Bénali', time: '10:40', reason: 'Consultation', cov: 'CNSS', allergy: false, wait: 'attend depuis 6 min', waitColor: quiet, hasAction: true, action: 'Appeler', ...pri }
+      ] },
+      { title: 'En consultation', dot: '#714B67', count: 1, cards: [
+        { ini: 'OI', name: 'Omar Idrissi', time: '10:00', reason: 'Renouvellement', cov: 'CNSS · ALD', allergy: false, wait: 'depuis 12 min', waitColor: quiet, hasAction: true, action: 'Ouvrir la consultation', ...pri }
+      ] },
+      { title: 'Terminé', dot: '#28A745', count: 2, cards: [
+        { ini: 'MK', name: 'Mehdi Kettani', time: '09:40', reason: 'Certificat', cov: 'Aucune', allergy: false, wait: 'facturé', waitColor: '#1E7B34', hasAction: false, action: '', ...sec },
+        { ini: 'HZ', name: 'Hind Zerouali', time: '09:20', reason: 'Consultation', cov: 'AMO Tadamon', allergy: false, wait: 'à facturer', waitColor: warn, hasAction: true, action: 'Créer la facture', ...sec }
+      ] }
+    ] };
+  }
+}
+</script>
+</body>
+</html>
