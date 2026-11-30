@@ -45,6 +45,21 @@ La pile complète (`make up`, `make seed`, …) arrive avec la tâche T-05. `mak
 
 > **Ollama** tourne nativement sur l’hôte (D-29) : installer Ollama puis `ollama pull qwen2.5:7b`. L’application démarre même si Ollama est arrêté.
 
+### Service IA (`ai-service/`)
+
+Service FastAPI joignable **uniquement depuis Django** (IA-01) : toutes les routes `/v1/*` exigent l’en-tête `X-Service-Token` (valeur de `AI_SERVICE_TOKEN`, 32 caractères minimum ; sans elle le service refuse de démarrer).
+
+| Variable              | Défaut                              | Rôle                                                    |
+| --------------------- | ----------------------------------- | ------------------------------------------------------- |
+| `AI_SERVICE_TOKEN`    | — (obligatoire)                     | Jeton partagé avec Django                               |
+| `OLLAMA_BASE_URL`     | `http://host.docker.internal:11434` | Ollama natif sur l’hôte (D-29)                          |
+| `OLLAMA_MODEL`        | `qwen2.5:7b`                        | Modèle utilisé                                          |
+| `OLLAMA_READ_TIMEOUT` | `60`                                | Attente maximale d’une génération (s) ; connexion : 2 s |
+
+- `GET /health` (sans jeton, pour le contrôle de santé du conteneur) répond toujours 200 : `{"status":"ok","ollama":"up"|"down","model":"…"}`. Ollama arrêté n’empêche jamais le service de démarrer (IA-04).
+- Journaux JSON sur une ligne, avec identifiant de requête ; pour chaque appel au modèle : modèle, version, version du prompt, durée, jetons et résultat, **jamais le contenu** (IA-07).
+- `make venv` crée `ai-service/.venv` ; `make test` lance ses tests (pytest + respx, couverture ≥ 80 %) ; `make lint` vérifie ses types (mypy).
+
 ## Organisation du dépôt
 
 ```

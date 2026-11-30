@@ -1,12 +1,13 @@
 # MediCAB commands (CLAUDE.md §4, cahier §12.2).
 # T-01: lint/check run pre-commit. T-02: backend venv, tests and type checks.
 # T-03: frontend install, lint (ESLint + tsc), tests (Vitest + coverage) and bundle size.
+# T-04: AI service venv, tests (pytest + respx, coverage) and type checks.
 # The stack targets (up, down, seed, ...) are completed in T-05 and later.
 
 PYTHON ?= python
 PRE_COMMIT := $(PYTHON) -m pre_commit
 
-# Backend virtualenv (Python 3.12) in backend/.venv.
+# Python 3.12 virtualenvs in backend/.venv and ai-service/.venv.
 ifeq ($(OS),Windows_NT)
   PY312 ?= py -3.12
   VENV_PY := .venv/Scripts/python
@@ -28,8 +29,9 @@ help: ## List the available commands
 hooks: ## Install the git hooks (pre-commit + commit-msg)
 	$(PRE_COMMIT) install --hook-type pre-commit --hook-type commit-msg
 
-venv: ## Create backend/.venv (Python 3.12) and install backend dependencies
+venv: ## Create backend/.venv and ai-service/.venv (Python 3.12) with their dependencies
 	cd backend && $(PY312) -m venv .venv && $(VENV_PY) -m pip install -r requirements-dev.txt
+	cd ai-service && $(PY312) -m venv .venv && $(VENV_PY) -m pip install -r requirements-dev.txt
 
 # Frontend dependencies: reinstalled only when package-lock.json changes.
 FE_STAMP := frontend/node_modules/.install-stamp
@@ -43,6 +45,7 @@ fe-install: $(FE_STAMP) ## Install frontend dependencies (npm ci)
 lint: $(FE_STAMP) ## Lint, format check, types and missing migrations
 	$(PRE_COMMIT) run --all-files
 	cd backend && $(VENV_PY) -m mypy .
+	cd ai-service && $(VENV_PY) -m mypy .
 	cd backend && $(VENV_PY) manage.py makemigrations --check --dry-run --settings=config.settings.test
 	cd frontend && npm run lint
 
@@ -64,8 +67,9 @@ test-db: ## Start the throwaway test PostgreSQL 16 on 127.0.0.1:55432 (until T-0
 	@docker start $(TEST_DB) >/dev/null 2>&1 || docker run -d --name $(TEST_DB) 		-p 127.0.0.1:$(TEST_DB_PORT):5432 		-e POSTGRES_USER=medicab -e POSTGRES_PASSWORD=medicab_test -e POSTGRES_DB=medicab 		postgres:16-alpine >/dev/null
 	@until docker exec $(TEST_DB) pg_isready -U medicab -q; do sleep 1; done
 
-test: test-db $(FE_STAMP) ## Unit and API tests with coverage (backend, frontend; AI service from T-04)
+test: test-db $(FE_STAMP) ## Unit and API tests with coverage (backend, AI service, frontend)
 	cd backend && $(VENV_PY) -m pytest
+	cd ai-service && $(VENV_PY) -m pytest
 	cd frontend && npm run test:ci
 
 e2e: ## Playwright end-to-end + axe

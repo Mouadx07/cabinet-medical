@@ -1,0 +1,24 @@
+# Tool configuration for the AI service (T-04). Lint/format rules live in the root ruff.toml.
+
+[tool.pytest.ini_options]
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+addopts = "--strict-markers --cov --cov-report=term-missing:skip-covered --cov-fail-under=80"
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+skip_empty = true
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["pydantic.mypy"]
+exclude = ['^\.venv/']
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_incomplete_defs = false

@@ -1,0 +1,6 @@
+# Test and type-checking tools of the AI service (T-04). Exact pins.
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+respx==0.23.1
+mypy==2.4.1

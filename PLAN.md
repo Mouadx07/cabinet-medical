@@ -52,10 +52,11 @@ Do **not** carry over: the 3,000-line `app.component.ts`, localStorage persisten
 - **Tests:** app boots; 404 route; error interceptor maps a 400 into field errors.
 > Note for T-05: Angular build output is `frontend/dist/medicab/browser`; nginx needs SPA fallback (`try_files $uri /index.html`). Stack pinned to Angular 21 + PrimeNG 21.1.10 MIT (D-37). Dev: `npm start` proxies `/api` to `localhost:8000`.
 
-### T-04 — AI service skeleton `[ ]`
+### T-04 — AI service skeleton `[x]`
 - **Refs:** §7.4 IA-01, IA-04, IA-07
 - **Build:** FastAPI app, pydantic-settings, `/health` (reports Ollama reachability), `X-Service-Token` dependency on all `/v1/*` routes, Ollama client (httpx, `OLLAMA_BASE_URL` default `http://host.docker.internal:11434`, `OLLAMA_MODEL` default `qwen2.5:7b`, connect timeout 2 s, read timeout configurable; D-29), structured JSON logging without content. pytest + respx.
 - **Tests:** missing/invalid service token → 401; Ollama unreachable → `/health` returns 200 with `ollama: "down"`, no exception.
+> Deferred: no ASGI server yet. uvicorn is not pre-approved (D-25), so T-05 needs the owner to approve one (uvicorn, or gunicorn + uvicorn worker) before the ai-service container can run. Note for T-05: the service refuses to start with an empty/short `AI_SERVICE_TOKEN` (≥ 32 chars), and `/health` answers in ≤ ~2 s even if Ollama hangs.
 
 ### T-05 — Docker Compose + Makefile `[ ]`
 - **Refs:** §10 diagram, §12.1–12.2, ENF-02, ENF-22, OBJ-08
