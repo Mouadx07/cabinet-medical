@@ -582,41 +582,50 @@ L’interface reprend l’ergonomie d’Odoo 17 : un lanceur d’applications en
 | Mise en page | Tailwind CSS |
 | Agenda | FullCalendar (vues jour, semaine, mois, glisser-déposer) |
 | Graphiques | Apache ECharts |
-| Icônes d’applications | Jeu original de pictogrammes géométriques multicolores (SVG), dans l’esprit Odoo |
+| Icônes d’applications | Jeu original de pictogrammes au trait bicolores (SVG, trait 1,7 + une forme pleine à 18 % d’opacité) sur tuiles teintées ; jamais les couleurs, le logo ni les icônes d’Odoo (D-42) |
 | Icônes d’interface | Lucide |
-| Police | Inter, hébergée localement |
+| Polices | Manrope (600/700/800 : titres, noms d’applications, grands nombres) et Inter (400/500/600 : tout le reste), hébergées localement, sans CDN (D-42) |
 
 ### 9.2 Jetons de design
 
+Identité visuelle v2 (D-42) : ergonomie d’Odoo, apparence propre à MediCAB. Référence détaillée : `docs/ui-identity.md`. Toutes les couleurs passent par ces jetons (variables CSS) ; aucun code hexadécimal dans les composants.
+
 | Jeton | Thème clair | Thème sombre | Usage |
 | --- | --- | --- | --- |
-| primaire (aubergine) | #714B67 | #A47A9C | Bouton « Nouveau », action principale, étape active de la barre de statut |
-| secondaire (sarcelle) | #017E84 | #2EBCC3 | Liens, boutons secondaires, sélection |
-| fond | #F9FAFB | #111318 | Arrière-plan, lanceur (motif de points discret) |
-| surface | #FFFFFF | #1B1E24 | Fiches, cartes kanban, tableaux |
-| texte | #1F2937 | #E5E7EB | Texte principal |
-| texte secondaire | #6B7280 | #9CA3AF | Libellés, aides |
-| bordure | #E5E7EB | #2D323B | Séparateurs, champs |
-| succès | #28A745 | #4ADE80 | Payé, Terminé |
-| avertissement | #E99D00 | #FBBF24 | En attente, valeur anormale |
-| danger | #D44C59 | #F87171 | Allergie, erreur, suppression |
-| information | #17A2B8 | #38BDF8 | Confirmé, notifications |
+| `primary` | #0B6E6E | #3FB8B0 | Boutons principaux, menu actif, liens, progression |
+| `primary-hover` | #095B5B | #5CCBC3 | Survol, appui |
+| `primary-tint` | #E3F1F0 | #12302F | Pastille de menu actif, avatars, puces de couverture |
+| `accent` | #E8765C | #F08A71 | Mise en valeur décorative uniquement (jamais pour du texte) |
+| `accent-tint` | #FCEBE6 | #3A2018 | Bouton de dictée, tuile Consultations |
+| `bg` | #F6F5F2 | #0F1419 | Arrière-plan |
+| `surface` | #FFFFFF | #171D23 | Cartes, tableaux, panneaux |
+| `surface-muted` | #FAFAF8 | #1C232A | Lignes de regroupement, sections internes |
+| `text` | #14212B | #E6EAED | Texte principal |
+| `text-muted` | #5B6B76 | #9AA8B2 | Libellés, texte secondaire |
+| `border` | #E3E7EA | #2A333B | Bordures, séparateurs |
+| `border-strong` | #D5DBDF | #36414A | Champs, boutons secondaires |
+| `success` / `success-tint` | #1E7B4F / #E6F3EC | #4ADE80 / #12301F | Payé, Terminé, enregistré |
+| `warning` / `warning-tint` | #7A4F09 / #FBF1DE | #FBBF24 / #33280F | Valeur anormale, attente longue, à vérifier |
+| `danger` / `danger-tint` | #9E2B1E / #FBEAE8 | #F87171 / #3A1A17 | Allergies, erreurs, refus |
+| `info` / `info-tint` | #3949A3 / #E9ECF8 | #8B9CF2 / #1D2142 | Confirmé, puces de regroupement |
 
-Typographie : 12, 14 (texte courant), 16, 20, 24 px. Espacements sur une grille de 4 px. Rayons : 6 px pour les champs et boutons, 12 px pour les icônes du lanceur. Ombres légères sur les icônes et les fiches, comme Odoo. Tous les couples texte/fond respectent un contraste ≥ 4,5:1.
+Couples des tuiles d’applications (teinte / encre) : sarcelle #E3F1F0 / #0B6E6E, corail #FCEBE6 / #B44A2F, indigo #E9ECF8 / #3949A3, ambre #FBF1DE / #94600B, vert #E6F3EC / #1E7B4F, ardoise #ECEFF2 / #3D4B56.
+
+Typographie : Manrope pour les titres, Inter pour le reste ; échelle 12, 13, 14 (texte courant), 15, 16, 18, 20, 24, 30 px ; chiffres tabulaires dans les tableaux. Espacements sur une grille de 4 px. Rayons : 8 px (puces, petits boutons), 10 px (champs, boutons, icônes de la barre), 14–16 px (cartes, panneaux), 22 px (tuiles du lanceur), 20 px (pastilles). Pas d’ombre au repos sur la plupart des cartes, ombre douce au survol ; pas de dégradé, pas de carte à bordure gauche, pas d’emoji ; transitions de 150 à 250 ms qui respectent `prefers-reduced-motion`. Tous les couples texte/fond respectent un contraste ≥ 4,5:1 (`accent` n’est jamais utilisé pour du texte).
 
 ### 9.3 Structure des écrans façon Odoo
 
 | Élément | Comportement |
 | --- | --- |
-| Lanceur d’applications (accueil) | Grille d’icônes de 96 px (carrés blancs arrondis, pictogramme coloré, libellé dessous) sur fond à points ; seules les applications du rôle s’affichent ; taper au clavier filtre les applications |
+| Lanceur d’applications (accueil) | En haut, un bandeau « Aujourd’hui » (salutation, date, puis 3 cartes à jour propres au rôle, chacune ouvrant l’application : Médecin — rendez-vous du jour, salle d’attente, brouillons à finaliser ; Secrétaire — rendez-vous, salle d’attente, à facturer ; Responsable — encaissé du mois, impayés, taux d’absence ; Administrateur — services, dernière sauvegarde, comptes) et un grand champ de recherche central ; puis la grille de tuiles de 88 px (rayon 22 px, fond teinté, pictogramme au trait bicolore, libellé dessous) ; seules les applications du rôle s’affichent ; taper au clavier filtre les applications |
 | Applications | Patients, Agenda, Salle d’attente, Consultations, Ordonnances, Facturation, Tableaux de bord, Journal d’audit, Utilisateurs, Paramètres (l’assistant IA est intégré à la consultation ; Paramètres est réservé au Responsable) |
 | Barre supérieure | Bouton grille (retour au lanceur), nom de l’application, menus de l’application ; à droite : recherche Ctrl+K, notifications, avatar et menu utilisateur |
 | Panneau de contrôle | Fil d’Ariane, bouton « Nouveau », barre de recherche à facettes (Filtres, Regrouper par, Favoris), sélecteur de vue (liste, kanban, calendrier, graphique), pagination « 1-25 / 200 » |
 | Vue liste | Colonnes triables, sélection multiple avec actions groupées, regroupement repliable avec totaux |
 | Vue kanban | Cartes avec avatar, étiquettes colorées et statut ; colonnes par statut pour l’agenda du jour et la salle d’attente |
-| Vue formulaire | Boutons d’action à gauche, barre de statut en chevrons à droite (ex. Brouillon › Émise › Payée), « feuille » blanche centrée, champs sur deux colonnes, onglets |
+| Vue formulaire | Boutons d’action à gauche ; à droite, un contrôle de statut segmenté arrondi pour les fiches à 3 états au plus (patient) ou un indicateur d’étapes numérotées reliées par une ligne pour les fiches à circuit de validation (consultation, ordonnance, facture ; ex. Brouillon → Émise → Payée), étape courante en couleur primaire, transitions permises fournies par l’API ; « feuille » centrée, champs sur deux colonnes, onglets |
 | Boutons intelligents | En haut de la fiche patient : « 3 Rendez-vous », « 5 Consultations », « 2 Factures », « 450,00 MAD dû », chacun ouvrant la liste filtrée |
-| Historique (chatter) | Colonne à droite de chaque fiche : modifications (qui, quoi, quand, depuis le journal d’audit ; anciennes et nouvelles valeurs pour les champs administratifs, « champ modifié » seulement pour les champs cliniques) et notes internes administratives ; les pièces jointes médicales restent dans l’onglet Dossier, réservé au médecin |
+| Historique (chatter) | Colonne à droite de chaque fiche, en frise chronologique (ligne verticale, points colorés, zone de note en haut) : modifications (qui, quoi, quand, depuis le journal d’audit ; anciennes et nouvelles valeurs pour les champs administratifs, « champ modifié » seulement pour les champs cliniques) et notes internes administratives ; les pièces jointes médicales restent dans l’onglet Dossier, réservé au médecin |
 | Espace consultation | Notes à gauche, brouillon IA à droite, section par section ; bandeau allergies rouge permanent |
 
 ### 9.4 États obligatoires de chaque écran
