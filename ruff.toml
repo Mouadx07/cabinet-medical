@@ -1,0 +1,16 @@
+# Root ruff config (ENF-27). Service-level settings are refined in T-02 and T-04.
+target-version = "py312"
+line-length = 100
+extend-exclude = ["**/migrations/**"]
+
+[lint]
+select = ["E", "W", "F", "I", "B", "UP", "S", "DJ", "SIM", "RUF"]
+ignore = []
+
+[lint.per-file-ignores]
+"**/tests/**" = ["S101"]
+"**/test_*.py" = ["S101"]
+
+[format]
+quote-style = "double"
+line-ending = "lf"

@@ -1,0 +1,25 @@
+# Fiches de décision d’architecture (ADR)
+
+Chaque choix d’architecture important est consigné ici (ENF-30). Une fiche n’est jamais réécrite : une décision remplacée reçoit le statut « Remplacée par ADR-xxxx » et une nouvelle fiche est créée.
+
+| N°                    | Titre          | Statut   |
+| --------------------- | -------------- | -------- |
+| [0001](0001-stack.md) | Pile technique | Acceptée |
+
+## Modèle
+
+```markdown
+# ADR-xxxx — Titre
+
+- **Statut :** Proposée | Acceptée | Remplacée par ADR-yyyy
+- **Date :** JJ/MM/AAAA
+- **Exigences :** ENF-xx, RG-xx, D-xx
+
+## Contexte
+
+## Décision
+
+## Options écartées
+
+## Conséquences
+```
