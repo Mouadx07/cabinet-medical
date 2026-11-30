@@ -28,6 +28,8 @@ export const fr = {
       title: 'Connexion',
       heading: 'Connexion à MediCAB',
       pending: 'La page de connexion arrive avec la gestion des comptes.',
+      serviceDown:
+        'Le service MediCAB est momentanément indisponible. Réessayez dans quelques instants.',
     },
     appPlaceholder: {
       pending: 'Cette application est en cours de construction.',

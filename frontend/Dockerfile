@@ -10,9 +10,11 @@ COPY . .
 RUN npm run build
 
 # --- 2. nginx ----------------------------------------------------------------------------
-FROM nginx:1.28-alpine
+FROM nginx:1.30-alpine
 # openssl: self-signed certificate at first start when infra/certs has no mkcert cert (D-27).
-RUN apk add --no-cache openssl \
+# apk upgrade: OS security fixes released after the base image was published (ENF-09).
+RUN apk upgrade --no-cache \
+    && apk add --no-cache openssl \
     && rm -f /etc/nginx/conf.d/default.conf
 COPY --from=nginx default.conf /etc/nginx/conf.d/medicab.conf
 COPY --from=nginx snippets/ /etc/nginx/snippets/

@@ -8,6 +8,7 @@ the coding conventions
 
 # Generated or vendored.
 frontend/src/app/core/api/
+backend/openapi.yaml
 node_modules/
 dist/
 coverage/

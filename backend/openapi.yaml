@@ -1,0 +1,60 @@
+openapi: 3.0.3
+info:
+  title: MediCAB API
+  version: 0.1.0
+  description: API du système d’information du cabinet médical MediCAB.
+paths:
+  /api/health:
+    get:
+      operationId: health
+      description: Liveness for the container health check. Public, reveals no version
+        or detail.
+      summary: État du service
+      tags:
+      - health
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+components:
+  schemas:
+    Health:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        database:
+          $ref: '#/components/schemas/ServiceStateEnum'
+        cache:
+          $ref: '#/components/schemas/ServiceStateEnum'
+      required:
+      - cache
+      - database
+      - status
+    ServiceStateEnum:
+      enum:
+      - ok
+      - down
+      type: string
+      description: |-
+        * `ok` - ok
+        * `down` - down
+    StatusEnum:
+      enum:
+      - ok
+      - degraded
+      - error
+      type: string
+      description: |-
+        * `ok` - ok
+        * `degraded` - degraded
+        * `error` - error

@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/ng-openapi-gen/ng-openapi-gen-schema.json",
+  "input": "../backend/openapi.yaml",
+  "output": "src/app/core/api",
+  "removeStaleFiles": true,
+  "ignoreUnusedModels": false,
+  "indexFile": true,
+  "endOfLineStyle": "lf",
+  "silent": true
+}
