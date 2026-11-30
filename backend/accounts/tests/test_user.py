@@ -5,7 +5,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError, transaction
 
-from accounts.models import User
+from accounts.models import Role, User
 from accounts.tests.factories import TEST_PASSWORD, UserFactory
 
 
@@ -26,11 +26,11 @@ def test_d32_user_inherits_base_model_fields():
 
 @pytest.mark.django_db
 def test_d32_email_is_normalized_and_unique_case_insensitive():
-    user = User.objects.create_user(" Karim.Alaoui@Medicab.TEST ", TEST_PASSWORD)
+    user = User.objects.create_user(" Karim.Alaoui@Medicab.TEST ", TEST_PASSWORD, role=Role.MEDECIN)
 
     assert user.email == "karim.alaoui@medicab.test"
     with pytest.raises(IntegrityError), transaction.atomic():
-        User.objects.create_user("KARIM.ALAOUI@medicab.test", TEST_PASSWORD)
+        User.objects.create_user("KARIM.ALAOUI@medicab.test", TEST_PASSWORD, role=Role.MEDECIN)
 
 
 @pytest.mark.django_db

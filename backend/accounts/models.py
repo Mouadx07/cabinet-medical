@@ -1,17 +1,32 @@
-"""Minimal user model with e-mail login (D-32). Roles, lockout and history come in T-08."""
+"""User accounts (D-32, T-08): e-mail login, role, lockout state and password history.
+
+INPE, signature and stamp are not here: they live on `DoctorProfile` (D-09, T-24).
+"""
 
 from typing import Any, ClassVar
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
-from django.db import models
+from django.db import models, transaction
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 from common.models import BaseModel
+from common.validators import validate_moroccan_phone
+
+# RG-03 / D-34: number of password hashes kept per user (current one included).
+PASSWORD_HISTORY_SIZE = 3
 
 
 def normalize_email_address(email: str) -> str:
     """Logins are case-insensitive: store e-mails trimmed and lowercased."""
     return email.strip().lower()
+
+
+class Role(models.TextChoices):
+    MEDECIN = "MEDECIN", "Médecin"
+    SECRETAIRE = "SECRETAIRE", "Secrétaire"
+    RESPONSABLE = "RESPONSABLE", "Responsable du cabinet"
+    ADMIN = "ADMIN", "Administrateur technique"
 
 
 class UserManager(BaseUserManager["User"]):
@@ -25,6 +40,12 @@ class UserManager(BaseUserManager["User"]):
         user.save(using=self._db)
         return user
 
+    def create_superuser(self, email: str, password: str | None = None, **extra: Any) -> "User":
+        """Bootstrap account (`createsuperuser`): an active technical administrator."""
+        extra.setdefault("role", Role.ADMIN)
+        extra.setdefault("is_active", True)
+        return self.create_user(email, password, **extra)
+
     def get_by_natural_key(self, username: str | None) -> "User":
         return self.get(email=normalize_email_address(username or ""))
 
@@ -33,7 +54,14 @@ class User(BaseModel, AbstractBaseUser):
     email = models.EmailField("adresse e-mail", unique=True)
     first_name = models.CharField("prénom", max_length=150, blank=True)
     last_name = models.CharField("nom", max_length=150, blank=True)
+    phone = models.CharField(
+        "téléphone", max_length=13, blank=True, validators=[validate_moroccan_phone]
+    )
+    role = models.CharField("rôle", max_length=11, choices=Role.choices)
     is_active = models.BooleanField("actif", default=True)
+    must_change_password = models.BooleanField("mot de passe à changer", default=False)
+    failed_login_attempts = models.PositiveSmallIntegerField("échecs de connexion", default=0)
+    locked_until = models.DateTimeField("verrouillé jusqu’à", null=True, blank=True)
 
     objects: ClassVar[UserManager] = UserManager()
 
@@ -46,6 +74,9 @@ class User(BaseModel, AbstractBaseUser):
         verbose_name_plural = "utilisateurs"
         constraints: ClassVar[list[models.BaseConstraint]] = [
             models.UniqueConstraint(Lower("email"), name="accounts_user_email_ci_unique"),
+            models.CheckConstraint(
+                condition=models.Q(role__in=Role.values), name="accounts_user_role_valid"
+            ),
         ]
 
     def __str__(self) -> str:
@@ -53,10 +84,57 @@ class User(BaseModel, AbstractBaseUser):
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.email = normalize_email_address(self.email)
-        super().save(*args, **kwargs)
+        # AbstractBaseUser keeps the raw password in `_password` until the next save. Record the
+        # new hash only when this save really writes the password column (RG-03, D-34).
+        update_fields = kwargs.get("update_fields")
+        password_written = update_fields is None or "password" in update_fields
+        password_changed = self._password is not None and password_written  # type: ignore[attr-defined]
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if password_changed and self.has_usable_password():
+                PasswordHistory.record(self)
+
+    @property
+    def is_locked(self) -> bool:
+        return self.locked_until is not None and self.locked_until > timezone.now()
 
     def get_full_name(self) -> str:
         return f"{self.first_name} {self.last_name}".strip()
 
     def get_short_name(self) -> str:
         return self.first_name or self.email
+
+
+class PasswordHistory(models.Model):
+    """The last password hashes of a user, to refuse reusing them (RG-03, D-34).
+
+    Security metadata, not a business record: append-only, never edited, so it does not
+    carry the BaseModel version. The auto-increment key gives a strict order of insertion.
+    """
+
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="password_history")
+    password_hash = models.CharField("empreinte", max_length=128)
+    created_at = models.DateTimeField("date", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "historique des mots de passe"
+        verbose_name_plural = "historiques des mots de passe"
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(fields=["user", "-id"], name="accounts_pwh_user_recent"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} @ {self.created_at:%Y-%m-%d %H:%M}"
+
+    @classmethod
+    def recent_hashes(cls, user: User) -> list[str]:
+        rows = cls.objects.filter(user=user).order_by("-id")
+        return list(rows.values_list("password_hash", flat=True)[:PASSWORD_HISTORY_SIZE])
+
+    @classmethod
+    def record(cls, user: User) -> None:
+        cls.objects.create(user=user, password_hash=user.password)
+        keep = cls.objects.filter(user=user).order_by("-id")[:PASSWORD_HISTORY_SIZE]
+        kept = list(keep.values_list("pk", flat=True))
+        cls.objects.filter(user=user).exclude(pk__in=kept).delete()

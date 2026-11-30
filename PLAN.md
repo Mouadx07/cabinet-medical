@@ -81,8 +81,9 @@ Do **not** carry over: the 3,000-line `app.component.ts`, localStorage persisten
 ### T-08 — User model and accounts `[ ]`
 - **Refs:** EF-08–EF-11, RG-02, RG-03, RG-04, §11 (Utilisateur)
 - **Build:** custom `User` (email login, first/last name, phone, `role` ∈ {MEDECIN, SECRETAIRE, RESPONSABLE, ADMIN}, `is_active`, failed attempts, locked_until, must_change_password); `PasswordHistory` (D-34); password validators (12 chars, common list, not last 3); INPE/signature/stamp are NOT here (DoctorProfile, T-24, D-09); admin endpoints: list/search/filter, create (temporary password, must change), update, deactivate (revokes tokens), change role (audited old/new), unlock. Guard RG-04 extended by D-14 (no deactivation and no role change for self or the last active admin).
-- **Decisions:** D-09, D-14, D-34
+- **Decisions:** D-09, D-14, D-34, D-39, D-40, D-41
 - **Tests:** each EF/RG above; admin cannot deactivate or change the role of self or the last active admin; deactivated user's refresh fails immediately.
+> Progress (30 Nov 2026, D-41): model layer done (roles, phone, lockout fields, `PasswordHistory`, RG-03 validators). Endpoints wait for T-10 and T-11; reactivation added (D-40); temporary password typed by the admin (D-39).
 
 ### T-09 — Authentication API `[ ]`
 - **Refs:** EF-01–EF-07, RG-01, ENF-04, ENF-05
