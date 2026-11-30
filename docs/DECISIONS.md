@@ -45,7 +45,7 @@ Answers to the pre-flight review of T-01 → T-13 (30 Nov 2026), plus decisions 
 | ID | Question | Decision |
 | --- | --- | --- |
 | D-24 | Repo | Branch `v2` of the fork **`Mouadx07/cabinet-medical`**. Old demo tagged `demo-v0`; read-only reference clone in `../demo-v0`. |
-| D-25 | Tools named in PLAN | **All tools named in `PLAN.md`, the cahier or `CLAUDE.md` are pre-approved** (pre-commit, gitleaks, respx, pydantic-settings, gunicorn, ng-openapi-gen, mkcert, pip-audit, Trivy, coverage, OWASP ZAP, k6, etc.). Anything else: ask. |
+| D-25 | Tools named in PLAN | **All tools named in `PLAN.md`, the cahier or `CLAUDE.md` are pre-approved** (pre-commit, gitleaks, respx, pydantic-settings, gunicorn, ng-openapi-gen, mkcert, pip-audit, Trivy, coverage, OWASP ZAP, k6, etc.). Also approved by the project owner after T-04 (30 Nov 2026): **`uvicorn[standard]`**, the ASGI server of the ai-service. Anything else: ask. |
 | D-26 | Windows / `make` | `make` is required (Windows: `winget install ezwinports.make`; documented in README). "Only Docker" in §12 becomes "Docker and make". No PowerShell wrapper. |
 | D-27 | TLS certificate | Use mkcert certs from `infra/certs/` if present; otherwise nginx generates a self-signed cert at first start (openssl in the container). |
 | D-28 | Published ports | Public: nginx 443 (and 80 → redirect). Dev tools bound to **127.0.0.1 only**: Mailpit UI 8025. Nothing else published. |
