@@ -1,0 +1,51 @@
+"""Trace of every call to the local AI service (cahier §11 "Appel IA", IA-07).
+
+Metadata only: never the prompt, the notes or the generated text. The link to the
+consultation is added by the AI task (D-11 marks it clinical).
+"""
+
+import uuid
+from typing import ClassVar
+
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+
+
+class AICallResult(models.TextChoices):
+    SUCCESS = "success", "Succès"
+    INVALID_OUTPUT = "invalid_output", "Réponse invalide"
+    UNAVAILABLE = "unavailable", "Service indisponible"
+    TIMEOUT = "timeout", "Délai dépassé"
+    ERROR = "error", "Erreur"
+
+
+class AICall(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name="utilisateur",
+    )
+    feature = models.CharField("fonction", max_length=32)
+    model = models.CharField("modèle", max_length=100)
+    model_version = models.CharField("version du modèle", max_length=100, blank=True)
+    prompt_version = models.CharField("version du prompt", max_length=32)
+    duration_ms = models.PositiveIntegerField("durée (ms)")
+    prompt_tokens = models.PositiveIntegerField("jetons d’entrée", null=True, blank=True)
+    completion_tokens = models.PositiveIntegerField("jetons de sortie", null=True, blank=True)
+    result = models.CharField("résultat", max_length=16, choices=AICallResult.choices)
+    created_at = models.DateTimeField("date", default=timezone.now, db_index=True)
+
+    class Meta:
+        verbose_name = "appel IA"
+        verbose_name_plural = "appels IA"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(result__in=AICallResult.values), name="ai_call_result_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.feature} {self.model} {self.result}"

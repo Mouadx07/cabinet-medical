@@ -50,6 +50,12 @@ def _memo(owner: User) -> Any:
     return MemoFactory.create(doctor=owner)
 
 
+def _person(owner: User) -> Any:
+    from tests_support.factories import PersonFactory
+
+    return PersonFactory.create()
+
+
 def _scoped(
     action: str, method: Any, path: str, payload: dict[str, Any] | None = None
 ) -> list[EndpointCase]:
@@ -79,5 +85,17 @@ ENDPOINT_CASES: list[EndpointCase] = [
         "patch",
         "/api/_test/agenda-memos/{obj}",
         {"title": "Revue", "version": 1},
+    ),
+    # T-11: audit log (read only for Responsable and Admin) and chatter (D-12).
+    EndpointCase("audit.view", "get", "/api/audit/events"),
+    EndpointCase("audit.view", "post", "/api/audit/events", {}),
+    EndpointCase("audit.view", "get", "/api/audit/events/export"),
+    EndpointCase("patients.view", "get", "/api/chatter/person/{obj}", make_object=_person),
+    EndpointCase(
+        "patients.manage",
+        "post",
+        "/api/chatter/person/{obj}",
+        {"text": "Rappeler le patient"},
+        make_object=_person,
     ),
 ]

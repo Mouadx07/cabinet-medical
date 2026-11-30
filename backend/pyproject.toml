@@ -35,6 +35,11 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 strict_equality = true
 
+# django-filter ships no type hints and no stubs package is approved.
+[[tool.mypy.overrides]]
+module = ["django_filters", "django_filters.*"]
+ignore_missing_imports = true
+
 [[tool.mypy.overrides]]
 module = ["*.tests.*", "conftest", "tests_support.*"]
 disallow_untyped_defs = false
