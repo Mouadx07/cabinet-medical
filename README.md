@@ -14,40 +14,66 @@ Système d’information intégré pour un cabinet de médecine générale au Ma
 
 ## Prérequis
 
-- **Docker** (Docker Desktop sous Windows)
-- **make** — sous Windows : `winget install ezwinports.make`
-- **Git** avec fins de ligne LF : `git config core.autocrlf input`
-- **Python 3.12+** pour le backend et les hooks pre-commit
-- **Node.js 24** (≥ 24.0, Angular 21 — D-37) pour le frontend et Prettier
+- **Docker** (Docker Desktop sous Windows) et **make** — sous Windows : `winget install ezwinports.make` (D-26). C’est tout ce qu’il faut pour lancer l’application.
+- Pour développer et lancer les tests sur l’hôte : **Git** (avec Git Bash sous Windows) et fins de ligne LF (`git config core.autocrlf input`), **Python 3.12+**, **Node.js 24** (≥ 24.0, Angular 21 — D-37).
 
-## Démarrage rapide
+## Lancer l’application
 
 ```bash
 git clone https://github.com/Mouadx07/cabinet-medical.git medicab
 cd medicab
 git checkout v2
+make up
+```
 
-cp .env.example .env          # puis renseigner les secrets vides
+`make up` crée `.env` à partir de `.env.example` s’il n’existe pas, génère une valeur aléatoire pour chaque secret vide (`DJANGO_SECRET_KEY`, `POSTGRES_PASSWORD`, `AI_SERVICE_TOKEN`, `BACKUP_PASSPHRASE`) sans jamais écraser une valeur déjà renseignée, puis construit et démarre la pile et attend qu’elle soit saine.
+
+| Adresse                      | Service                                                           |
+| ---------------------------- | ----------------------------------------------------------------- |
+| https://localhost            | Application (Nginx : Angular, `/api` → Django) ; http → https     |
+| https://localhost/api/health | État de l’API                                                     |
+| http://127.0.0.1:8025        | Mailpit (e-mails de développement, accessible depuis l’hôte seul) |
+
+Rien d’autre n’est publié (D-28) : PostgreSQL, Redis et le service IA ne sont joignables que sur le réseau interne Docker.
+
+| Commande    | Effet                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| `make up`   | Construit et lance la pile (images de production)                                        |
+| `make dev`  | Même pile avec rechargement à chaud : Django `runserver`, uvicorn `--reload`, `ng serve` |
+| `make down` | Arrête la pile (les volumes de données sont conservés)                                   |
+| `make logs` | Suit les journaux                                                                        |
+| `make env`  | Crée ou complète `.env` seulement                                                        |
+| `make help` | Liste toutes les commandes                                                               |
+
+**Certificat HTTPS (D-27).** Sans action de votre part, Nginx génère au premier démarrage un certificat auto-signé : le navigateur affiche un avertissement. Pour un certificat reconnu, installer [mkcert](https://github.com/FiloSottile/mkcert) puis :
+
+```bash
+mkcert -install
+mkcert -cert-file infra/certs/cert.pem -key-file infra/certs/key.pem localhost 127.0.0.1 ::1
+make up
+```
+
+## Développer et tester sur l’hôte
+
+```bash
 python -m pip install pre-commit
 make hooks                    # installe les hooks pre-commit et commit-msg
-make venv                     # crée backend/.venv (Python 3.12) et installe les dépendances
+make venv                     # crée backend/.venv et ai-service/.venv (Python 3.12)
 make fe-install               # installe les dépendances du frontend (npm ci)
 make check                    # lint + tests + taille du bundle (ENF-15)
 ```
 
-Frontend en développement : `cd frontend && npm start` (http://localhost:4200, `/api` relayé vers `http://localhost:8000`). La page `/design-system` présente les jetons de design.
+Frontend seul : `cd frontend && npm start` (http://localhost:4200, `/api` relayé vers `http://localhost:8000`). La page `/design-system` présente les jetons de design.
 
-`make test` démarre automatiquement une base PostgreSQL 16 jetable (conteneur `medicab-test-db`, `127.0.0.1:55432`) : Docker doit être lancé.
+`make test` démarre automatiquement une base PostgreSQL 16 jetable, distincte de la pile (conteneur `medicab-test-db`, `127.0.0.1:55432`) : Docker doit être lancé. Il lance aussi les tests d’infrastructure (`infra/tests` : Compose, Nginx, `scripts/init-env.sh`).
 
 L’API expose `/api/health` ; le schéma OpenAPI et Swagger UI (`/api/schema`, `/api/docs`) sont actifs en développement et désactivés en production sauf si `API_DOCS_ENABLED=true`. Les URL de l’API ne se terminent jamais par `/`.
 
-La pile complète (`make up`, `make seed`, …) arrive avec la tâche T-05. `make help` liste les commandes.
-
-> **Ollama** tourne nativement sur l’hôte (D-29) : installer Ollama puis `ollama pull qwen2.5:7b`. L’application démarre même si Ollama est arrêté.
+> **Ollama** tourne nativement sur l’hôte (D-29) : installer Ollama puis `ollama pull qwen2.5:7b`. L’application démarre même si Ollama est arrêté (le service IA signale alors `"ollama":"down"`). Sans installation native, un conteneur optionnel existe : `docker compose --profile ollama up -d`, puis `OLLAMA_BASE_URL=http://ollama:11434` dans `.env` et `make up`.
 
 ### Service IA (`ai-service/`)
 
-Service FastAPI joignable **uniquement depuis Django** (IA-01) : toutes les routes `/v1/*` exigent l’en-tête `X-Service-Token` (valeur de `AI_SERVICE_TOKEN`, 32 caractères minimum ; sans elle le service refuse de démarrer).
+Service FastAPI (uvicorn) joignable **uniquement depuis Django** (IA-01) : aucun port publié, réseau interne plus un réseau de sortie pour joindre Ollama sur l’hôte (`host.docker.internal`). Toutes les routes `/v1/*` exigent l’en-tête `X-Service-Token` (valeur de `AI_SERVICE_TOKEN`, 32 caractères minimum ; sans elle le service refuse de démarrer).
 
 | Variable              | Défaut                              | Rôle                                                    |
 | --------------------- | ----------------------------------- | ------------------------------------------------------- |
@@ -63,13 +89,14 @@ Service FastAPI joignable **uniquement depuis Django** (IA-01) : toutes les rout
 ## Organisation du dépôt
 
 ```
-frontend/      Application Angular
+compose.yaml   Pile Docker (Nginx, Django, PostgreSQL, Redis, service IA, Mailpit)
+frontend/      Application Angular (et image Nginx)
 backend/       API Django (une application par domaine)
 ai-service/    Service FastAPI, prompts versionnés, jeu d’évaluation
 e2e/           Tests Playwright de bout en bout
-infra/         Nginx, Compose, scripts de sauvegarde, SQL d’initialisation
+infra/         Nginx, surcharge Compose de dev, tests d’infrastructure, SQL d’initialisation
 docs/          Cahier des charges, ADR, UML, rapports, maquettes
-scripts/       Outils du dépôt (hooks git)
+scripts/       Outils du dépôt (hooks git, init-env.sh)
 ```
 
 ## Conventions
