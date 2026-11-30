@@ -1,0 +1,10 @@
+# Runtime dependencies of the Django API (T-02). Exact pins; upgrade deliberately.
+Django==5.2.19
+djangorestframework==3.18.3
+djangorestframework_simplejwt==5.5.1
+django-filter==26.2
+drf-spectacular==0.30.0
+drf-spectacular-sidecar==2026.10.1
+argon2-cffi==25.1.0
+psycopg[binary]==3.3.9
+redis==8.2.0
