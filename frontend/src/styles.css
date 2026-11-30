@@ -1,0 +1,61 @@
+/* Global styles: Tailwind, design tokens (cahier §9.2, D-35) and Inter, self-hosted (§9.1). */
+@import 'tailwindcss';
+@import './styles/tokens.css';
+
+/* Inter served from our own bundle (no CDN). unicode-range in these files means
+   the browser only downloads the subsets a page actually uses. */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+
+/* Tailwind theme mapped to the tokens: use bg-primary, text-text-muted, rounded-control… */
+@theme inline {
+  --color-*: initial;
+  --color-primary: var(--mc-color-primary);
+  --color-on-primary: var(--mc-color-on-primary);
+  --color-secondary: var(--mc-color-secondary);
+  --color-bg: var(--mc-color-bg);
+  --color-surface: var(--mc-color-surface);
+  --color-text: var(--mc-color-text);
+  --color-text-muted: var(--mc-color-text-muted);
+  --color-border: var(--mc-color-border);
+  --color-success: var(--mc-color-success);
+  --color-warning: var(--mc-color-warning);
+  --color-danger: var(--mc-color-danger);
+  --color-info: var(--mc-color-info);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--mc-font-sans);
+
+  --text-xs: var(--mc-text-xs);
+  --text-sm: var(--mc-text-sm);
+  --text-base: var(--mc-text-base);
+  --text-lg: var(--mc-text-lg);
+  --text-xl: var(--mc-text-xl);
+
+  --radius-control: var(--mc-radius-control);
+  --radius-tile: var(--mc-radius-tile);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--mc-color-bg);
+    color: var(--mc-color-text);
+    font-family: var(--mc-font-sans);
+    font-size: var(--mc-text-sm);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+  }
+
+  /* Visible focus everywhere (ENF-19). */
+  :focus-visible {
+    outline: 3px solid var(--mc-color-primary);
+    outline-offset: 2px;
+  }
+}
