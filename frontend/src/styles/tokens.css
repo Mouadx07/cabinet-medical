@@ -1,0 +1,58 @@
+/*
+ * MediCAB design tokens — minimal set (D-35), completed in T-14.
+ * Source: cahier §9.2. Components never use hex colors: they use these variables
+ * (directly or through the Tailwind theme mapped in styles.css), so light and dark
+ * both work by construction. The dark theme is selected with data-theme="dark" on
+ * <html> (or on any element, e.g. the /design-system previews); the toggle arrives in
+ * T-55 (D-06).
+ */
+
+:root,
+[data-theme='light'] {
+  /* Colors — light */
+  --mc-color-primary: #714b67;
+  --mc-color-on-primary: #ffffff;
+  --mc-color-secondary: #017e84;
+  --mc-color-bg: #f9fafb;
+  --mc-color-surface: #ffffff;
+  --mc-color-text: #1f2937;
+  --mc-color-text-muted: #6b7280;
+  --mc-color-border: #e5e7eb;
+  --mc-color-success: #28a745;
+  --mc-color-warning: #e99d00;
+  --mc-color-danger: #d44c59;
+  --mc-color-info: #17a2b8;
+
+  /* Typography */
+  --mc-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mc-text-xs: 12px;
+  --mc-text-sm: 14px;
+  --mc-text-base: 16px;
+  --mc-text-lg: 20px;
+  --mc-text-xl: 24px;
+
+  /* Radii */
+  --mc-radius-control: 6px;
+  --mc-radius-tile: 12px;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  /* Colors — dark */
+  --mc-color-primary: #a47a9c;
+  --mc-color-on-primary: #111318;
+  --mc-color-secondary: #2ebcc3;
+  --mc-color-bg: #111318;
+  --mc-color-surface: #1b1e24;
+  --mc-color-text: #e5e7eb;
+  --mc-color-text-muted: #9ca3af;
+  --mc-color-border: #2d323b;
+  --mc-color-success: #4ade80;
+  --mc-color-warning: #fbbf24;
+  --mc-color-danger: #f87171;
+  --mc-color-info: #38bdf8;
+
+  color-scheme: dark;
+}

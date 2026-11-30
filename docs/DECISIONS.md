@@ -1,6 +1,6 @@
 # DECISIONS.md — clarifications to the cahier des charges
 
-Answers to the pre-flight review of T-01 → T-13 (30 Nov 2026). These are **binding**. The cahier (`docs/cahier-des-charges.md`), `PLAN.md` and `CLAUDE.md` have been updated to match; if any text still disagrees, this file wins and the other text must be fixed.
+Answers to the pre-flight review of T-01 → T-13 (30 Nov 2026), plus decisions added during the build (D-37 onwards). These are **binding**. The cahier (`docs/cahier-des-charges.md`), `PLAN.md` and `CLAUDE.md` have been updated to match; if any text still disagrees, this file wins and the other text must be fixed.
 
 ## Product and UX
 
@@ -57,6 +57,12 @@ Answers to the pre-flight review of T-01 → T-13 (30 Nov 2026). These are **bin
 | D-34 | Password history | New entity `PasswordHistory` (user, hash, created_at), last 3 kept (RG-03). |
 | D-35 | Design tokens timing | T-03 ships a minimal token file (colors, typography, radii — light and dark) so T-12/T-13 never hard-code colors; T-14 completes it. |
 | D-36 | Recette environment and nightly jobs | No remote server: the "recette" environment is the demo machine running the same Docker stack. CI has no deploy step. A scheduled GitHub Actions workflow runs nightly backup → restore on a seeded DB. k6 runs in T-58. |
+
+## Added during the build
+
+| ID | Question | Decision |
+| --- | --- | --- |
+| D-37 | Angular version vs PrimeNG licence (T-03, 30 Nov 2026) | **Angular 21 (21.2.x) + PrimeNG 21.1.10 (MIT)**, approved by the project owner. Reason: every PrimeNG for Angular 22 (22.x) ships under the proprietary key-based "PrimeUI" licence; the last MIT PrimeNG is 21.1.10 and requires Angular 21 (supported until about May 2027). **Overrides** cahier §10.1 "dernière version stable au sprint 0", CLAUDE.md §2 "latest stable" and the PLAN T-03 wording. Do not upgrade Angular or PrimeNG to 22+ without a new decision. Concrete packages for the pre-approved tools (D-25): Lucide = `@lucide/angular` (`lucide-angular` is deprecated); Inter self-hosted = `@fontsource/inter` (OFL, font files in our bundle, no CDN); ESLint = `eslint` + `@eslint/js` + `angular-eslint` + `typescript-eslint`; Tailwind 4 = `tailwindcss` + `@tailwindcss/postcss` + `postcss`; Vitest = Angular `@angular/build:unit-test` + `vitest` + `jsdom` + `@vitest/coverage-v8`; PrimeNG peer `@angular/cdk`. Node ≥ 24 on the host. |
 
 ## Still pending (not blocking T-01 → T-13)
 

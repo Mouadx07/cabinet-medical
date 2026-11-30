@@ -8,7 +8,7 @@ MediCAB is a web app for a general-practice clinic in Morocco: patients, medical
 
 - **Source of truth for requirements:** `docs/cahier-des-charges.md` (French). Every requirement has an ID:
   `EF-xx` functional · `RG-xx` business rule · `ENF-xx` non-functional · `IA-xx` AI · `CA-xx` acceptance · `M-xx` module.
-- **Binding clarifications:** `docs/DECISIONS.md` (D-01 → D-36). They override any older wording in the cahier, PLAN or this file.
+- **Binding clarifications:** `docs/DECISIONS.md` (D-01 → D-37). They override any older wording in the cahier, PLAN or this file.
 - **Source of truth for the work:** `PLAN.md`. Work on one task (`T-xx`) at a time.
 - **Repo:** branch `v2` of the fork `Mouadx07/cabinet-medical`. The old demo is tag `demo-v0`; a read-only clone may exist at `../demo-v0` (ideas only, never copy files).
 - **Deadline:** v1.0.0 (Lot 1) on 11 Dec 2026, v1.1.0 (delivery) on 14 Dec 2026.
@@ -20,7 +20,7 @@ If a requirement is ambiguous or two requirements conflict, **stop and ask**. Ne
 
 | Layer | Tech |
 | --- | --- |
-| Frontend | Angular (latest stable), standalone components, signals, strict TypeScript, Tailwind CSS, PrimeNG in **unstyled** mode, FullCalendar, Apache ECharts, Lucide icons, Inter (self-hosted) |
+| Frontend | Angular 21 (pinned with PrimeNG 21.1.x MIT — D-37), standalone components, signals, strict TypeScript, Tailwind CSS, PrimeNG in **unstyled** mode, FullCalendar, Apache ECharts, Lucide icons, Inter (self-hosted) |
 | Backend | Django 5.2 LTS, Django REST Framework, drf-spectacular, SimpleJWT, django-filter, argon2, WeasyPrint, Celery + Redis (Lot 2 reminders) |
 | Database | PostgreSQL 16 with `btree_gist`, `unaccent`, `pg_trgm` |
 | AI service | FastAPI, Pydantic v2, httpx, Ollama (local LLM, **runs natively on the host**, see §7), faster-whisper (Lot 2) |

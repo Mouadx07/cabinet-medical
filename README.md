@@ -7,7 +7,7 @@ Système d’information intégré pour un cabinet de médecine générale au Ma
 | Document                                                   | Rôle                                        |
 | ---------------------------------------------------------- | ------------------------------------------- |
 | [`docs/cahier-des-charges.md`](docs/cahier-des-charges.md) | Exigences (EF, RG, ENF, IA, CA, M)          |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md)                   | Clarifications contraignantes (D-01 → D-36) |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)                   | Clarifications contraignantes (D-01 → D-37) |
 | [`PLAN.md`](PLAN.md)                                       | Plan d’exécution, une tâche T-xx à la fois  |
 | [`CLAUDE.md`](CLAUDE.md)                                   | Conventions de code du dépôt                |
 | [`docs/adr/`](docs/adr/)                                   | Fiches de décision d’architecture (ENF-30)  |
@@ -17,7 +17,8 @@ Système d’information intégré pour un cabinet de médecine générale au Ma
 - **Docker** (Docker Desktop sous Windows)
 - **make** — sous Windows : `winget install ezwinports.make`
 - **Git** avec fins de ligne LF : `git config core.autocrlf input`
-- **Python 3.12+** et **Node.js 20+** pour les hooks pre-commit
+- **Python 3.12+** pour le backend et les hooks pre-commit
+- **Node.js 24** (≥ 24.0, Angular 21 — D-37) pour le frontend et Prettier
 
 ## Démarrage rapide
 
@@ -30,8 +31,11 @@ cp .env.example .env          # puis renseigner les secrets vides
 python -m pip install pre-commit
 make hooks                    # installe les hooks pre-commit et commit-msg
 make venv                     # crée backend/.venv (Python 3.12) et installe les dépendances
-make check                    # lint + tests
+make fe-install               # installe les dépendances du frontend (npm ci)
+make check                    # lint + tests + taille du bundle (ENF-15)
 ```
+
+Frontend en développement : `cd frontend && npm start` (http://localhost:4200, `/api` relayé vers `http://localhost:8000`). La page `/design-system` présente les jetons de design.
 
 `make test` démarre automatiquement une base PostgreSQL 16 jetable (conteneur `medicab-test-db`, `127.0.0.1:55432`) : Docker doit être lancé.
 

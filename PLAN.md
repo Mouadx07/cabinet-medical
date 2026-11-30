@@ -5,7 +5,7 @@ Execution plan derived from `docs/cahier-des-charges.md` (v2.0). Read `CLAUDE.md
 - **Start:** Tue 1 Dec 2026 (J1) · **v1.0.0 (Lot 1 accepted):** Fri 11 Dec (J11) · **v1.1.0 (delivery):** Mon 14 Dec (J14)
 - **One task = one Claude Code session = one commit (or small PR).** Tasks are sized for 1–3 hours.
 - Tick `[x]` when the task meets the Definition of Done (`CLAUDE.md` §10). If you defer part of a task, add a `> Deferred:` note under it.
-- **Binding clarifications:** `docs/DECISIONS.md` (D-01 → D-36). Read the decisions a task cites before planning it.
+- **Binding clarifications:** `docs/DECISIONS.md` (D-01 → D-37). Read the decisions a task cites before planning it.
 - **Approved UI mockups (30 Nov 2026):** `docs/mockups/` (source) and https://claude.ai/artifact/SaHuJHGPBPqNp1A8EKoeYH (clickable). Every UI task must match them: layout, tokens, wording, states.
 - **If a day overruns:** cut from Lot 2 (J12) first. Never cut tests, J11 hardening, or the bug bashes.
 
@@ -46,10 +46,11 @@ Do **not** carry over: the 3,000-line `app.component.ts`, localStorage persisten
 - **Tests:** health endpoint; error format on a validation error; stale `version` → 409 with `modified_by`/`modified_at` (on a dummy model); extensions exist in the test DB.
 > Note for T-05: `make test-db` (throwaway Postgres on 127.0.0.1:55432) is temporary until Compose; Swagger UI assets are under `/api/static/` (sidecar, `collectstatic`) and must be served by nginx/gunicorn in the demo stack.
 
-### T-03 — Frontend skeleton `[ ]`
+### T-03 — Frontend skeleton `[x]`
 - **Refs:** §9.1, §10.1, ENF-15, ENF-27
-- **Build:** Angular (latest stable) standalone, strict TS, OnPush default via schematics; Tailwind; PrimeNG unstyled; Inter self-hosted; Lucide; ESLint + Prettier; Vitest; lazy routes `/login`, `/` (launcher), `/apps/:app/...`, `/design-system`, 403/404 pages; HTTP interceptors: auth header, error → toast + `{code,message,fields}` mapping, request id; `i18n/fr.ts` strings file; minimal design tokens file (colors light + dark, typography, radii) used from day 1 (D-35).
+- **Build:** Angular (21, pinned by D-37) standalone, strict TS, OnPush default via schematics; Tailwind; PrimeNG unstyled; Inter self-hosted; Lucide; ESLint + Prettier; Vitest; lazy routes `/login`, `/` (launcher), `/apps/:app/...`, `/design-system`, 403/404 pages; HTTP interceptors: auth header, error → toast + `{code,message,fields}` mapping, request id; `i18n/fr.ts` strings file; minimal design tokens file (colors light + dark, typography, radii) used from day 1 (D-35).
 - **Tests:** app boots; 404 route; error interceptor maps a 400 into field errors.
+> Note for T-05: Angular build output is `frontend/dist/medicab/browser`; nginx needs SPA fallback (`try_files $uri /index.html`). Stack pinned to Angular 21 + PrimeNG 21.1.10 MIT (D-37). Dev: `npm start` proxies `/api` to `localhost:8000`.
 
 ### T-04 — AI service skeleton `[ ]`
 - **Refs:** §7.4 IA-01, IA-04, IA-07
