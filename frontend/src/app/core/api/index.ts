@@ -7,9 +7,19 @@ export { RequestBuilder } from './request-builder';
 export type { StrictHttpResponse } from './strict-http-response';
 export { Api } from './api';
 
+export type { AuditActionEnum } from './models/audit-action-enum';
+export type { AuditActor } from './models/audit-actor';
+export type { AuditEvent } from './models/audit-event';
+export type { AuditResultEnum } from './models/audit-result-enum';
+export type { Error } from './models/error';
 export type { Health } from './models/health';
+export type { PaginatedAuditEventList } from './models/paginated-audit-event-list';
 export type { ServiceStateEnum } from './models/service-state-enum';
 export type { StatusEnum } from './models/status-enum';
 
+export type { AuditEventsList$Params as AuditEventsList$Params } from './fn/audit/audit-events-list';
+export { auditEventsList as auditEventsList } from './fn/audit/audit-events-list';
+export type { AuditEventsExport$Params as AuditEventsExport$Params } from './fn/audit/audit-events-export';
+export { auditEventsExport as auditEventsExport } from './fn/audit/audit-events-export';
 export type { Health$Params as Health$Params } from './fn/health/health';
 export { health as health } from './fn/health/health';

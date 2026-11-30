@@ -3,6 +3,7 @@
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
+from audit.views import chatter_route
 from config.urls import handler404, handler500
 from tests_support.views import (
     AccountsProbeView,
@@ -25,6 +26,9 @@ urlpatterns = [
     path("api/_test/audit-probe", AuditProbeView.as_view(), name="audit-probe"),
     path("api/_test/unmapped", UnmappedView.as_view(), name="unmapped"),
     *router.urls,
+    # T-11: test chatter targets, with the patient actions (D-12).
+    chatter_route("person", "tests_support.person", view="patients.view", note="patients.manage"),
+    chatter_route("memo", "tests_support.memo", view="patients.view", note="patients.manage"),
     path("", include("config.urls")),
 ]
 

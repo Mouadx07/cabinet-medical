@@ -17,24 +17,44 @@ class StaleVersionError(Exception):
 
 
 def update_with_version[M: BaseModel](
-    instance: M, expected_version: int, actor: Any, **changes: Any
+    instance: M,
+    expected_version: int,
+    actor: Any,
+    *,
+    audit_action: str | None = None,
+    **changes: Any,
 ) -> M:
     """Apply `changes` only if the stored version is still `expected_version`.
 
     The row is locked for the duration of the check, so two concurrent writers holding the
     same version cannot both succeed. Returns the fresh, saved instance.
+
+    With `audit_action`, the changed fields are logged as a tracked change (old/new values for
+    administrative fields, name only for clinical ones — D-13) in the same transaction: the
+    event exists if and only if the update is committed.
     """
     model = type(instance)
     with transaction.atomic():
         current = model._base_manager.select_for_update().get(pk=instance.pk)
         if current.version != expected_version:
             raise StaleVersionError(current)
+        before = _snapshot(current, changes) if audit_action else {}
         for field, value in changes.items():
             setattr(current, field, value)
         current.version += 1
         current.updated_by = actor if getattr(actor, "is_authenticated", False) else None
         current.save()
+        if audit_action:
+            from audit.services import log_change
+
+            log_change(actor, audit_action, current, before, _snapshot(current, changes))
     return current
+
+
+def _snapshot(instance: BaseModel, fields: Any) -> dict[str, Any]:
+    from audit.services import snapshot
+
+    return snapshot(instance, fields)
 
 
 class VersionedModelSerializer(serializers.ModelSerializer):

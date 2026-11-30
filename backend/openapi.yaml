@@ -4,6 +4,234 @@ info:
   version: 0.1.0
   description: API du système d’information du cabinet médical MediCAB.
 paths:
+  /api/audit/events:
+    get:
+      operationId: audit_events_list
+      description: 'EF-59: the audit log, newest first, 25 per page.'
+      summary: Journal d’audit
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+          enum:
+          - account.locked
+          - ai.call
+          - consultation.finalize
+          - credit_note.issue
+          - data.export
+          - document.amend
+          - document.print
+          - invoice.issue
+          - login.failure
+          - login.success
+          - patient.archive
+          - patient.create
+          - patient.merge
+          - patient.update
+          - payment.record
+          - record.open
+          - record.update
+          - user.role_change
+        description: |-
+          * `login.success` - Connexion réussie
+          * `login.failure` - Connexion échouée
+          * `account.locked` - Verrouillage du compte
+          * `patient.create` - Création de patient
+          * `patient.update` - Modification de patient
+          * `patient.merge` - Fusion de patients
+          * `patient.archive` - Archivage de patient
+          * `record.open` - Ouverture d’un dossier clinique
+          * `consultation.finalize` - Finalisation
+          * `document.amend` - Avenant
+          * `document.print` - Impression
+          * `data.export` - Export
+          * `invoice.issue` - Facture émise
+          * `credit_note.issue` - Avoir
+          * `payment.record` - Paiement
+          * `user.role_change` - Changement de rôle
+          * `ai.call` - Appel IA
+          * `record.update` - Modification d’un enregistrement
+      - in: query
+        name: actor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: resource_id
+        schema:
+          type: string
+      - in: query
+        name: resource_type
+        schema:
+          type: string
+      - in: query
+        name: result
+        schema:
+          type: string
+          title: Résultat
+          enum:
+          - denied
+          - failure
+          - success
+        description: |-
+          * `success` - Succès
+          * `failure` - Échec
+          * `denied` - Refusé
+      tags:
+      - audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditEventList'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/audit/events/export:
+    get:
+      operationId: audit_events_export
+      description: 'EF-59: CSV export of the filtered audit log. The export itself
+        is audited (EF-57).'
+      summary: Exporter le journal d’audit (CSV)
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+          enum:
+          - account.locked
+          - ai.call
+          - consultation.finalize
+          - credit_note.issue
+          - data.export
+          - document.amend
+          - document.print
+          - invoice.issue
+          - login.failure
+          - login.success
+          - patient.archive
+          - patient.create
+          - patient.merge
+          - patient.update
+          - payment.record
+          - record.open
+          - record.update
+          - user.role_change
+      - in: query
+        name: actor
+        schema:
+          type: string
+          format: uuid
+        description: Utilisateur
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Premier jour inclus
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Dernier jour inclus
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - csv
+          - json
+      - in: query
+        name: resource_id
+        schema:
+          type: string
+      - in: query
+        name: resource_type
+        schema:
+          type: string
+      - in: query
+        name: result
+        schema:
+          type: string
+          enum:
+          - denied
+          - failure
+          - success
+      tags:
+      - audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/health:
     get:
       operationId: health
@@ -27,6 +255,147 @@ paths:
           description: ''
 components:
   schemas:
+    AuditActionEnum:
+      enum:
+      - login.success
+      - login.failure
+      - account.locked
+      - patient.create
+      - patient.update
+      - patient.merge
+      - patient.archive
+      - record.open
+      - consultation.finalize
+      - document.amend
+      - document.print
+      - data.export
+      - invoice.issue
+      - credit_note.issue
+      - payment.record
+      - user.role_change
+      - ai.call
+      - record.update
+      type: string
+      description: |-
+        * `login.success` - Connexion réussie
+        * `login.failure` - Connexion échouée
+        * `account.locked` - Verrouillage du compte
+        * `patient.create` - Création de patient
+        * `patient.update` - Modification de patient
+        * `patient.merge` - Fusion de patients
+        * `patient.archive` - Archivage de patient
+        * `record.open` - Ouverture d’un dossier clinique
+        * `consultation.finalize` - Finalisation
+        * `document.amend` - Avenant
+        * `document.print` - Impression
+        * `data.export` - Export
+        * `invoice.issue` - Facture émise
+        * `credit_note.issue` - Avoir
+        * `payment.record` - Paiement
+        * `user.role_change` - Changement de rôle
+        * `ai.call` - Appel IA
+        * `record.update` - Modification d’un enregistrement
+    AuditActor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    AuditEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Horodatage
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/AuditActor'
+          nullable: true
+          readOnly: true
+        actor_role:
+          type: string
+          readOnly: true
+          title: Rôle
+        action:
+          $ref: '#/components/schemas/AuditActionEnum'
+        action_label:
+          type: string
+        resource_type:
+          type: string
+          readOnly: true
+          title: Type de ressource
+        resource_id:
+          type: string
+          readOnly: true
+          title: Identifiant de ressource
+        ip:
+          type: string
+          readOnly: true
+          nullable: true
+          title: Adresse IP
+        request_id:
+          type: string
+          readOnly: true
+          title: Identifiant de requête
+        result:
+          $ref: '#/components/schemas/AuditResultEnum'
+        details:
+          type: object
+          additionalProperties: {}
+          description: Détails non cliniques de l’événement.
+      required:
+      - action
+      - action_label
+      - actor
+      - actor_role
+      - created_at
+      - details
+      - id
+      - ip
+      - request_id
+      - resource_id
+      - resource_type
+      - result
+    AuditResultEnum:
+      enum:
+      - success
+      - failure
+      - denied
+      type: string
+      description: |-
+        * `success` - Succès
+        * `failure` - Échec
+        * `denied` - Refusé
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Code d’erreur stable, en snake_case.
+        message:
+          type: string
+          description: Message en français pour l’utilisateur.
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: Erreurs par champ ; vide si l’erreur ne concerne aucun champ.
+      required:
+      - code
+      - fields
+      - message
     Health:
       type: object
       properties:
@@ -40,6 +409,29 @@ components:
       - cache
       - database
       - status
+    PaginatedAuditEventList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
     ServiceStateEnum:
       enum:
       - ok
@@ -58,3 +450,8 @@ components:
         * `ok` - ok
         * `degraded` - degraded
         * `error` - error
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

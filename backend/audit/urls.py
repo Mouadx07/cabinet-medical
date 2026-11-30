@@ -1,0 +1,13 @@
+"""Audit log routes (no trailing slash, CLAUDE.md §5).
+
+Chatter routes live with their own app (`audit.views.chatter_route`).
+"""
+
+from django.urls import path
+
+from audit.views import AuditEventExportView, AuditEventListView
+
+urlpatterns = [
+    path("api/audit/events", AuditEventListView.as_view(), name="audit-events"),
+    path("api/audit/events/export", AuditEventExportView.as_view(), name="audit-events-export"),
+]

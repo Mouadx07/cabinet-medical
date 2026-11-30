@@ -46,6 +46,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "common.request_context.RequestContextMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -61,6 +62,10 @@ TEMPLATES = [
         "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
     }
 ]
+
+# Client IP (D-22): `X-Real-IP` is trusted only from these peers (IPs, networks or host names).
+# Default: the nginx service, the single entry point; the backend shares no other network.
+TRUSTED_PROXIES = env_list("TRUSTED_PROXIES", "nginx")
 
 # --- Database (PostgreSQL 16 only: extensions and exclusion constraints, D-31) --------------
 DATABASES = {
@@ -167,7 +172,11 @@ SPECTACULAR_SETTINGS = {
     "SWAGGER_UI_DIST": "SIDECAR",
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
     "REDOC_DIST": "SIDECAR",
-    "ENUM_NAME_OVERRIDES": {"ServiceStateEnum": "common.schemas.SERVICE_STATES"},
+    "ENUM_NAME_OVERRIDES": {
+        "ServiceStateEnum": "common.schemas.SERVICE_STATES",
+        "AuditActionEnum": "audit.models.AuditAction",
+        "AuditResultEnum": "audit.models.AuditResult",
+    },
 }
 
 # --- Logging (structured JSON logs come with ENF-23) -----------------------------------

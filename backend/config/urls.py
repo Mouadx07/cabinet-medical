@@ -1,12 +1,13 @@
 """Root URLs. Convention: no trailing slash (APPEND_SLASH=False, CLAUDE.md §5)."""
 
-from django.urls import path
+from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from common.views import HealthView, docs_enabled
 
 urlpatterns = [
     path("api/health", HealthView.as_view(), name="health"),
+    path("", include("audit.urls")),
     path("api/schema", docs_enabled(SpectacularAPIView.as_view()), name="schema"),
     path(
         "api/docs",
