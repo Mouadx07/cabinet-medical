@@ -1,7 +1,0 @@
-Django>=5.2,<5.3
-djangorestframework>=3.16,<3.17
-django-cors-headers>=4.7,<5
-psycopg2-binary>=2.9,<3
-mysqlclient>=2.2,<3
-python-dotenv>=1.0,<2
-
