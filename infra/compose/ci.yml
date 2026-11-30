@@ -1,0 +1,15 @@
+# CI override (T-06): Docker layer cache in the GitHub Actions cache (BuildKit `type=gha`).
+# Used only by .github/workflows/ci.yml; publishes nothing more than compose.yaml.
+services:
+  nginx:
+    build:
+      cache_from: ['type=gha,scope=nginx']
+      cache_to: ['type=gha,scope=nginx,mode=max']
+  backend:
+    build:
+      cache_from: ['type=gha,scope=backend']
+      cache_to: ['type=gha,scope=backend,mode=max']
+  ai-service:
+    build:
+      cache_from: ['type=gha,scope=ai-service']
+      cache_to: ['type=gha,scope=ai-service,mode=max']

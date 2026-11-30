@@ -17,7 +17,7 @@ Paste or attach this file at the start of any new conversation with Claude about
 
 ## 3. Key decisions (all final)
 
-- **Clarifications:** `docs/DECISIONS.md` (D-01 → D-37) answers Claude Code's pre-flight review and overrides older wording.
+- **Clarifications:** `docs/DECISIONS.md` (D-01 → D-38) answers Claude Code's pre-flight review and overrides older wording.
 - **Requirements:** cahier v2.0 — 75 functional requirements (EF), 30 business rules (RG), 30 non-functional (ENF), AI requirements (IA-01–IA-10), 14 acceptance criteria (CA), exact permission matrix for 4 roles (Médecin, Secrétaire, Responsable, Admin technique).
 - **Scope by lots:** Lot 1 (Must, by 11 Dec), Lot 2 (Should, J12: dictation, AI summary, AMO simulation, email reminders, Ctrl+K, dark mode), Lot 3 (only if time: real-time notifications, ICD-10, 2FA, QR on prescriptions, Arabic RTL, no-show ML, online booking, Prometheus/Grafana). Cut Lot 2 first if late; never cut tests or bug bashes.
 - **Removed from the demo:** stock/inventory/lots, suppliers/purchasing, triage chatbot (gives diagnoses — excluded), Gemini API, localStorage persistence, fake "Scikit-Learn" claim. CNSS calculator moved from AI to deterministic billing (AMO simulation, Lot 2).

@@ -1,5 +1,7 @@
 # MediCAB
 
+[![CI](https://github.com/Mouadx07/cabinet-medical/actions/workflows/ci.yml/badge.svg?branch=v2)](https://github.com/Mouadx07/cabinet-medical/actions/workflows/ci.yml?query=branch%3Av2)
+
 Système d’information intégré pour un cabinet de médecine générale au Maroc : patients, dossier médical, agenda et salle d’attente, consultations, ordonnances et documents PDF, facturation, tableaux de bord, journal d’audit et assistant IA **local** qui rédige des brouillons SOAP validés par le médecin.
 
 ## Documents de référence
@@ -7,7 +9,7 @@ Système d’information intégré pour un cabinet de médecine générale au Ma
 | Document                                                   | Rôle                                        |
 | ---------------------------------------------------------- | ------------------------------------------- |
 | [`docs/cahier-des-charges.md`](docs/cahier-des-charges.md) | Exigences (EF, RG, ENF, IA, CA, M)          |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md)                   | Clarifications contraignantes (D-01 → D-37) |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)                   | Clarifications contraignantes (D-01 → D-38) |
 | [`PLAN.md`](PLAN.md)                                       | Plan d’exécution, une tâche T-xx à la fois  |
 | [`CLAUDE.md`](CLAUDE.md)                                   | Conventions de code du dépôt                |
 | [`docs/adr/`](docs/adr/)                                   | Fiches de décision d’architecture (ENF-30)  |
@@ -60,12 +62,34 @@ python -m pip install pre-commit
 make hooks                    # installe les hooks pre-commit et commit-msg
 make venv                     # crée backend/.venv et ai-service/.venv (Python 3.12)
 make fe-install               # installe les dépendances du frontend (npm ci)
-make check                    # lint + tests + taille du bundle (ENF-15)
+make check                    # lint + tests + taille du bundle (ENF-15) + contrat d’API (ENF-29)
 ```
 
 Frontend seul : `cd frontend && npm start` (http://localhost:4200, `/api` relayé vers `http://localhost:8000`). La page `/design-system` présente les jetons de design.
 
 `make test` démarre automatiquement une base PostgreSQL 16 jetable, distincte de la pile (conteneur `medicab-test-db`, `127.0.0.1:55432`) : Docker doit être lancé. Il lance aussi les tests d’infrastructure (`infra/tests` : Compose, Nginx, `scripts/init-env.sh`).
+
+### Contrat d’API et client Angular généré (ENF-29)
+
+Le schéma OpenAPI est exporté depuis Django dans `backend/openapi.yaml`, puis le client Angular est généré depuis ce schéma (ng-openapi-gen) dans `frontend/src/app/core/api/`. Les deux sont committés et ne s’éditent jamais à la main. Après toute modification de l’API :
+
+```bash
+make api-client               # régénère backend/openapi.yaml et frontend/src/app/core/api/
+```
+
+`make api-client-check` (inclus dans `make check` et la CI) échoue si une régénération modifie ces fichiers.
+
+### Tests de bout en bout
+
+```bash
+make up                       # la pile doit tourner
+make e2e-venv                 # une fois : e2e/.venv, Playwright et Chromium
+make e2e                      # tests Playwright (Python) sur https://localhost (E2E_BASE_URL pour une autre cible)
+```
+
+### Intégration continue
+
+`.github/workflows/ci.yml` tourne à chaque pull request et à chaque push sur `main` et `v2` (cahier §12.3) : lint, formatage et types ; tests avec seuils de couverture ; dérive du client d’API ; sécurité (gitleaks sur tout l’historique, pip-audit, npm audit, Trivy sur le dépôt et sur les images, échec sur toute vulnérabilité haute ou critique) ; construction des images Docker ; pile complète puis tests Playwright. Les dépendances pip, npm, Playwright et les couches Docker sont mises en cache.
 
 L’API expose `/api/health` ; le schéma OpenAPI et Swagger UI (`/api/schema`, `/api/docs`) sont actifs en développement et désactivés en production sauf si `API_DOCS_ENABLED=true`. Les URL de l’API ne se terminent jamais par `/`.
 
@@ -93,10 +117,11 @@ compose.yaml   Pile Docker (Nginx, Django, PostgreSQL, Redis, service IA, Mailpi
 frontend/      Application Angular (et image Nginx)
 backend/       API Django (une application par domaine)
 ai-service/    Service FastAPI, prompts versionnés, jeu d’évaluation
-e2e/           Tests Playwright de bout en bout
-infra/         Nginx, surcharge Compose de dev, tests d’infrastructure, SQL d’initialisation
+e2e/           Tests Playwright (Python) de bout en bout
+infra/         Nginx, surcharges Compose (dev, CI), tests d’infrastructure, SQL d’initialisation
 docs/          Cahier des charges, ADR, UML, rapports, maquettes
-scripts/       Outils du dépôt (hooks git, init-env.sh)
+scripts/       Outils du dépôt (hooks git, init-env.sh, contrôle de dérive du client d’API)
+.github/       Pipeline CI (GitHub Actions), modèle de pull request
 ```
 
 ## Conventions

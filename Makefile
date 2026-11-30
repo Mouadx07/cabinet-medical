@@ -2,8 +2,9 @@
 # T-01: lint/check run pre-commit. T-02: backend venv, tests and type checks.
 # T-03: frontend install, lint (ESLint + tsc), tests (Vitest + coverage) and bundle size.
 # T-04: AI service venv, tests (pytest + respx, coverage) and type checks.
-# T-05: Docker Compose stack (up, dev, down, logs) and infra tests. seed (T-25), api-client (T-07),
-# e2e, eval-ai, backup and restore are completed in later tasks.
+# T-05: Docker Compose stack (up, dev, down, logs) and infra tests.
+# T-06/T-07: generated API client + drift check, Playwright smoke (make e2e, completed in T-47).
+# seed (T-25), eval-ai, backup and restore are completed in later tasks.
 
 PYTHON ?= python
 PRE_COMMIT := $(PYTHON) -m pre_commit
@@ -27,7 +28,7 @@ COMPOSE := docker compose
 COMPOSE_DEV := $(COMPOSE) -f compose.yaml -f infra/compose/dev.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help env up dev down logs seed test test-db venv fe-install bundle-size e2e lint api-client check eval-ai backup restore hooks
+.PHONY: help env up dev down logs seed test test-db venv fe-install bundle-size e2e e2e-venv lint api-client api-client-check check eval-ai backup restore hooks
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -58,7 +59,7 @@ lint: $(FE_STAMP) ## Lint, format check, types and missing migrations
 bundle-size: $(FE_STAMP) ## Production build + initial bundle <= 500 KB gzip (ENF-15)
 	cd frontend && npm run build && npm run check:bundle
 
-check: lint test bundle-size ## Run before every commit: lint + test + bundle size (+ api-client drift from T-07)
+check: lint test bundle-size api-client-check ## Run before every commit: lint + test + bundle size + API client drift
 
 env: ## Create .env from .env.example and generate its empty secrets (never overwrites)
 	@sh scripts/init-env.sh .env.example .env
@@ -90,11 +91,25 @@ test: test-db $(FE_STAMP) ## Unit and API tests with coverage (backend, AI servi
 	cd infra && ../backend/$(VENV_PY) -m pytest
 	cd frontend && npm run test:ci
 
-e2e: ## Playwright end-to-end + axe
-	@echo "make e2e : à venir (T-47)"
+# Playwright (Python) tests against the running stack (`make up` first). E2E_BASE_URL overrides
+# the target. T-06 ships the smoke test; full journeys and axe-core come with T-47.
+E2E_BASE_URL ?= https://localhost
 
-api-client: ## Regenerate the Angular API client
-	@echo "make api-client : à venir (T-07)"
+e2e-venv: ## Create e2e/.venv with Playwright and its Chromium
+	cd e2e && $(PY312) -m venv .venv && $(VENV_PY) -m pip install -r requirements.txt
+	cd e2e && $(VENV_PY) -m playwright install chromium
+
+e2e: ## Playwright end-to-end (+ axe from T-47) against the running stack
+	cd e2e && E2E_BASE_URL=$(E2E_BASE_URL) $(VENV_PY) -m pytest
+
+# ENF-29: OpenAPI schema exported from Django, Angular client generated from it (ng-openapi-gen).
+# Both are committed; `api-client-check` (in `make check` and CI) fails if they are stale.
+api-client: $(FE_STAMP) ## Regenerate the OpenAPI schema and the Angular API client
+	cd backend && $(VENV_PY) manage.py spectacular --settings=config.settings.openapi --validate --fail-on-warn --file openapi.yaml
+	cd frontend && npx ng-openapi-gen --config ng-openapi-gen.json
+
+api-client-check: ## Fail if the committed OpenAPI schema or Angular client differs from a fresh generation
+	@sh scripts/check-api-drift.sh "$(MAKE)"
 
 eval-ai: ## AI evaluation report
 	@echo "make eval-ai : à venir (T-36)"

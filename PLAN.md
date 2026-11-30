@@ -5,7 +5,7 @@ Execution plan derived from `docs/cahier-des-charges.md` (v2.0). Read `CLAUDE.md
 - **Start:** Tue 1 Dec 2026 (J1) · **v1.0.0 (Lot 1 accepted):** Fri 11 Dec (J11) · **v1.1.0 (delivery):** Mon 14 Dec (J14)
 - **One task = one Claude Code session = one commit (or small PR).** Tasks are sized for 1–3 hours.
 - Tick `[x]` when the task meets the Definition of Done (`CLAUDE.md` §10). If you defer part of a task, add a `> Deferred:` note under it.
-- **Binding clarifications:** `docs/DECISIONS.md` (D-01 → D-37). Read the decisions a task cites before planning it.
+- **Binding clarifications:** `docs/DECISIONS.md` (D-01 → D-38). Read the decisions a task cites before planning it.
 - **Approved UI mockups (30 Nov 2026):** `docs/mockups/` (source) and https://claude.ai/artifact/SaHuJHGPBPqNp1A8EKoeYH (clickable). Every UI task must match them: layout, tokens, wording, states.
 - **If a day overruns:** cut from Lot 2 (J12) first. Never cut tests, J11 hardening, or the bug bashes.
 
@@ -63,12 +63,13 @@ Do **not** carry over: the 3,000-line `app.component.ts`, localStorage persisten
 - **Build:** services `nginx` (TLS: mkcert certs from `infra/certs/` if present, else self-signed generated at first start — D-27; serves Angular build; `/api` → backend; sends `X-Real-IP`; publishes 443 and 80→443), `backend` (gunicorn), `postgres:16` (init SQL kept as convenience), `redis`, `ai-service` (uvicorn — D-25; no published port; `extra_hosts: host.docker.internal:host-gateway`; on the internal network and a non-internal one for host egress — D-29), `mailpit` (UI on `127.0.0.1:8025` only — D-28); **Ollama runs natively on the host**; an `ollama` container exists only under the optional compose profile `ollama`; healthchecks and `restart: unless-stopped` everywhere (ai-service health never depends on Ollama); dev override with hot reload. Makefile targets from `CLAUDE.md` §4 (stubs allowed for `e2e`, `eval-ai`, `backup`, `restore`). `make up` creates `.env` from `.env.example` if it does not exist and fills every empty secret with a random value (including `DJANGO_SECRET_KEY`, `AI_SERVICE_TOKEN` ≥ 32 chars, `POSTGRES_PASSWORD`), never overwriting a value already set, so a fresh clone starts with one command. README: prerequisites Docker + make (Windows: `winget install ezwinports.make`, D-26).
 - **Done when:** fresh clone → `make up` → `https://localhost` shows the Angular app and `/api/health` is OK; `ai-service` is not reachable from the host; `make up` works with Ollama stopped.
 
-### T-06 — CI pipeline `[ ]`
+### T-06 — CI pipeline `[x]`
 - **Refs:** §12.3, CA-07, ENF-08, ENF-09
 - **Build:** GitHub Actions: (1) lint/format/types, (2) backend + AI + frontend tests with coverage gates, (3) API client drift check, (4) gitleaks, pip-audit, npm audit, Trivy fs, (5) docker build, (6) compose up + Playwright smoke. Cache deps. Badge in README.
 - **Done when:** a PR runs all jobs green.
+> Deferred: the workflow has not run on GitHub yet (every stage was run locally); confirm on the first PR. Per D-38, the third-party images (postgres, redis, mailpit) must get newer tags and be added to the Trivy image scan before v1.0.0.
 
-### T-07 — Generated API client `[ ]`
+### T-07 — Generated API client `[x]`
 - **Refs:** ENF-29
 - **Build:** `make api-client` = export OpenAPI from Django → generate Angular services/models (ng-openapi-gen) into `frontend/src/app/core/api/`; CI fails if regenerated output differs from committed.
 - **Done when:** health endpoint is called from Angular through the generated client.

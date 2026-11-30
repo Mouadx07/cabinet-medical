@@ -8,7 +8,7 @@ MediCAB is a web app for a general-practice clinic in Morocco: patients, medical
 
 - **Source of truth for requirements:** `docs/cahier-des-charges.md` (French). Every requirement has an ID:
   `EF-xx` functional · `RG-xx` business rule · `ENF-xx` non-functional · `IA-xx` AI · `CA-xx` acceptance · `M-xx` module.
-- **Binding clarifications:** `docs/DECISIONS.md` (D-01 → D-37). They override any older wording in the cahier, PLAN or this file.
+- **Binding clarifications:** `docs/DECISIONS.md` (D-01 → D-38). They override any older wording in the cahier, PLAN or this file.
 - **Source of truth for the work:** `PLAN.md`. Work on one task (`T-xx`) at a time.
 - **Repo:** branch `v2` of the fork `Mouadx07/cabinet-medical`. The old demo is tag `demo-v0`; a read-only clone may exist at `../demo-v0` (ideas only, never copy files).
 - **Deadline:** v1.0.0 (Lot 1) on 11 Dec 2026, v1.1.0 (delivery) on 14 Dec 2026.
