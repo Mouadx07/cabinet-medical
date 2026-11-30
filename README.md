@@ -29,8 +29,13 @@ git checkout v2
 cp .env.example .env          # puis renseigner les secrets vides
 python -m pip install pre-commit
 make hooks                    # installe les hooks pre-commit et commit-msg
+make venv                     # crée backend/.venv (Python 3.12) et installe les dépendances
 make check                    # lint + tests
 ```
+
+`make test` démarre automatiquement une base PostgreSQL 16 jetable (conteneur `medicab-test-db`, `127.0.0.1:55432`) : Docker doit être lancé.
+
+L’API expose `/api/health` ; le schéma OpenAPI et Swagger UI (`/api/schema`, `/api/docs`) sont actifs en développement et désactivés en production sauf si `API_DOCS_ENABLED=true`. Les URL de l’API ne se terminent jamais par `/`.
 
 La pile complète (`make up`, `make seed`, …) arrive avec la tâche T-05. `make help` liste les commandes.
 

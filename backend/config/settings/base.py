@@ -1,0 +1,171 @@
+"""Settings shared by every environment (T-02).
+
+Everything that differs between machines comes from environment variables (ENF-08).
+`dev.py`, `prod.py` and `test.py` import this module and override what they need.
+"""
+
+from datetime import timedelta
+from pathlib import Path
+
+from config.env import env, env_bool, env_list
+
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+# --- Core ---------------------------------------------------------------------------------
+SECRET_KEY = env("DJANGO_SECRET_KEY")  # validated in dev.py / prod.py
+DEBUG = False
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost")
+APP_ORIGIN = env("APP_ORIGIN", "https://localhost")
+
+# Convention: API URLs never end with a slash (CLAUDE.md §5). No silent redirects.
+APPEND_SLASH = False
+
+INSTALLED_APPS = [
+    "django.contrib.contenttypes",
+    "django.contrib.auth",
+    "django.contrib.staticfiles",
+    "django.contrib.postgres",
+    "rest_framework",
+    "django_filters",
+    "drf_spectacular",
+    "drf_spectacular_sidecar",
+    # MediCAB
+    "common",
+    "accounts",
+    "patients",
+    "records",
+    "scheduling",
+    "consultations",
+    "documents",
+    "billing",
+    "audit",
+    "settings_app",
+    "dashboards",
+    "ai_gateway",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {"context_processors": ["django.template.context_processors.request"]},
+    }
+]
+
+# --- Database (PostgreSQL 16 only: extensions and exclusion constraints, D-31) --------------
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": env("POSTGRES_DB", "medicab"),
+        "USER": env("POSTGRES_USER", "medicab"),
+        "PASSWORD": env("POSTGRES_PASSWORD"),
+        "HOST": env("POSTGRES_HOST", "postgres"),
+        "PORT": env("POSTGRES_PORT", "5432"),
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
+    }
+}
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Cache: Redis, shared by every worker (throttling D-22) -------------------------------
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("REDIS_URL", "redis://redis:6379/0"),
+        "KEY_PREFIX": "medicab",
+        "TIMEOUT": 300,
+    }
+}
+
+# --- Accounts (D-32: custom user before the first migration) --------------------------------
+AUTH_USER_MODEL = "accounts.User"
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
+# Password policy (RG-02, RG-03) is completed in T-08.
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+# --- Locale and time (RG-29: stored UTC, displayed in Casablanca) ---------------------------
+LANGUAGE_CODE = "fr"
+TIME_ZONE = "Africa/Casablanca"
+USE_I18N = True
+USE_TZ = True
+
+# --- Static files (Swagger UI assets from drf-spectacular-sidecar) -----------------------
+# Under /api/ so that the single nginx route `/api` reaches them (T-05).
+STATIC_URL = "/api/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# --- Security headers that do not depend on the proxy (ENF-03 is completed later) ----------
+X_FRAME_OPTIONS = "DENY"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+
+# --- Django REST Framework -------------------------------------------------------------
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
+    # Deny by default; endpoints opt in to wider access (T-10 adds the permission matrix).
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PAGINATION_CLASS": "common.pagination.StandardPagination",
+    "PAGE_SIZE": 25,  # D-05
+    "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "common.errors.exception_handler",
+    "UNAUTHENTICATED_USER": None,
+}
+
+# Access token lifetime from D-17; refresh flow and cookies come in T-09.
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "AUTH_HEADER_TYPES": ("Bearer",),
+    "USER_ID_FIELD": "id",
+    "USER_ID_CLAIM": "user_id",
+}
+
+# --- OpenAPI (ENF-29) ----------------------------------------------------------------------
+# /api/schema and /api/docs are served only when enabled (on in dev/test, off by default in
+# prod; set API_DOCS_ENABLED=true to show them in the demo environment).
+API_DOCS_ENABLED = env_bool("API_DOCS_ENABLED", False)
+SPECTACULAR_SETTINGS = {
+    "TITLE": "MediCAB API",
+    "DESCRIPTION": "API du système d’information du cabinet médical MediCAB.",
+    "VERSION": "0.1.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": r"/api",
+    # Self-hosted Swagger UI: no CDN, compatible with a strict CSP.
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
+    "ENUM_NAME_OVERRIDES": {"ServiceStateEnum": "common.schemas.SERVICE_STATES"},
+}
+
+# --- Logging (structured JSON logs come with ENF-23) -----------------------------------
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+}

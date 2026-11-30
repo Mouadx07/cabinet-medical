@@ -27,7 +27,7 @@ If a requirement is ambiguous or two requirements conflict, **stop and ask**. Ne
 | Infra | Docker Compose, Nginx (TLS, single public entry point), Mailpit, GitHub Actions |
 | Tests | pytest, pytest-django, factory_boy, Vitest, Playwright (Python) + axe-core, k6 |
 
-**Pre-approved tooling (D-25):** every tool named in `PLAN.md`, the cahier or this file (pre-commit, gitleaks, ruff, mypy, respx, pydantic-settings, gunicorn, ng-openapi-gen, mkcert, pip-audit, npm audit, Trivy, coverage, OWASP ZAP, k6, Playwright, axe-core). Ask before adding anything else.
+**Pre-approved tooling (D-25):** every tool named in `PLAN.md`, the cahier or this file (pre-commit, gitleaks, ruff, mypy, respx, pydantic-settings, gunicorn, ng-openapi-gen, mkcert, pip-audit, npm audit, Trivy, coverage, OWASP ZAP, k6, Playwright, axe-core). Also approved in T-02: `psycopg[binary]`, `redis` (Python client), `pytest-cov`, `django-stubs`, `djangorestframework-stubs`, `drf-spectacular-sidecar`. Ask before adding anything else.
 
 **Host:** Windows + Git Bash. `make` is required (`winget install ezwinports.make`). Shell scripts must use LF line endings (`.gitattributes`: `* text=auto eol=lf`).
 
@@ -76,6 +76,8 @@ docs/                  cahier-des-charges.md, adr/, uml/, reports/
 - **Time:** store UTC (`timestamptz`), display Africa/Casablanca. Use `django.utils.timezone`, never naive datetimes.
 - **Constraints belong in the database when possible:** unique, check, exclusion constraints (RG-08, RG-11), triggers (RG-28).
 - **Error format** (all 4xx): `{"code": "snake_case_code", "message": "Phrase en français pour l'utilisateur", "fields": {"field": ["message"]}}`.
+- **URLs have no trailing slash:** `/api/patients`, `/api/patients/<uuid>`, `/api/auth/login`. `APPEND_SLASH=False`, routers use `SimpleRouter(trailing_slash=False)`, `path()` patterns never end with `/`. A trailing slash returns 404 (no redirect).
+- Updates of `BaseModel` records go through `common.locking.update_with_version` (or `VersionedModelSerializer`), never a bare `save()`.
 - No raw SQL built by string concatenation. No `DEBUG=True` outside dev. No secrets in code.
 - Every endpoint is documented by drf-spectacular (request/response schemas, error codes). After changing the API, run `make api-client`.
 

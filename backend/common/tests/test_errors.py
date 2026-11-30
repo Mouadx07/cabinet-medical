@@ -1,0 +1,88 @@
+"""ENF-10 and CLAUDE.md §5: every error uses {code, message, fields}, never a trace."""
+
+import uuid
+
+import pytest
+from rest_framework.test import APIClient
+
+GADGETS_URL = "/api/_test/gadgets"
+
+
+@pytest.mark.django_db
+def test_enf10_validation_error_uses_standard_format(auth_client):
+    response = auth_client.post(GADGETS_URL, {"color": "rouge"}, format="json")
+
+    assert response.status_code == 400
+    assert response.json() == {
+        "code": "validation_error",
+        "message": "Certains champs sont invalides. Corrigez-les puis réessayez.",
+        "fields": {"name": ["Ce champ est obligatoire."]},
+    }
+
+
+@pytest.mark.django_db
+def test_enf10_malformed_json_returns_parse_error(auth_client):
+    response = auth_client.post(GADGETS_URL, "{not json", content_type="application/json")
+
+    assert response.status_code == 400
+    body = response.json()
+    assert body["code"] == "parse_error"
+    assert body["fields"] == {}
+
+
+@pytest.mark.django_db
+def test_enf10_not_found_uses_standard_format(auth_client):
+    response = auth_client.get(f"{GADGETS_URL}/{uuid.uuid4()}")
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "code": "not_found",
+        "message": "L’élément demandé est introuvable.",
+        "fields": {},
+    }
+
+
+def test_enf10_unknown_url_returns_json_404(client):
+    response = client.get("/api/route-inexistante")
+
+    assert response.status_code == 404
+    assert response["Content-Type"] == "application/json"
+    assert response.json()["code"] == "not_found"
+
+
+@pytest.mark.django_db
+def test_enf10_unauthenticated_returns_401_standard_format(api_client):
+    response = api_client.get(GADGETS_URL)
+
+    assert response.status_code == 401
+    assert response.json() == {
+        "code": "not_authenticated",
+        "message": "Vous devez être connecté pour effectuer cette action.",
+        "fields": {},
+    }
+    assert response["WWW-Authenticate"].startswith("Bearer")
+
+
+@pytest.mark.django_db
+def test_enf10_method_not_allowed_uses_standard_format(auth_client):
+    response = auth_client.delete(f"{GADGETS_URL}/{uuid.uuid4()}")
+
+    assert response.status_code == 405
+    assert response.json()["code"] == "method_not_allowed"
+
+
+@pytest.mark.django_db
+def test_enf10_unhandled_exception_returns_generic_500_without_traceback(user):
+    client = APIClient(raise_request_exception=False)
+    client.force_authenticate(user)
+
+    response = client.get("/api/_test/crash")
+
+    assert response.status_code == 500
+    assert response.json() == {
+        "code": "server_error",
+        "message": "Une erreur inattendue est survenue. Réessayez plus tard.",
+        "fields": {},
+    }
+    assert b"secret internal detail" not in response.content
+    assert b"Traceback" not in response.content

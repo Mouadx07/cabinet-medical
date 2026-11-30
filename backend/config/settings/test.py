@@ -1,0 +1,26 @@
+"""Test settings: real PostgreSQL (from `make test-db` or CI), in-memory cache, test-only app."""
+
+from config.env import env
+
+from .base import *
+
+SECRET_KEY = "test-only-key-not-a-secret-0123456789-abcdefghijklmnopqrstuvwxyz"  # noqa: S105
+DEBUG = False
+ALLOWED_HOSTS = ["testserver", "localhost"]
+API_DOCS_ENABLED = True
+
+DATABASES["default"].update(
+    {
+        "HOST": env("POSTGRES_HOST", "127.0.0.1"),
+        "PORT": env("POSTGRES_PORT", "55432"),
+        "USER": env("POSTGRES_USER", "medicab"),
+        "PASSWORD": env("POSTGRES_PASSWORD", "medicab_test"),
+        "CONN_MAX_AGE": 0,
+    }
+)
+
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# Dummy model and endpoints used to test the shared machinery (locking, errors, pagination).
+INSTALLED_APPS = [*INSTALLED_APPS, "tests_support"]
+ROOT_URLCONF = "tests_support.urls"

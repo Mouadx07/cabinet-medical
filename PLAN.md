@@ -39,11 +39,12 @@ Do **not** carry over: the 3,000-line `app.component.ts`, localStorage persisten
 - **Build:** folders per `CLAUDE.md` §3; `README.md` (quick start); `.editorconfig`; `.gitignore`; `.env.example` (no real values); pre-commit (ruff, ruff-format, prettier, gitleaks); `docs/` with the cahier; `docs/adr/0001-stack.md`; PR template with checklist (requirement IDs, tests, screenshots, DoD); Conventional Commits.
 - **Done when:** `pre-commit run --all-files` passes on an empty project.
 
-### T-02 — Backend skeleton `[ ]`
+### T-02 — Backend skeleton `[x]`
 - **Refs:** §10.1, §10.3, RG-26, RG-29, ENF-10, ENF-29
 - **Build:** Django 5.2 project `config` with split settings (base/dev/prod, env vars); DRF, drf-spectacular (`/api/schema/`, `/api/docs/`), SimpleJWT, django-filter, argon2 hasher first; `TIME_ZONE=Africa/Casablanca`, `USE_TZ=True`, `LANGUAGE_CODE=fr`; minimal `accounts.User` (email login) with `AUTH_USER_MODEL` set **before the first migration** (D-32); migration creating Postgres extensions btree_gist, unaccent, pg_trgm (D-31); Redis as Django cache; `common/`: `BaseModel` (UUID, timestamps, created_by, updated_by, version), optimistic-locking mixin, standard error handler (`{code, message, fields}`; 409 format of D-23), default pagination (25), `/api/health`. Empty domain apps registered. pytest-django + factory_boy + coverage config; ruff + mypy config.
 - **Decisions:** D-23, D-31, D-32
 - **Tests:** health endpoint; error format on a validation error; stale `version` → 409 with `modified_by`/`modified_at` (on a dummy model); extensions exist in the test DB.
+> Note for T-05: `make test-db` (throwaway Postgres on 127.0.0.1:55432) is temporary until Compose; Swagger UI assets are under `/api/static/` (sidecar, `collectstatic`) and must be served by nginx/gunicorn in the demo stack.
 
 ### T-03 — Frontend skeleton `[ ]`
 - **Refs:** §9.1, §10.1, ENF-15, ENF-27

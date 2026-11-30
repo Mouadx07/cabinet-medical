@@ -1,0 +1,19 @@
+"""Root URLs. Convention: no trailing slash (APPEND_SLASH=False, CLAUDE.md §5)."""
+
+from django.urls import path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
+from common.views import HealthView, docs_enabled
+
+urlpatterns = [
+    path("api/health", HealthView.as_view(), name="health"),
+    path("api/schema", docs_enabled(SpectacularAPIView.as_view()), name="schema"),
+    path(
+        "api/docs",
+        docs_enabled(SpectacularSwaggerView.as_view(url_name="schema")),
+        name="docs",
+    ),
+]
+
+handler404 = "common.views.json_not_found"
+handler500 = "common.views.json_server_error"
