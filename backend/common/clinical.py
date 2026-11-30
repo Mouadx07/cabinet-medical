@@ -1,0 +1,32 @@
+"""Clinical fields hidden from every role but the doctor (RG-30, D-11) — the single registry.
+
+D-11 — clinical (hidden from non-doctors): everything in antecedents, allergies (incl. the
+allergy badge), current treatments, medical attachments, consultations (all fields incl. vitals
+and diagnosis), prescriptions and lines, certificates and letters, AI drafts, AI call records'
+links to consultations.
+
+D-11 — NOT clinical: appointment reason (administrative text, UI hint "pas de détail médical"),
+coverage organism, registration number, ALD flag (needed for AMO billing), invoice lines (act
+labels).
+
+Each task that creates one of these models adds `"app_label.model": ("field", …)` here; every
+serializer of such a model must use `common.serializers.RoleFilteredFieldsMixin`
+(`test_rg30_every_serializer_of_a_clinical_model_uses_the_mixin` enforces it).
+"""
+
+CLINICAL_FIELDS: dict[str, tuple[str, ...]] = {}
+
+# D-11 "not clinical" fields, **per model** (the same name can be clinical elsewhere: a
+# consultation's reason and a prescription's lines ARE clinical). Labels and names follow the
+# planned models; the task that creates a model keeps its entry here in sync.
+# `test_d11_non_clinical_fields_never_registered` forbids registering any of them above.
+NON_CLINICAL_FIELDS: dict[str, tuple[str, ...]] = {
+    "scheduling.appointment": ("reason",),
+    "patients.patient": ("coverage_organism", "registration_number", "is_ald"),
+    "billing.invoice": ("lines",),
+    "billing.invoiceline": ("label", "act", "quantity", "unit_price", "amount"),
+}
+
+
+def clinical_fields_for(model_label: str) -> tuple[str, ...]:
+    return CLINICAL_FIELDS.get(model_label.lower(), ())

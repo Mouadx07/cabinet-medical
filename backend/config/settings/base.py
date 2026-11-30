@@ -129,8 +129,9 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
-    # Deny by default; endpoints opt in to wider access (T-10 adds the permission matrix).
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    # Deny by default (§3.3): a view must map its actions to the matrix (common.permissions)
+    # or be marked PublicEndpoint. Unauthenticated → 401, not allowed → 403.
+    "DEFAULT_PERMISSION_CLASSES": ["common.permissions.MatrixPermission"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_PAGINATION_CLASS": "common.pagination.StandardPagination",
@@ -158,6 +159,8 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "API du système d’information du cabinet médical MediCAB.",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Reachable without login when API_DOCS_ENABLED is on (explicit public marker, T-10).
+    "SERVE_PERMISSIONS": ["common.permissions.PublicEndpoint"],
     "COMPONENT_SPLIT_REQUEST": True,
     "SCHEMA_PATH_PREFIX": r"/api",
     # Self-hosted Swagger UI: no CDN, compatible with a strict CSP.
