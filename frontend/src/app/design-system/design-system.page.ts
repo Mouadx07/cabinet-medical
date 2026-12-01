@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -25,6 +32,7 @@ import { PasswordInput } from '../ui/forms/password-input';
 import { KanbanCard, KanbanStatus, KanbanTag } from '../ui/kanban-view/kanban-card';
 import { KanbanCardTemplate, KanbanView } from '../ui/kanban-view/kanban-view';
 import { KanbanColumn, KanbanMove } from '../ui/kanban-view/kanban-view.model';
+import { HasUnsavedChanges } from '../ui/form-view/unsaved-changes.guard';
 import { BulkAction, BulkActionEvent, ListView } from '../ui/list-view/list-view';
 import {
   ListColumn,
@@ -33,6 +41,7 @@ import {
   groupRows,
   listQueryParams,
 } from '../ui/list-view/list-view.model';
+import { FormViewDemo } from './form-view-demo';
 
 /** Fictitious rows of the list view demo (approved Patients mockup). */
 interface DemoPatient {
@@ -136,6 +145,7 @@ interface ColorToken {
     KanbanView,
     KanbanCardTemplate,
     KanbanCard,
+    FormViewDemo,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -461,10 +471,21 @@ interface ColorToken {
           </ng-template>
         </mc-kanban-view>
       </div>
+
+      <h2 class="mt-8 text-lg font-bold">{{ text.formView }}</h2>
+      <p class="mt-2 text-sm text-text-muted">{{ text.formViewBody }}</p>
+      <mc-form-view-demo class="mt-4" />
     </main>
   `,
 })
-export class DesignSystemPage {
+export class DesignSystemPage implements HasUnsavedChanges {
+  private readonly formDemo = viewChild.required(FormViewDemo);
+
+  /** Unsaved-changes guard of the route (cahier §9.4), shown by the form view demo. */
+  canLeave(): boolean | Promise<boolean> {
+    return this.formDemo().canLeave();
+  }
+
   private readonly messages = inject(MessageService);
   protected readonly text = fr.pages.designSystem;
   protected readonly inputClass = INPUT_CLASS;

@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { appGuard, authGuard, guestGuard, signedInGuard } from './core/auth/auth.guards';
 import { fr } from './i18n/fr';
+import { unsavedChangesGuard } from './ui/form-view/unsaved-changes.guard';
 
 /**
  * Every screen is lazy-loaded (cahier §10.1) so the initial bundle stays small (ENF-15).
@@ -104,6 +105,7 @@ export const routes: Routes = [
   {
     path: 'design-system',
     title: fr.pages.designSystem.title,
+    canDeactivate: [unsavedChangesGuard],
     loadComponent: () =>
       import('./design-system/design-system.page').then((m) => m.DesignSystemPage),
   },

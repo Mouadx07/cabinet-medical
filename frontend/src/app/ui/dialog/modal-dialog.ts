@@ -29,7 +29,9 @@ let nextId = 0;
           cdkTrapFocus
           [cdkTrapFocusAutoCapture]="true"
           (keydown.escape)="onEscape()"
-          class="w-full max-w-md rounded-card border border-border bg-surface p-6 text-text shadow-overlay"
+          class="w-full rounded-card border border-border bg-surface p-6 text-text shadow-overlay"
+          [class.max-w-md]="!wide()"
+          [class.max-w-2xl]="wide()"
         >
           <h2 [id]="headingId" class="text-lg font-semibold">{{ heading() }}</h2>
           <div [id]="bodyId" class="mt-2 text-sm text-text-muted">
@@ -49,6 +51,8 @@ export class ModalDialog {
   readonly dialogRole = input<'dialog' | 'alertdialog'>('dialog');
   readonly opaque = input(false);
   readonly dismissible = input(false);
+  /** Wider window for content such as a comparison table. */
+  readonly wide = input(false);
   readonly dismissed = output();
 
   private readonly id = nextId++;
