@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { Observable, of, switchMap, throwError, timer } from 'rxjs';
 
 import { AppTone } from '../core/apps/app-registry';
+import { ApiError } from '../core/http/api-error';
 import { fr } from '../i18n/fr';
 import {
   PRIMARY_BUTTON_CLASS,
@@ -19,6 +22,9 @@ import {
 import { ModalDialog } from '../ui/dialog/modal-dialog';
 import { FormField, INPUT_CLASS, controlError, describedBy } from '../ui/forms/form-field';
 import { PasswordInput } from '../ui/forms/password-input';
+import { KanbanCard, KanbanStatus, KanbanTag } from '../ui/kanban-view/kanban-card';
+import { KanbanCardTemplate, KanbanView } from '../ui/kanban-view/kanban-view';
+import { KanbanColumn, KanbanMove } from '../ui/kanban-view/kanban-view.model';
 import { BulkAction, BulkActionEvent, ListView } from '../ui/list-view/list-view';
 import {
   ListColumn,
@@ -42,6 +48,55 @@ interface DemoPatient {
 }
 
 type DemoListState = 'data' | 'loading' | 'empty' | 'error';
+
+type DemoVisitStatus = 'confirmed' | 'arrived' | 'in_consultation' | 'done';
+
+/** Fictitious appointment of the kanban demo (approved waiting-room mockup). */
+interface DemoVisit {
+  readonly id: string;
+  readonly name: string;
+  readonly time: string;
+  readonly reason: string;
+  readonly coverage: string;
+  readonly status: DemoVisitStatus;
+  /** Minutes until the appointment (confirmed) or since arrival (arrived, in consultation). */
+  readonly minutes: number;
+  readonly allergy: boolean;
+  readonly invoiced: boolean;
+}
+
+interface DemoVisitAction {
+  readonly label: string;
+  readonly primary: boolean;
+  /** Column the action moves the card to; `null` = it opens another screen. */
+  readonly to: DemoVisitStatus | null;
+}
+
+function demoVisit(
+  id: string,
+  name: string,
+  time: string,
+  reason: string,
+  coverage: string,
+  status: DemoVisitStatus,
+  minutes: number,
+  extra: { allergy?: boolean; invoiced?: boolean } = {},
+): DemoVisit {
+  return {
+    id,
+    name,
+    time,
+    reason,
+    coverage,
+    status,
+    minutes,
+    allergy: extra.allergy ?? false,
+    invoiced: extra.invoiced ?? false,
+  };
+}
+
+/** Transitions of the demo: one column forward at a time (RG-12 style), anything else 409. */
+const DEMO_VISIT_FLOW: readonly string[] = ['confirmed', 'arrived', 'in_consultation', 'done'];
 
 function demoPatient(
   id: string,
@@ -70,7 +125,18 @@ interface ColorToken {
  */
 @Component({
   selector: 'mc-design-system-page',
-  imports: [ReactiveFormsModule, FormField, PasswordInput, ModalDialog, ControlPanel, ListView],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    FormField,
+    PasswordInput,
+    ModalDialog,
+    ControlPanel,
+    ListView,
+    KanbanView,
+    KanbanCardTemplate,
+    KanbanCard,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="min-h-screen bg-bg px-4 py-10 text-text md:px-8">
@@ -312,6 +378,89 @@ interface ColorToken {
         class="mt-1 overflow-x-auto rounded-card border border-border bg-surface p-3 text-xs"
         data-testid="list-query"
         >{{ listQueryJson() }}</pre>
+
+      <h2 class="mt-8 text-lg font-bold">{{ text.kanbanView }}</h2>
+      <p class="mt-2 text-sm text-text-muted">{{ text.kanbanViewBody }}</p>
+      <div
+        role="group"
+        [attr.aria-label]="text.kanbanStates"
+        class="mt-4 inline-flex rounded-control border border-border bg-surface p-[3px]"
+      >
+        @for (state of listStates; track state) {
+          <button
+            type="button"
+            [attr.aria-pressed]="kanbanState() === state"
+            [attr.data-kanban-state]="state"
+            class="h-8 rounded-[7px] px-3 text-13 font-medium"
+            [class]="
+              kanbanState() === state ? 'bg-primary text-on-primary' : 'text-text hover:bg-bg'
+            "
+            (click)="kanbanState.set(state)"
+          >
+            {{ text.listStateLabels[state] }}
+          </button>
+        }
+      </div>
+      <div class="mt-4" data-testid="kanban-view-demo">
+        <mc-kanban-view
+          [caption]="text.kanbanCaption"
+          [columns]="kanbanColumns"
+          [cards]="kanbanState() === 'data' ? kanbanCards() : []"
+          [cardId]="visitId"
+          [cardLabel]="visitName"
+          [columnOf]="visitStatus"
+          [transition]="kanbanTransition"
+          [movedMessage]="kanbanMovedMessage"
+          [loading]="kanbanState() === 'loading'"
+          [error]="kanbanState() === 'error'"
+          [emptyTitle]="text.kanbanEmptyTitle"
+          [emptyBody]="text.kanbanEmptyBody"
+          [emptyActionLabel]="text.kanbanEmptyAction"
+          emptyActionLink="/design-system"
+          (moved)="onKanbanMoved($event)"
+          (retry)="kanbanState.set('data')"
+        >
+          <ng-template
+            [mcKanbanCard]="kanbanCards()"
+            let-visit
+            let-move="move"
+            let-pending="pending"
+          >
+            <mc-kanban-card
+              [title]="visit.name"
+              [subtitle]="visit.time + ' · ' + visit.reason"
+              [link]="'/design-system#patient-' + visit.id"
+              [tags]="visitTags(visit)"
+              [status]="visitChip(visit)"
+            >
+              @if (visitAction(visit); as action) {
+                @if (action.to; as to) {
+                  <button
+                    type="button"
+                    data-testid="card-action"
+                    [class]="
+                      (action.primary ? primaryClass : secondaryClass) + ' h-[34px] w-full text-13'
+                    "
+                    [disabled]="pending"
+                    (click)="move(to)"
+                  >
+                    {{ action.label }}
+                  </button>
+                } @else {
+                  <a
+                    data-testid="card-action"
+                    routerLink="/design-system"
+                    [class]="
+                      (action.primary ? primaryClass : secondaryClass) + ' h-[34px] w-full text-13'
+                    "
+                    >{{ action.label }}</a
+                  >
+                }
+              }
+            </mc-kanban-card>
+          </ng-template>
+        </mc-kanban-view>
+      </div>
     </main>
   `,
 })
@@ -456,6 +605,99 @@ export class DesignSystemPage {
       severity: 'info',
       summary: fr.pages.designSystem.bulkDone(label, event.ids.length),
     });
+  }
+
+  protected readonly kanbanState = signal<DemoListState>('data');
+  private readonly kanbanLabels = fr.pages.designSystem.kanbanColumns;
+  protected readonly kanbanColumns: readonly KanbanColumn[] = [
+    { key: 'confirmed', label: this.kanbanLabels.confirmed, tone: 'info' },
+    { key: 'arrived', label: this.kanbanLabels.arrived, tone: 'accent' },
+    { key: 'in_consultation', label: this.kanbanLabels.inConsultation, tone: 'primary' },
+    { key: 'done', label: this.kanbanLabels.done, tone: 'success' },
+  ];
+  protected readonly kanbanCards = signal<readonly DemoVisit[]>([
+    demoVisit('58', 'Nadia El Fassi', '11:00', 'Contrôle', 'CNOPS', 'confirmed', 25),
+    demoVisit('80', 'Adam Chraibi', '11:20', 'Première visite', '', 'confirmed', 45),
+    demoVisit('63', 'Lina Haddad', '11:40', 'Consultation', 'CNOPS', 'confirmed', 65, {
+      allergy: true,
+    }),
+    demoVisit('12', 'Youssef Amrani', '10:20', 'Suivi tension', 'CNSS', 'arrived', 18, {
+      allergy: true,
+    }),
+    demoVisit('31', 'Sarah Bénali', '10:40', 'Consultation', 'CNSS', 'arrived', 6),
+    demoVisit('47', 'Omar Idrissi', '10:00', 'Renouvellement', 'CNSS · ALD', 'in_consultation', 12),
+    demoVisit('84', 'Mehdi Kettani', '09:40', 'Certificat', '', 'done', 0, { invoiced: true }),
+    demoVisit('91', 'Hind Zerouali', '09:20', 'Consultation', 'AMO Tadamon', 'done', 0),
+  ]);
+  protected readonly visitId = (visit: DemoVisit) => visit.id;
+  protected readonly visitName = (visit: DemoVisit) => visit.name;
+  protected readonly visitStatus = (visit: DemoVisit) => visit.status;
+  /** Fake server: answers after 700 ms; a move that skips a step or goes back gets a 409. */
+  protected readonly kanbanTransition = (move: KanbanMove<DemoVisit>): Observable<null> =>
+    timer(700).pipe(
+      switchMap(() =>
+        DEMO_VISIT_FLOW.indexOf(move.to) === DEMO_VISIT_FLOW.indexOf(move.from) + 1
+          ? of(null)
+          : throwError(
+              () => new ApiError(409, 'invalid_transition', fr.pages.designSystem.kanbanRefused),
+            ),
+      ),
+    );
+  protected readonly kanbanMovedMessage = (move: KanbanMove<DemoVisit>) =>
+    fr.pages.designSystem.kanbanMoved(
+      move.card.name,
+      this.kanbanColumns.find((column) => column.key === move.to)?.label ?? move.to,
+    );
+
+  /** A screen refetches after a move; the demo updates its fictitious data instead. */
+  protected onKanbanMoved(move: KanbanMove<DemoVisit>): void {
+    this.kanbanCards.update((cards) =>
+      cards.map((card) =>
+        card.id === move.card.id
+          ? { ...card, status: move.to as DemoVisitStatus, minutes: 0 }
+          : card,
+      ),
+    );
+  }
+
+  protected visitTags(visit: DemoVisit): KanbanTag[] {
+    const tags: KanbanTag[] = [{ label: visit.coverage || fr.pages.designSystem.kanbanNone }];
+    if (visit.allergy) {
+      tags.push({ label: fr.pages.designSystem.kanbanAllergy, tone: 'danger' });
+    }
+    return tags;
+  }
+
+  protected visitChip(visit: DemoVisit): KanbanStatus {
+    const labels = fr.pages.designSystem;
+    switch (visit.status) {
+      case 'confirmed':
+        return { label: labels.kanbanIn(visit.minutes), tone: 'neutral', clock: true };
+      case 'done':
+        return visit.invoiced
+          ? { label: labels.kanbanInvoiced, tone: 'success', clock: true }
+          : { label: labels.kanbanToInvoice, tone: 'warning', clock: true };
+      default:
+        return {
+          label: labels.kanbanWait(visit.minutes),
+          tone: visit.minutes > 15 ? 'warning' : 'neutral',
+          clock: true,
+        };
+    }
+  }
+
+  protected visitAction(visit: DemoVisit): DemoVisitAction | null {
+    const actions = fr.pages.designSystem.kanbanActions;
+    switch (visit.status) {
+      case 'confirmed':
+        return { label: actions.arrive, primary: false, to: 'arrived' };
+      case 'arrived':
+        return { label: actions.call, primary: true, to: 'in_consultation' };
+      case 'in_consultation':
+        return { label: actions.open, primary: true, to: null };
+      default:
+        return visit.invoiced ? null : { label: actions.invoice, primary: false, to: null };
+    }
   }
 
   protected emailError(): string | null {
