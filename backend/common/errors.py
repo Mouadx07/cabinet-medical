@@ -46,14 +46,24 @@ class BusinessRuleError(exceptions.APIException):
     For refusals that depend only on the request (acting on one's own account, the last
     active administrator). Conflicts that the cahier sets to 409 (EF-27 appointment overlap,
     RG-12 status transitions) need their own 409 error, not this class. The specific `code`
-    lets the client tell rules apart; `message` is shown to the user as is.
+    lets the client tell rules apart; `message` is shown to the user as is. `fields` points the
+    refusal at form fields; `extra` adds keys to the body (e.g. RG-05 duplicate `candidates`).
     """
 
     status_code = status.HTTP_400_BAD_REQUEST
     default_code = "business_rule"
 
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        fields: dict[str, list[str]] | None = None,
+        extra: dict[str, Any] | None = None,
+    ) -> None:
         super().__init__(detail=message, code=code)
+        self.fields = fields or {}
+        self.extra = extra or {}
 
 
 def error_body(code: str, message: str, fields: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -137,4 +147,6 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
         # DRF appends an English "Expected available in N seconds" to throttling errors;
         # the wait is already in the Retry-After header.
         message = MESSAGES.get(code, message)
-    return Response(error_body(code, message), status=exc.status_code, headers=headers)
+    body = error_body(code, message, getattr(exc, "fields", None))
+    body.update(getattr(exc, "extra", None) or {})
+    return Response(body, status=exc.status_code, headers=headers)

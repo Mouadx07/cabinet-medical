@@ -19,6 +19,7 @@ export interface AuditEventsList$Params {
  * * `patient.update` - Modification de patient
  * * `patient.merge` - Fusion de patients
  * * `patient.archive` - Archivage de patient
+ * * `patient.restore` - Restauration de patient
  * * `record.open` - Ouverture d’un dossier clinique
  * * `consultation.finalize` - Finalisation
  * * `document.amend` - Avenant
@@ -36,7 +37,7 @@ export interface AuditEventsList$Params {
  * * `ai.call` - Appel IA
  * * `record.update` - Modification d’un enregistrement
  */
-  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.update' | 'payment.record' | 'record.open' | 'record.update' | 'user.create' | 'user.deactivate' | 'user.reactivate' | 'user.role_change' | 'user.unlock' | 'user.update';
+  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.restore' | 'patient.update' | 'payment.record' | 'record.open' | 'record.update' | 'user.create' | 'user.deactivate' | 'user.reactivate' | 'user.role_change' | 'user.unlock' | 'user.update';
   actor?: string;
   date_from?: string;
   date_to?: string;

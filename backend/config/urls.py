@@ -8,6 +8,7 @@ from common.views import HealthView, docs_enabled
 urlpatterns = [
     path("api/health", HealthView.as_view(), name="health"),
     path("", include("accounts.urls")),
+    path("", include("patients.urls")),
     path("", include("audit.urls")),
     path("", include("dashboards.urls")),
     path("api/schema", docs_enabled(SpectacularAPIView.as_view()), name="schema"),
