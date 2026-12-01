@@ -22,6 +22,18 @@ describe('DisplayPreferencesService', () => {
     expect(localStorage.getItem(DISPLAY_PREFERENCE_KEYS.theme)).toBe('dark');
   });
 
+  it('test_t15_scoped_preference_key', () => {
+    const service = TestBed.inject(DisplayPreferencesService);
+
+    service.set('favorites', '[]', 'user-1.patients');
+    service.set('favorites', '[1]', 'user/2 patients');
+
+    expect(localStorage.getItem('mc.favorites.user-1.patients')).toBe('[]');
+    expect(localStorage.getItem('mc.favorites.user_2_patients')).toBe('[1]');
+    expect(service.get('favorites', 'user-1.patients')).toBe('[]');
+    expect(service.get('favorites')).toBeNull();
+  });
+
   it('EF-72 returns null for a preference never stored', () => {
     expect(TestBed.inject(DisplayPreferencesService).get('theme')).toBeNull();
   });
