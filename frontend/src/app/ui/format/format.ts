@@ -31,6 +31,12 @@ const DATE_TIME = new Intl.DateTimeFormat('fr-FR', {
   minute: '2-digit',
   hourCycle: 'h23',
 });
+const TIME = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DECIMAL = /^(-)?(\d+)(?:\.(\d+))?$/;
 
@@ -88,6 +94,15 @@ export function formatDateTime(value: string | Date | null | undefined): string 
   }
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? EMPTY_VALUE : DATE_TIME.format(date).replace(',', '');
+}
+
+/** HH:MM, Africa/Casablanca (« Enregistré à 10:42 », « modifié par X à HH:MM », RG-26). */
+export function formatTime(value: string | Date | null | undefined): string {
+  if (isMissing(value)) {
+    return EMPTY_VALUE;
+  }
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? EMPTY_VALUE : TIME.format(date);
 }
 
 /**

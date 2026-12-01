@@ -4,6 +4,7 @@ import {
   formatDateTime,
   formatMoney,
   formatNumber,
+  formatTime,
   sumDecimals,
 } from './format';
 
@@ -30,6 +31,13 @@ describe('format (cahier §9.5)', () => {
     expect(formatDate('2026-06-30T23:30:00Z')).toBe('01/07/2026');
     expect(formatDateTime('2026-06-12T09:20:00Z')).toBe('12/06/2026 10:20');
     expect(formatDateTime(new Date('2026-06-01T00:05:00Z'))).toBe('01/06/2026 01:05');
+  });
+
+  it('test_rg26_time_shows_hh_mm_in_casablanca', () => {
+    expect(formatTime('2026-06-12T09:42:00Z')).toBe('10:42');
+    expect(formatTime(new Date('2026-06-30T23:30:00Z'))).toBe('00:30');
+    expect(formatTime(null)).toBe(EMPTY_VALUE);
+    expect(formatTime('not a date')).toBe(EMPTY_VALUE);
   });
 
   it('test_s9_3_list_cells_show_a_dash_for_missing_values', () => {
