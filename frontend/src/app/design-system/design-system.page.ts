@@ -19,6 +19,42 @@ import {
 import { ModalDialog } from '../ui/dialog/modal-dialog';
 import { FormField, INPUT_CLASS, controlError, describedBy } from '../ui/forms/form-field';
 import { PasswordInput } from '../ui/forms/password-input';
+import { BulkAction, BulkActionEvent, ListView } from '../ui/list-view/list-view';
+import {
+  ListColumn,
+  ListGroup,
+  SortState,
+  groupRows,
+  listQueryParams,
+} from '../ui/list-view/list-view.model';
+
+/** Fictitious rows of the list view demo (approved Patients mockup). */
+interface DemoPatient {
+  readonly id: string;
+  readonly name: string;
+  readonly file: string;
+  readonly age: number;
+  readonly phone: string;
+  readonly nextVisit: string | null;
+  readonly balance: string;
+  readonly status: 'active' | 'follow';
+  readonly coverage: string;
+}
+
+type DemoListState = 'data' | 'loading' | 'empty' | 'error';
+
+function demoPatient(
+  id: string,
+  name: string,
+  age: number,
+  phone: string,
+  nextVisit: string | null,
+  balance: string,
+  status: DemoPatient['status'],
+  coverage: string,
+): DemoPatient {
+  return { id, name, file: `P-2026-000${id}`, age, phone, nextVisit, balance, status, coverage };
+}
 
 interface ColorToken {
   readonly name: string;
@@ -34,7 +70,7 @@ interface ColorToken {
  */
 @Component({
   selector: 'mc-design-system-page',
-  imports: [ReactiveFormsModule, FormField, PasswordInput, ModalDialog, ControlPanel],
+  imports: [ReactiveFormsModule, FormField, PasswordInput, ModalDialog, ControlPanel, ListView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="min-h-screen bg-bg px-4 py-10 text-text md:px-8">
@@ -229,6 +265,53 @@ interface ColorToken {
           data-testid="control-panel-state"
           >{{ demoStateJson() }}</pre>
       </div>
+
+      <h2 class="mt-8 text-lg font-bold">{{ text.listView }}</h2>
+      <p class="mt-2 text-sm text-text-muted">{{ text.listViewBody }}</p>
+      <div
+        role="group"
+        [attr.aria-label]="text.listStates"
+        class="mt-4 inline-flex rounded-control border border-border bg-surface p-[3px]"
+      >
+        @for (state of listStates; track state) {
+          <button
+            type="button"
+            [attr.aria-pressed]="listState() === state"
+            [attr.data-list-state]="state"
+            class="h-8 rounded-[7px] px-3 text-13 font-medium"
+            [class]="listState() === state ? 'bg-primary text-on-primary' : 'text-text hover:bg-bg'"
+            (click)="listState.set(state)"
+          >
+            {{ text.listStateLabels[state] }}
+          </button>
+        }
+      </div>
+      <div class="mt-4" data-testid="list-view-demo">
+        <mc-list-view
+          [caption]="text.listCaption"
+          [columns]="listColumns"
+          [rows]="listState() === 'data' ? listRows : []"
+          [groups]="listState() === 'data' ? listGroups() : null"
+          [rowId]="listRowId"
+          [rowLabel]="listRowLabel"
+          [rowLink]="listRowLink"
+          [loading]="listState() === 'loading'"
+          [error]="listState() === 'error'"
+          [emptyTitle]="text.emptyTitle"
+          [emptyBody]="text.emptyBody"
+          [emptyActionLabel]="text.emptyAction"
+          emptyActionLink="/design-system"
+          [bulkActions]="listBulkActions"
+          (sortChange)="listSort.set($event)"
+          (bulkAction)="onBulkAction($event)"
+          (retry)="listState.set('data')"
+        />
+      </div>
+      <p class="mt-3 text-13 text-text-muted">{{ text.listQuery }}</p>
+      <pre
+        class="mt-1 overflow-x-auto rounded-card border border-border bg-surface p-3 text-xs"
+        data-testid="list-query"
+        >{{ listQueryJson() }}</pre>
     </main>
   `,
 })
@@ -263,6 +346,117 @@ export class DesignSystemPage {
   protected readonly demoViews: readonly ViewMode[] = ['list', 'kanban', 'calendar', 'graph'];
   protected readonly demoState = signal<ControlPanelState | null>(null);
   protected readonly demoStateJson = computed(() => JSON.stringify(this.demoState(), null, 2));
+
+  protected readonly listStates: readonly DemoListState[] = ['data', 'loading', 'empty', 'error'];
+  protected readonly listState = signal<DemoListState>('data');
+  protected readonly listSort = signal<SortState | null>(null);
+  private readonly columnLabels = fr.pages.designSystem.listColumns;
+  protected readonly listColumns: readonly ListColumn<DemoPatient>[] = [
+    { key: 'name', label: this.columnLabels.patient, sortable: true, avatar: true },
+    { key: 'file', label: this.columnLabels.file, muted: true, sortable: true },
+    {
+      key: 'age',
+      label: this.columnLabels.age,
+      value: (row) => fr.pages.designSystem.age(row.age),
+    },
+    { key: 'phone', label: this.columnLabels.phone },
+    { key: 'nextVisit', label: this.columnLabels.nextVisit, type: 'datetime', sortable: true },
+    { key: 'balance', label: this.columnLabels.balance, type: 'money', sortable: true, sum: true },
+    {
+      key: 'status',
+      label: this.columnLabels.status,
+      type: 'status',
+      statuses: {
+        active: { label: this.demo.active, tone: 'success' },
+        follow: { label: fr.pages.designSystem.followUp, tone: 'warning' },
+      },
+    },
+  ];
+  protected readonly listRows: readonly DemoPatient[] = [
+    demoPatient(
+      '12',
+      'Youssef Amrani',
+      42,
+      '06 12 34 56 78',
+      '2026-12-08T09:20:00Z',
+      '250.00',
+      'active',
+      'CNSS',
+    ),
+    demoPatient(
+      '31',
+      'Sarah Bénali',
+      28,
+      '06 61 22 08 45',
+      '2026-12-08T09:40:00Z',
+      '0.00',
+      'active',
+      'CNSS',
+    ),
+    demoPatient(
+      '47',
+      'Omar Idrissi',
+      51,
+      '07 70 18 93 21',
+      '2026-12-08T14:00:00Z',
+      '200.00',
+      'follow',
+      'CNSS',
+    ),
+    demoPatient(
+      '58',
+      'Nadia El Fassi',
+      31,
+      '06 55 41 90 12',
+      '2026-12-08T10:00:00Z',
+      '0.00',
+      'active',
+      'CNOPS',
+    ),
+    demoPatient('63', 'Lina Haddad', 35, '06 47 33 12 09', null, '0.00', 'active', 'CNOPS'),
+    demoPatient('71', 'Karim Tazi', 64, '06 98 76 54 32', null, '120.00', 'follow', ''),
+  ];
+  protected readonly listGroups = computed<ListGroup<DemoPatient>[] | null>(() => {
+    const groupBy = this.demoState()?.groupBy[0];
+    if (groupBy === 'coverage') {
+      return groupRows(
+        this.listRows,
+        (row) => row.coverage,
+        (key) => key || this.demo.uninsured,
+      );
+    }
+    if (groupBy === 'status') {
+      return groupRows(
+        this.listRows,
+        (row) => row.status,
+        (key) => (key === 'active' ? this.demo.active : fr.pages.designSystem.followUp),
+      );
+    }
+    return null;
+  });
+  protected readonly listBulkActions: readonly BulkAction[] = [
+    { id: 'export', label: fr.pages.designSystem.bulkExport },
+    { id: 'archive', label: fr.pages.designSystem.bulkArchive, danger: true },
+  ];
+  protected readonly listRowId = (row: DemoPatient) => row.id;
+  protected readonly listRowLabel = (row: DemoPatient) => row.name;
+  protected readonly listRowLink = (row: DemoPatient) => `/design-system#patient-${row.id}`;
+  protected readonly listQueryJson = computed(() =>
+    JSON.stringify(
+      listQueryParams(this.demoState() ?? { page: 1 }, this.listSort(), this.listColumns),
+      null,
+      2,
+    ),
+  );
+
+  protected onBulkAction(event: BulkActionEvent<DemoPatient>): void {
+    const label =
+      this.listBulkActions.find((action) => action.id === event.action)?.label ?? event.action;
+    this.messages.add({
+      severity: 'info',
+      summary: fr.pages.designSystem.bulkDone(label, event.ids.length),
+    });
+  }
 
   protected emailError(): string | null {
     return controlError(this.email);

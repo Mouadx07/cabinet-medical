@@ -14,7 +14,8 @@ import {
   signIn,
 } from '../testing/shell-testing';
 import { LauncherPage, normalize } from './launcher.page';
-import { SKELETON_DELAY_MS, todayLabel } from './today-strip';
+import { SKELETON_DELAY_MS } from '../../ui/states/loading';
+import { todayLabel } from './today-strip';
 
 /** Each role's tiles, in launcher order (cahier §3.2 matrix, D-02, D-03). */
 const EXPECTED_TILES: Record<RoleEnum, string[]> = {
