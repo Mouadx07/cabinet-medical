@@ -247,6 +247,187 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/auth/change-password:
+    post:
+      operationId: auth_change_password
+      summary: Changer son mot de passe (D-19, RG-03)
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+  /api/auth/login:
+    post:
+      operationId: auth_login
+      description: Message unique « E-mail ou mot de passe incorrect. » pour un e-mail
+        inconnu, un mauvais mot de passe, un compte verrouillé ou désactivé (EF-02).
+        Le jeton de rafraîchissement est posé dans le cookie `medicab_refresh` (HttpOnly,
+        Secure, SameSite=Strict, Path=/api/auth) ; il n’apparaît jamais dans le corps.
+      summary: Se connecter (EF-01)
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: invalid_credentials / session_expired
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: throttled (ENF-05)
+  /api/auth/logout:
+    post:
+      operationId: auth_logout
+      description: 'Révoque le jeton de rafraîchissement et efface le cookie. Exige
+        l’en-tête `X-Requested-With: MediCAB` et un en-tête `Origin` égal à l’origine
+        de l’application (D-20).'
+      summary: Se déconnecter (EF-05)
+      tags:
+      - auth
+      responses:
+        '204':
+          description: No response body
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: csrf_failed (D-20)
+  /api/auth/me:
+    get:
+      operationId: auth_me
+      summary: Utilisateur connecté
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+  /api/auth/password-reset:
+    post:
+      operationId: auth_password_reset
+      description: Toujours 202, qu’un compte existe ou non.
+      summary: Mot de passe oublié (EF-06)
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+        required: true
+      responses:
+        '202':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+  /api/auth/password-reset/confirm:
+    post:
+      operationId: auth_password_reset_confirm
+      description: Lien valable 30 min et une seule fois ; sinon 400 `invalid_reset_token`.
+      summary: Choisir un nouveau mot de passe (EF-06)
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+        required: true
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error / invalid_reset_token
+  /api/auth/refresh:
+    post:
+      operationId: auth_refresh
+      description: 'Glissante de 30 min, 12 h au plus ; le cookie est remplacé à chaque
+        appel. Exige l’en-tête `X-Requested-With: MediCAB` et un en-tête `Origin`
+        égal à l’origine de l’application (D-20).'
+      summary: Renouveler la session (EF-04)
+      tags:
+      - auth
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: invalid_credentials / session_expired
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: csrf_failed (D-20)
   /api/health:
     get:
       operationId: health
@@ -849,6 +1030,23 @@ components:
         * `success` - Succès
         * `failure` - Échec
         * `denied` - Refusé
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          description: 'RG-03 : 12 caractères, différent des 3 précédents.'
+          maxLength: 128
+      required:
+      - current_password
+      - new_password
     Error:
       type: object
       properties:
@@ -882,6 +1080,63 @@ components:
       - cache
       - database
       - status
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - email
+      - password
+    Me:
+      type: object
+      description: The connected user, as the frontend needs it (launcher by role,
+        forced change).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Adresse e-mail
+        first_name:
+          type: string
+          readOnly: true
+          title: Prénom
+        last_name:
+          type: string
+          readOnly: true
+          title: Nom
+        full_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        must_change_password:
+          type: boolean
+          readOnly: true
+          title: Mot de passe à changer
+      required:
+      - email
+      - first_name
+      - full_name
+      - id
+      - last_name
+      - must_change_password
+      - role
     PaginatedAuditEventList:
       type: object
       required:
@@ -928,6 +1183,37 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/User'
+    PasswordResetConfirmRequest:
+      type: object
+      properties:
+        uid:
+          type: string
+          minLength: 1
+          maxLength: 64
+        token:
+          type: string
+          minLength: 1
+          maxLength: 128
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          description: 'RG-03 : 12 caractères, différent des 3 précédents.'
+          maxLength: 128
+      required:
+      - new_password
+      - token
+      - uid
+    PasswordResetRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+      required:
+      - email
     PatchedUserUpdateRequest:
       type: object
       description: Administrative fields only. The role and the status have their
@@ -988,6 +1274,26 @@ components:
       description: |-
         * `ok` - ok
         * `down` - down
+    Session:
+      type: object
+      properties:
+        access:
+          type: string
+          description: Jeton d’accès (15 min), à garder en mémoire.
+        access_expires_at:
+          type: string
+          format: date-time
+        session_expires_at:
+          type: string
+          format: date-time
+          description: Fin absolue de la session (12 h).
+        user:
+          $ref: '#/components/schemas/Me'
+      required:
+      - access
+      - access_expires_at
+      - session_expires_at
+      - user
     StaleVersionError:
       type: object
       description: HTTP 409 when the client sent an outdated `version` (RG-26, D-23).

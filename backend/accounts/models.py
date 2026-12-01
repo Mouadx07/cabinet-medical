@@ -62,6 +62,8 @@ class User(BaseModel, AbstractBaseUser):
     must_change_password = models.BooleanField("mot de passe à changer", default=False)
     failed_login_attempts = models.PositiveSmallIntegerField("échecs de connexion", default=0)
     locked_until = models.DateTimeField("verrouillé jusqu’à", null=True, blank=True)
+    # RG-01 / D-44: start of the current streak of failed logins.
+    failed_login_first_at = models.DateTimeField("premier échec de la série", null=True, blank=True)
 
     objects: ClassVar[UserManager] = UserManager()
 

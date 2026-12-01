@@ -149,13 +149,39 @@ REST_FRAMEWORK = {
     "UNAUTHENTICATED_USER": None,
 }
 
-# Access token lifetime from D-17; refresh flow and cookies come in T-09.
+# --- Authentication (D-17, D-20, D-22, ADR-0004) -------------------------------------------
+# Access token 15 min (in memory); refresh token in an httpOnly cookie, sliding 30 min,
+# absolute 12 h, rotated with a 10 s grace. The refresh flow lives in accounts.auth_services.
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(minutes=30),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": False,
     "AUTH_HEADER_TYPES": ("Bearer",),
     "USER_ID_FIELD": "id",
     "USER_ID_CLAIM": "user_id",
 }
+AUTH_SESSION_MAX_AGE = timedelta(hours=12)
+AUTH_ROTATION_GRACE = timedelta(seconds=10)
+AUTH_REFRESH_COOKIE = "medicab_refresh"
+AUTH_COOKIE_PATH = "/api/auth"
+AUTH_CSRF_HEADER_VALUE = "MediCAB"  # X-Requested-With on cookie endpoints (D-20)
+# ENF-05 / D-22: login attempts per minute and per client IP (counter in the Redis cache).
+LOGIN_THROTTLE_RATE = env("LOGIN_THROTTLE_RATE", "10/min")
+# RG-01 / D-44: 5 failures in a streak of 15 min lock the account for 15 min.
+LOGIN_MAX_FAILURES = 5
+LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
+LOGIN_LOCK_DURATION = timedelta(minutes=15)
+# EF-06: password reset links are valid 30 min (single use: the token covers the hash).
+PASSWORD_RESET_TIMEOUT = 30 * 60
+
+# --- E-mail (Mailpit in dev, D-28) ---------------------------------------------------------
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = env("EMAIL_HOST", "mailpit")
+EMAIL_PORT = int(env("EMAIL_PORT", "1025"))
+EMAIL_TIMEOUT = 5
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "no-reply@medicab.local")
 
 # --- OpenAPI (ENF-29) ----------------------------------------------------------------------
 # /api/schema and /api/docs are served only when enabled (on in dev/test, off by default in

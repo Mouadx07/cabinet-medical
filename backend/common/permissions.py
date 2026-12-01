@@ -9,14 +9,42 @@
 
 from typing import Any, ClassVar
 
-from rest_framework.permissions import SAFE_METHODS, AllowAny, BasePermission
+from django.conf import settings
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import (
+    SAFE_METHODS,
+    AllowAny,
+    BasePermission,
+    IsAuthenticated,
+)
 from rest_framework.request import Request
 
 from common.permissions_matrix import Perm, check_action, is_owner, permission_for
 
+FORCED_CHANGE_MESSAGE = "Vous devez changer votre mot de passe avant de continuer."
+CSRF_FAILED = "Requête refusée : elle ne provient pas de l’application MediCAB."
+
 
 class PublicEndpoint(AllowAny):
     """Explicit marker for views reachable without authentication (health, login, …)."""
+
+
+class SelfServiceEndpoint(IsAuthenticated):
+    """Marker for the few views any authenticated user reaches about their own account
+    (`auth/me`, `auth/change-password` — D-43). Not a matrix row, and allowed while a
+    password change is forced (D-19). The list of such views is pinned by a test."""
+
+
+class CookieCsrfGuard(BasePermission):
+    """D-20 / ENF-04: endpoints that read the refresh cookie require the header
+    `X-Requested-With: MediCAB` and an `Origin` equal to the application's origin."""
+
+    def has_permission(self, request: Request, view: Any) -> bool:
+        header_ok = request.headers.get("X-Requested-With") == settings.AUTH_CSRF_HEADER_VALUE
+        origin_ok = request.headers.get("Origin") == settings.APP_ORIGIN
+        if header_ok and origin_ok:
+            return True
+        raise PermissionDenied(detail=CSRF_FAILED, code="csrf_failed")
 
 
 class MatrixPermission(BasePermission):
@@ -50,6 +78,9 @@ class MatrixPermission(BasePermission):
     def has_permission(self, request: Request, view: Any) -> bool:
         if not getattr(request.user, "is_authenticated", False):
             return False  # DRF answers 401 when no credentials were accepted
+        if getattr(request.user, "must_change_password", False):
+            # D-19: nothing but auth/me, auth/change-password and auth/logout until then.
+            raise PermissionDenied(detail=FORCED_CHANGE_MESSAGE, code="password_change_required")
         perm = self._perm(request, view)
         if perm == Perm.NO:
             return False

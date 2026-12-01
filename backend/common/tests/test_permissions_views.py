@@ -13,13 +13,29 @@ from rest_framework.views import APIView
 from accounts.models import Role
 from accounts.tests.factories import UserFactory
 from common.errors import MESSAGES
-from common.permissions import HasAction, MatrixPermission, PublicEndpoint
+from common.permissions import (
+    HasAction,
+    MatrixPermission,
+    PublicEndpoint,
+    SelfServiceEndpoint,
+)
 from common.permissions_matrix import MATRIX
 from tests_support.factories import MemoFactory
 
-# Every view reachable without login. Add auth/login, auth/refresh and the password-reset
-# views here when T-09 builds them — and nothing else without a decision.
-PUBLIC_VIEWS = {"health", "schema", "docs"}
+# Every view reachable without login (T-09 added the auth views; logout is public, D-43).
+# Nothing else without a decision.
+PUBLIC_VIEWS = {
+    "health",
+    "schema",
+    "docs",
+    "auth-login",
+    "auth-refresh",
+    "auth-logout",
+    "auth-password-reset",
+    "auth-password-reset-confirm",
+}
+# Views any authenticated user reaches about their own account, outside the matrix (D-43).
+SELF_SERVICE_VIEWS = {"auth-me", "auth-change-password"}
 
 FORBIDDEN = {"code": "permission_denied", "message": MESSAGES["permission_denied"], "fields": {}}
 
@@ -47,6 +63,11 @@ def _classes(cls: type[APIView]) -> list[type]:
 
 def is_public(cls: type[APIView]) -> bool:
     return any(issubclass(perm, PublicEndpoint) for perm in _classes(cls))
+
+
+def is_self_service(cls: type[APIView]) -> bool:
+    perms = _classes(cls)
+    return bool(perms) and all(issubclass(perm, SelfServiceEndpoint) for perm in perms)
 
 
 def declaration_problems(cls: type[APIView], actions: dict[str, str] | None) -> list[str]:
@@ -88,11 +109,17 @@ def test_t10_public_endpoints_are_exactly_the_allowed_list():
     assert public == PUBLIC_VIEWS
 
 
+def test_d43_self_service_endpoints_are_exactly_the_pinned_list():
+    self_service = {name for _, name, cls, _ in api_views("config.urls") if is_self_service(cls)}
+
+    assert self_service == SELF_SERVICE_VIEWS
+
+
 def test_enf06_every_api_view_declares_a_matrix_action():
     problems = {
         route: declaration_problems(cls, actions)
         for route, _, cls, actions in api_views("config.urls")
-        if not is_public(cls)
+        if not is_public(cls) and not is_self_service(cls)
     }
 
     assert {route: found for route, found in problems.items() if found} == {}
