@@ -32,6 +32,15 @@ def browser(playwright: Playwright) -> Iterator[Browser]:
     browser.close()
 
 
+def _is_expected_session_check(message: ConsoleMessage) -> bool:
+    """Chromium logs every 4xx as "Failed to load resource". The one exception allowed:
+    the anonymous session check (EF-07, T-12) — `POST /api/auth/refresh` answers 401 when
+    there is no refresh cookie, by design. Any other failed request stays an error."""
+    return message.text.startswith(
+        "Failed to load resource: the server responded with a status of 401"
+    ) and message.location.get("url", "").endswith("/api/auth/refresh")
+
+
 @pytest.fixture
 def console_errors() -> list[str]:
     """Browser console errors seen during the test (Definition of Done: none)."""
@@ -49,7 +58,7 @@ def page(browser: Browser, console_errors: list[str]) -> Iterator[Page]:
     page = context.new_page()
 
     def record(message: ConsoleMessage) -> None:
-        if message.type == "error":
+        if message.type == "error" and not _is_expected_session_check(message):
             console_errors.append(message.text)
 
     page.on("console", record)

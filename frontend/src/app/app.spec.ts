@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -10,7 +12,13 @@ describe('App', () => {
   it('ENF-27 app boots and renders the router outlet and toast host', async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), providePrimeNG({ unstyled: true }), MessageService],
+      providers: [
+        provideRouter([]),
+        providePrimeNG({ unstyled: true }),
+        MessageService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     }).compileComponents();
 
     const fixture = TestBed.createComponent(App);

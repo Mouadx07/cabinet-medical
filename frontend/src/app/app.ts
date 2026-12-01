@@ -1,9 +1,13 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ToastMessageOptions } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { ToastPassThrough } from 'primeng/types/toast';
 
+import { AuthService } from './core/auth/auth.service';
+import { InactivityService } from './core/auth/inactivity.service';
+import { InactivityWarningDialog } from './core/auth/inactivity-warning.dialog';
+import { SessionExpiredDialog } from './core/auth/session-expired.dialog';
 import { fr } from './i18n/fr';
 
 /** Left accent of a toast per severity — Tailwind classes mapped to tokens, no hex. */
@@ -20,19 +24,30 @@ export function toastMessageClass(message: ToastMessageOptions | null | undefine
 }
 
 /**
- * Root: the routed screen plus the single toast host (PrimeNG unstyled, dressed with
- * our tokens through pass-through classes; T-14 completes the PrimeNG styling).
+ * Root: the routed screen, the session dialogs (EF-04, §9.4) and the single toast host
+ * (PrimeNG unstyled, dressed with our tokens through pass-through classes; T-14 completes
+ * the PrimeNG styling). While a session dialog is open the page is inert: not focusable,
+ * hidden from screen readers, but alive so its input is kept.
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastModule],
+  imports: [RouterOutlet, ToastModule, SessionExpiredDialog, InactivityWarningDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <router-outlet />
+    <div [attr.inert]="blocked() ? '' : null" [attr.aria-hidden]="blocked() ? true : null">
+      <router-outlet />
+    </div>
+    <mc-session-expired-dialog />
+    <mc-inactivity-warning-dialog />
     <p-toast position="top-right" [pt]="toastPt" />
   `,
 })
 export class App {
+  private readonly auth = inject(AuthService);
+  private readonly inactivity = inject(InactivityService);
+  protected readonly blocked = computed(
+    () => this.auth.status() === 'expired' || this.inactivity.warningVisible(),
+  );
   protected readonly toastPt: ToastPassThrough = {
     root: { class: 'fixed top-4 right-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2' },
     message: ({ instance }) => ({

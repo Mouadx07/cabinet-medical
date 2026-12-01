@@ -107,3 +107,14 @@ export function toApiError(response: HttpErrorResponse): ApiError {
   const { code, message } = fallback(status);
   return new ApiError(status, code, message);
 }
+
+/**
+ * Any failure as an ApiError: already mapped by the error interceptor, a raw
+ * HttpErrorResponse (request made outside the interceptor chain), or anything else
+ * (programming error, aborted promise) → generic server error, never a trace.
+ */
+export function asApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) return error;
+  if (error instanceof HttpErrorResponse) return toApiError(error);
+  return new ApiError(0, 'server_error', fr.errors.server_error);
+}
