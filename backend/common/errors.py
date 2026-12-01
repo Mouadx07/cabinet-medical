@@ -133,6 +133,8 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
     detail = exc.detail
     code = str(getattr(detail, "code", None) or exc.default_code)
     message = str(detail)
-    if message == str(exc.default_detail):
+    if message == str(exc.default_detail) or isinstance(exc, exceptions.Throttled):
+        # DRF appends an English "Expected available in N seconds" to throttling errors;
+        # the wait is already in the Retry-After header.
         message = MESSAGES.get(code, message)
     return Response(error_body(code, message), status=exc.status_code, headers=headers)

@@ -62,3 +62,16 @@ def test_ca02_registry_covers_every_permission_kind():
     assert ("audit.view", "post", "self") in kinds
     assert ("clinical_drafts.edit", "patch", "other") in kinds
     assert ("appointments.manage", "patch", "other") in kinds
+
+
+@pytest.mark.parametrize("case", ENDPOINT_CASES, ids=lambda case: case.id)
+def test_d19_forced_password_change_blocks_every_registered_endpoint(case: EndpointCase):
+    """Even the Admin, allowed on every account endpoint, is refused until the change."""
+    user = UserFactory.create(role=Role.ADMIN, must_change_password=True)
+    client = APIClient()
+    client.force_authenticate(user)
+
+    response = _call(client, case, _url(case, user))
+
+    assert response.status_code == 403, response.content
+    assert response.json()["code"] == "password_change_required"
