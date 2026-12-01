@@ -4,6 +4,8 @@ import localeFr from '@angular/common/locales/fr';
 import {
   ApplicationConfig,
   LOCALE_ID,
+  inject,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
@@ -16,6 +18,8 @@ import { authInterceptor } from './core/http/auth.interceptor';
 import { errorInterceptor } from './core/http/error.interceptor';
 import { requestIdInterceptor } from './core/http/request-id.interceptor';
 import { MedicabTitleStrategy } from './core/routing/title-strategy';
+import { ThemeService } from './core/theme/theme.service';
+import { MEDICAB_PASS_THROUGH } from './ui/primeng/pass-through';
 
 registerLocaleData(localeFr);
 
@@ -29,8 +33,13 @@ export const appConfig: ApplicationConfig = {
       withFetch(),
       withInterceptors([requestIdInterceptor, authInterceptor, errorInterceptor]),
     ),
-    // PrimeNG gives behaviour and accessibility; the look comes from our tokens (§9.1).
-    providePrimeNG({ unstyled: true }),
+    // PrimeNG gives behaviour and accessibility; the look comes from our tokens through
+    // the global pass-through (§9.1, D-42).
+    providePrimeNG({ unstyled: true, pt: MEDICAB_PASS_THROUGH }),
+    // Applies the remembered theme on <html> before the first screen (EF-72, D-06).
+    provideAppInitializer(() => {
+      inject(ThemeService);
+    }),
     MessageService,
     { provide: LOCALE_ID, useValue: 'fr' },
   ],

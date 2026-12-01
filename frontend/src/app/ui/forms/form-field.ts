@@ -12,9 +12,9 @@ import { SERVER_ERROR_KEY } from '../../core/forms/apply-server-errors';
 
 /** Classes of a text input, shared by every form so they all look and focus the same. */
 export const INPUT_CLASS =
-  'block h-10 w-full rounded-control border border-border bg-surface px-3 text-sm text-text ' +
+  'block h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-sm text-text ' +
   'placeholder:text-text-muted aria-[invalid=true]:border-danger disabled:opacity-60 ' +
-  'read-only:bg-bg';
+  'read-only:bg-surface-muted';
 
 /**
  * French message of the first error of a touched control (cahier §9.4: errors appear when

@@ -19,7 +19,7 @@ import { fr } from '../../i18n/fr';
         stroke-linejoin="round"
       />
     </svg>
-    <span class="font-display text-lg font-extrabold tracking-[-0.3px] text-text">{{ name }}</span>
+    <span class="font-display text-18 font-extrabold tracking-[-0.3px] text-text">{{ name }}</span>
   `,
 })
 export class BrandLogo {

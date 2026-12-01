@@ -4,8 +4,8 @@ const eslint = require('@eslint/js');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 
-// CLAUDE.md §6: no business data in the browser. Display preferences will get a
-// dedicated service (with a scoped override) when they appear.
+// CLAUDE.md §6: no business data in the browser. Display preferences go through
+// core/preferences/display-preferences.service.ts (scoped override below).
 const STORAGE_MESSAGE =
   'Aucune donnée métier dans le navigateur (CLAUDE.md §6). Utilisez un service de préférences dédié.';
 const storageProperties = ['window', 'globalThis', 'self'].flatMap((object) =>
@@ -47,6 +47,14 @@ module.exports = tseslint.config(
         { name: 'sessionStorage', message: STORAGE_MESSAGE },
       ],
       'no-restricted-properties': ['error', ...storageProperties],
+    },
+  },
+  {
+    // The one service allowed to keep display preferences in the browser (CLAUDE.md §6).
+    files: ['src/app/core/preferences/display-preferences.service*.ts'],
+    rules: {
+      'no-restricted-globals': 'off',
+      'no-restricted-properties': 'off',
     },
   },
   {

@@ -40,7 +40,7 @@ Principes associés :
 
 ## Révision du 30/11/2026 (D-37)
 
-PrimeNG 22 (seule version compatible avec Angular 22) est distribué sous la licence propriétaire « PrimeUI » avec clé de licence ; la dernière version MIT est PrimeNG 21.1.10, qui exige Angular 21. Le frontend est donc fixé sur **Angular 21.2.x + PrimeNG 21.1.10**, au lieu de « dernière version stable » (cahier §10.1). Angular 21 reste maintenu jusqu’à mai 2027 environ. Paquets retenus : `@lucide/angular`, `@fontsource/inter`, `eslint` + `@eslint/js` + `angular-eslint` + `typescript-eslint`, `tailwindcss` + `@tailwindcss/postcss` + `postcss`, `vitest` + `jsdom` + `@vitest/coverage-v8`, `@angular/cdk` (dépendance de PrimeNG).
+PrimeNG 22 (seule version compatible avec Angular 22) est distribué sous la licence propriétaire « PrimeUI » avec clé de licence ; la dernière version MIT est PrimeNG 21.1.10, qui exige Angular 21. Le frontend est donc fixé sur **Angular 21.2.x + PrimeNG 21.1.10**, au lieu de « dernière version stable » (cahier §10.1). Angular 21 reste maintenu jusqu’à mai 2027 environ. Paquets retenus : `@lucide/angular`, `@fontsource/inter`, `@fontsource/manrope` (ajouté en T-14 pour l’identité v2, D-42), `eslint` + `@eslint/js` + `angular-eslint` + `typescript-eslint`, `tailwindcss` + `@tailwindcss/postcss` + `postcss`, `vitest` + `jsdom` + `@vitest/coverage-v8`, `@angular/cdk` (dépendance de PrimeNG).
 
 ## Conséquences
 

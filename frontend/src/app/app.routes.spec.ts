@@ -129,6 +129,10 @@ describe('app routes', () => {
     expect(text).toContain(fr.pages.designSystem.heading);
     expect(element.querySelector('[data-theme="light"]')).not.toBeNull();
     expect(element.querySelector('[data-theme="dark"]')).not.toBeNull();
+    // UI text in French (CLAUDE.md §6): tile tones and toast severities are labelled.
+    expect(text).toContain(fr.pages.designSystem.tones.teal);
+    expect(text).toContain(fr.pages.designSystem.showToast(fr.tokens.danger));
+    expect(text).not.toMatch(/\b(teal|coral|amber|slate)\b|« (warn|error) »/);
   });
 
   it('EF-07 the launcher and the apps are guarded: anonymous → login, wrong role → 403', async () => {
