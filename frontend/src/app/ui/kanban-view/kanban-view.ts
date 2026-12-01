@@ -162,7 +162,7 @@ const SKELETON_CARDS = [0, 1];
         role="region"
         [attr.aria-label]="caption()"
         [attr.aria-busy]="loading()"
-        class="overflow-x-auto pb-1"
+        class="relative overflow-x-auto pb-1"
       >
         <div
           cdkDropListGroup

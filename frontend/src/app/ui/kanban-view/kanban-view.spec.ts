@@ -218,6 +218,14 @@ describe('KanbanView (cahier §9.3, §9.4)', () => {
     );
   });
 
+  it('test_s9_3_board_scroller_contains_its_screen_reader_counts', () => {
+    // An absolute sr-only count escaped the horizontal scroller and widened the page at
+    // 768 px: the scroller must be the containing block of everything inside it.
+    const scroller = query(el(), '[data-testid="kanban-board"]').parentElement;
+    expect(scroller?.classList).toContain('overflow-x-auto');
+    expect(scroller?.classList).toContain('relative');
+  });
+
   it('test_s9_3_card_template_slot_renders_avatar_tags_status', () => {
     const card = cardEl('3');
     expect(card.getAttribute('aria-label')).toBe('Youssef Amrani');

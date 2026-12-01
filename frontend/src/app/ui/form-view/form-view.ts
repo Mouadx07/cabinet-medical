@@ -238,6 +238,11 @@ export class FormView<V = unknown> {
   readonly savedMessage = input<((result: unknown) => string) | string | null>(null);
   /** `false` = read-only record (role without the right, finalized record): no save, no guard. */
   readonly editable = input(true);
+  /**
+   * Text typed next to the form and not sent yet (the chatter note, T-19): guarded like
+   * unsaved changes, even on a read-only record.
+   */
+  readonly pendingDraft = input(false);
   readonly loading = input(false);
   readonly error = input(false);
   readonly errorTitle = input<string>(fr.formView.errorTitle);
@@ -292,7 +297,9 @@ export class FormView<V = unknown> {
     ),
     { initialValue: false },
   );
-  private readonly guarded = computed(() => this.editable() && this.dirty());
+  private readonly guarded = computed(
+    () => (this.editable() && this.dirty()) || this.pendingDraft(),
+  );
 
   constructor() {
     // Skeleton only when the load lasts > 300 ms (cahier §9.4).

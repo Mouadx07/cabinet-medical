@@ -15,6 +15,8 @@ import { SmartCounter, SmartCounters } from '../ui/form-view/smart-counter';
 import { StatusControl, StatusOption } from '../ui/form-view/status-control';
 import { StatusStepper } from '../ui/form-view/status-stepper';
 import { HasUnsavedChanges } from '../ui/form-view/unsaved-changes.guard';
+import { FORM_WITH_CHATTER_CLASS } from '../ui/chatter/chatter';
+import { ChatterDemo } from './chatter-demo';
 
 type DemoFormState = 'data' | 'loading' | 'error';
 type Field =
@@ -73,6 +75,7 @@ const DEMO_DELAY_MS = 800;
     SmartCounters,
     StatusControl,
     StatusStepper,
+    ChatterDemo,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
@@ -108,9 +111,10 @@ const DEMO_DELAY_MS = 800;
       </label>
     </div>
 
-    <div class="mt-4" data-testid="form-view-demo">
+    <div [class]="layoutClass" data-testid="form-view-demo">
       <mc-form-view
         [form]="form"
+        [pendingDraft]="chatterDemo.hasDraft()"
         [save]="save"
         [recordName]="patientName"
         [saveLabel]="text.formSave"
@@ -251,6 +255,7 @@ const DEMO_DELAY_MS = 800;
           </mc-notebook-page>
         </mc-notebook>
       </mc-form-view>
+      <mc-chatter-demo #chatterDemo />
     </div>
   `,
 })
@@ -268,6 +273,7 @@ export class FormViewDemo implements HasUnsavedChanges {
 
   private readonly notifications = inject(NotificationService);
   private readonly view = viewChild.required(FormView);
+  protected readonly layoutClass = 'mt-4 ' + FORM_WITH_CHATTER_CLASS;
 
   private readonly labels = fr.pages.designSystem.formFields;
   protected readonly mainFields: readonly { name: Field; label: string; type: string }[] = [
