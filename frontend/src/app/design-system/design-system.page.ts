@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 
@@ -9,6 +9,13 @@ import {
   SECONDARY_BUTTON_CLASS,
   SPINNER_CLASS,
 } from '../ui/buttons/button-classes';
+import { ControlPanel } from '../ui/control-panel/control-panel';
+import {
+  ControlPanelState,
+  FilterOption,
+  GroupByOption,
+  ViewMode,
+} from '../ui/control-panel/control-panel.state';
 import { ModalDialog } from '../ui/dialog/modal-dialog';
 import { FormField, INPUT_CLASS, controlError, describedBy } from '../ui/forms/form-field';
 import { PasswordInput } from '../ui/forms/password-input';
@@ -27,7 +34,7 @@ interface ColorToken {
  */
 @Component({
   selector: 'mc-design-system-page',
-  imports: [ReactiveFormsModule, FormField, PasswordInput, ModalDialog],
+  imports: [ReactiveFormsModule, FormField, PasswordInput, ModalDialog, ControlPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="min-h-screen bg-bg px-4 py-10 text-text md:px-8">
@@ -200,6 +207,28 @@ interface ColorToken {
           </button>
         </div>
       </mc-modal-dialog>
+
+      <h2 class="mt-8 text-lg font-bold">{{ text.controlPanel }}</h2>
+      <p class="mt-2 text-sm text-text-muted">{{ text.controlPanelBody }}</p>
+      <div class="mt-4 rounded-panel border border-border bg-bg">
+        <mc-control-panel
+          [breadcrumb]="demoBreadcrumb"
+          [subtitle]="text.demoSubtitle"
+          [newLabel]="text.demoNew"
+          [searchLabel]="text.demoSearchLabel"
+          [searchPlaceholder]="text.demoSearchPlaceholder"
+          [filters]="demoFilters"
+          [groupBys]="demoGroupBys"
+          [views]="demoViews"
+          [total]="200"
+          favoritesKey="design-system"
+          (stateChange)="demoState.set($event)"
+        />
+        <pre
+          class="mx-5 mb-5 overflow-x-auto rounded-card border border-border bg-surface p-3 text-xs"
+          data-testid="control-panel-state"
+          >{{ demoStateJson() }}</pre>
+      </div>
     </main>
   `,
 })
@@ -217,6 +246,23 @@ export class DesignSystemPage {
   });
   protected readonly password = new FormControl('', { nonNullable: true });
   protected readonly modalOpen = signal(false);
+
+  protected readonly demoBreadcrumb = [{ label: fr.apps.patients }];
+  private readonly demo = fr.pages.designSystem.demoLabels;
+  protected readonly demoFilters: readonly FilterOption[] = [
+    { id: 'active', label: this.demo.active, group: this.demo.status },
+    { id: 'archived', label: this.demo.archived, group: this.demo.status },
+    { id: 'cnss', label: 'CNSS', group: this.demo.coverage },
+    { id: 'cnops', label: 'CNOPS', group: this.demo.coverage },
+    { id: 'uninsured', label: this.demo.uninsured, group: this.demo.coverage },
+  ];
+  protected readonly demoGroupBys: readonly GroupByOption[] = [
+    { id: 'coverage', label: this.demo.coverage },
+    { id: 'status', label: this.demo.status },
+  ];
+  protected readonly demoViews: readonly ViewMode[] = ['list', 'kanban', 'calendar', 'graph'];
+  protected readonly demoState = signal<ControlPanelState | null>(null);
+  protected readonly demoStateJson = computed(() => JSON.stringify(this.demoState(), null, 2));
 
   protected emailError(): string | null {
     return controlError(this.email);

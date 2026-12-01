@@ -12,6 +12,12 @@ export const SECONDARY_BUTTON_CLASS =
   'border-border-strong bg-surface px-4 text-sm font-medium text-text transition-colors ' +
   'duration-fast hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60';
 
+/** Confirm button of a destructive action (its dialog names the item, cahier §9.4). */
+export const DANGER_BUTTON_CLASS =
+  'inline-flex h-10 items-center justify-center gap-2 rounded-control bg-danger px-4 ' +
+  'text-sm font-semibold text-on-status transition-colors duration-fast hover:opacity-90 ' +
+  'disabled:cursor-not-allowed disabled:opacity-60';
+
 export const LINK_CLASS =
   'text-sm font-medium text-primary underline-offset-2 hover:text-primary-hover hover:underline';
 
