@@ -60,9 +60,9 @@ type LoadState = 'loading' | 'ready' | 'error';
   template: `
     <section class="flex flex-col gap-4" [attr.aria-label]="text.today">
       <div>
-        <p class="m-0 text-[13px] text-text-muted" data-testid="today-date">{{ date }}</p>
+        <p class="m-0 text-13 text-text-muted" data-testid="today-date">{{ date }}</p>
         <h1
-          class="mt-1 font-display text-[30px] leading-tight font-extrabold tracking-[-0.6px] text-text"
+          class="mt-1 font-display text-30 leading-tight font-extrabold tracking-[-0.6px] text-text"
         >
           {{ greeting() }}
         </h1>
@@ -74,10 +74,10 @@ type LoadState = 'loading' | 'ready' | 'error';
             @for (card of cards(); track card.key) {
               <a
                 [routerLink]="appPath(card)"
-                class="flex flex-col gap-1.5 rounded-[16px] border border-border bg-surface px-[18px] py-4 text-text transition-shadow duration-200 hover:shadow-hover motion-reduce:transition-none"
+                class="flex flex-col gap-1.5 rounded-panel border border-border bg-surface px-[18px] py-4 text-text transition-shadow duration-base hover:shadow-hover motion-reduce:transition-none"
                 [attr.data-card]="card.key"
               >
-                <span class="flex items-center gap-2 text-[13px] text-text-muted">
+                <span class="flex items-center gap-2 text-13 text-text-muted">
                   <span
                     class="size-2 rounded-full"
                     aria-hidden="true"
@@ -90,7 +90,7 @@ type LoadState = 'loading' | 'ready' | 'error';
                   data-testid="card-value"
                   >{{ card.value ?? text.noValue }}</span
                 >
-                <span class="text-[13px]" [class.text-text-muted]="card.value === null">{{
+                <span class="text-13" [class.text-text-muted]="card.value === null">{{
                   card.detail ?? (card.value === null ? text.noValueDetail : '')
                 }}</span>
               </a>
@@ -99,7 +99,7 @@ type LoadState = 'loading' | 'ready' | 'error';
         }
         @case ('error') {
           <div
-            class="flex flex-wrap items-center gap-3 rounded-[16px] border border-border bg-surface px-[18px] py-4"
+            class="flex flex-wrap items-center gap-3 rounded-panel border border-border bg-surface px-[18px] py-4"
             role="alert"
           >
             <p class="m-0 text-sm text-text">{{ text.cardsError }}</p>
@@ -117,7 +117,7 @@ type LoadState = 'loading' | 'ready' | 'error';
             <span class="sr-only">{{ text.loading }}</span>
             @for (i of placeholders; track i) {
               <div
-                class="h-[110px] rounded-[16px] border border-border bg-surface"
+                class="h-[110px] rounded-panel border border-border bg-surface"
                 [class.animate-pulse]="showSkeleton()"
                 [class.invisible]="!showSkeleton()"
                 data-testid="today-skeleton"

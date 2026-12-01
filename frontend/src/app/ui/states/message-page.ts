@@ -18,7 +18,7 @@ import { fr } from '../../i18n/fr';
       [class.flex-1]="!fullScreen()"
     >
       <section
-        class="w-full max-w-md rounded-tile border border-border bg-surface p-8 text-center shadow-sm"
+        class="w-full max-w-md rounded-card border border-border bg-surface p-8 text-center"
         [attr.aria-labelledby]="headingId"
       >
         <div class="mx-auto mb-4 flex justify-center text-primary" aria-hidden="true">

@@ -4,15 +4,16 @@
  */
 export const PRIMARY_BUTTON_CLASS =
   'inline-flex h-10 items-center justify-center gap-2 rounded-control bg-primary px-4 ' +
-  'text-sm font-semibold text-on-primary hover:opacity-90 disabled:cursor-not-allowed ' +
-  'disabled:opacity-60';
+  'text-sm font-semibold text-on-primary transition-colors duration-fast ' +
+  'hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60';
 
 export const SECONDARY_BUTTON_CLASS =
-  'inline-flex h-10 items-center justify-center gap-2 rounded-control border border-border ' +
-  'bg-surface px-4 text-sm font-medium text-text hover:bg-bg disabled:cursor-not-allowed ' +
-  'disabled:opacity-60';
+  'inline-flex h-10 items-center justify-center gap-2 rounded-control border ' +
+  'border-border-strong bg-surface px-4 text-sm font-medium text-text transition-colors ' +
+  'duration-fast hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60';
 
-export const LINK_CLASS = 'text-sm font-medium text-primary underline-offset-2 hover:underline';
+export const LINK_CLASS =
+  'text-sm font-medium text-primary underline-offset-2 hover:text-primary-hover hover:underline';
 
 /** Small spinner for pending buttons; decorative, the button text says what happens. */
 export const SPINNER_CLASS =

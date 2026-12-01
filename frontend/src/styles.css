@@ -1,51 +1,116 @@
-/* Global styles: Tailwind, design tokens (cahier §9.2, D-35) and Inter, self-hosted (§9.1). */
+/* Global styles: Tailwind, design tokens (identity v2, D-42, cahier §9.2) and the
+   self-hosted fonts Manrope + Inter (no CDN). */
 @import 'tailwindcss';
 @import './styles/tokens.css';
 /* Positioning of CDK overlays (systray menus); the look comes from our tokens. */
 @import '@angular/cdk/overlay-prebuilt.css';
 
-/* Inter served from our own bundle (no CDN). unicode-range in these files means
-   the browser only downloads the subsets a page actually uses. */
+/* Fonts served from our own bundle. unicode-range in these files means the browser
+   only downloads the subsets a page actually uses. Inter 400/500/600 for text (700 kept
+   for the existing bold labels), Manrope 600/700/800 for headings and big numbers. */
 @import '@fontsource/inter/400.css';
 @import '@fontsource/inter/500.css';
 @import '@fontsource/inter/600.css';
 @import '@fontsource/inter/700.css';
+@import '@fontsource/manrope/600.css';
+@import '@fontsource/manrope/700.css';
+@import '@fontsource/manrope/800.css';
 
-/* Tailwind theme mapped to the tokens: use bg-primary, text-text-muted, rounded-control… */
+/* Tailwind theme mapped to the tokens: bg-primary, text-text-muted, rounded-card,
+   text-13, shadow-hover, duration-base… Colours and shadows are reset so only token
+   utilities exist (no stray Tailwind palette in components). */
 @theme inline {
   --color-*: initial;
   --color-primary: var(--mc-color-primary);
+  --color-primary-hover: var(--mc-color-primary-hover);
   --color-primary-tint: var(--mc-color-primary-tint);
-  --color-accent: var(--mc-color-accent);
-  --color-on-accent: var(--mc-color-on-accent);
   --color-on-primary: var(--mc-color-on-primary);
-  --color-secondary: var(--mc-color-secondary);
+  --color-accent: var(--mc-color-accent);
+  --color-accent-tint: var(--mc-color-accent-tint);
+  --color-on-accent: var(--mc-color-on-accent);
   --color-bg: var(--mc-color-bg);
   --color-surface: var(--mc-color-surface);
+  --color-surface-muted: var(--mc-color-surface-muted);
   --color-text: var(--mc-color-text);
   --color-text-muted: var(--mc-color-text-muted);
   --color-border: var(--mc-color-border);
+  --color-border-strong: var(--mc-color-border-strong);
   --color-success: var(--mc-color-success);
+  --color-success-tint: var(--mc-color-success-tint);
   --color-warning: var(--mc-color-warning);
+  --color-warning-tint: var(--mc-color-warning-tint);
   --color-danger: var(--mc-color-danger);
+  --color-danger-tint: var(--mc-color-danger-tint);
   --color-info: var(--mc-color-info);
+  --color-info-tint: var(--mc-color-info-tint);
+  --color-on-status: var(--mc-color-on-status);
+  --color-backdrop: var(--mc-color-backdrop);
   --color-transparent: transparent;
   --color-current: currentColor;
 
   --font-sans: var(--mc-font-sans);
   --font-display: var(--mc-font-display);
 
-  --text-xs: var(--mc-text-xs);
-  --text-sm: var(--mc-text-sm);
-  --text-base: var(--mc-text-base);
-  --text-lg: var(--mc-text-lg);
-  --text-xl: var(--mc-text-xl);
+  /* Type scale: numeric names follow the spec (text-12 … text-30); the named sizes are
+     aliases kept for readability (sm = 14 px body). Line heights keep Tailwind's rhythm. */
+  --text-*: initial;
+  --text-12: var(--mc-text-12);
+  --text-12--line-height: 16px;
+  --text-13: var(--mc-text-13);
+  --text-13--line-height: 18px;
+  --text-14: var(--mc-text-14);
+  --text-14--line-height: 20px;
+  --text-15: var(--mc-text-15);
+  --text-15--line-height: 22px;
+  --text-16: var(--mc-text-16);
+  --text-16--line-height: 24px;
+  --text-18: var(--mc-text-18);
+  --text-18--line-height: 26px;
+  --text-20: var(--mc-text-20);
+  --text-20--line-height: 28px;
+  --text-24: var(--mc-text-24);
+  --text-24--line-height: 32px;
+  --text-30: var(--mc-text-30);
+  --text-30--line-height: 36px;
+  --text-xs: var(--mc-text-12);
+  --text-xs--line-height: 16px;
+  --text-sm: var(--mc-text-14);
+  --text-sm--line-height: 20px;
+  --text-base: var(--mc-text-16);
+  --text-base--line-height: 24px;
+  --text-lg: var(--mc-text-20);
+  --text-lg--line-height: 28px;
+  --text-xl: var(--mc-text-24);
+  --text-xl--line-height: 32px;
 
+  --spacing: var(--mc-space-unit);
+
+  --radius-chip: var(--mc-radius-chip);
   --radius-control: var(--mc-radius-control);
-  --radius-tile: var(--mc-radius-tile);
+  --radius-card: var(--mc-radius-card);
+  --radius-panel: var(--mc-radius-panel);
+  --radius-pill: var(--mc-radius-pill);
   --radius-launcher-tile: var(--mc-radius-launcher-tile);
 
+  --shadow-*: initial;
   --shadow-hover: var(--mc-shadow-hover);
+  --shadow-overlay: var(--mc-shadow-overlay);
+
+  --ease-standard: var(--mc-ease);
+  --default-transition-duration: var(--mc-duration-base);
+  --default-transition-timing-function: var(--mc-ease);
+}
+
+/* duration-fast / duration-base / duration-slow follow the motion tokens (0 ms under
+   prefers-reduced-motion). */
+@utility duration-fast {
+  transition-duration: var(--mc-duration-fast);
+}
+@utility duration-base {
+  transition-duration: var(--mc-duration-base);
+}
+@utility duration-slow {
+  transition-duration: var(--mc-duration-slow);
 }
 
 @layer base {
@@ -54,7 +119,7 @@
     background-color: var(--mc-color-bg);
     color: var(--mc-color-text);
     font-family: var(--mc-font-sans);
-    font-size: var(--mc-text-sm);
+    font-size: var(--mc-text-body);
   }
 
   body {
@@ -62,9 +127,33 @@
     min-height: 100vh;
   }
 
+  /* Manrope for headings (ui-identity §3). */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--mc-font-display);
+  }
+
+  /* Aligned figures in tables (ui-identity §3). */
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
   /* Visible focus everywhere (ENF-19). */
   :focus-visible {
     outline: 3px solid var(--mc-color-primary);
     outline-offset: 2px;
+  }
+
+  /* Respect prefers-reduced-motion everywhere, including PrimeNG and CDK overlays. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

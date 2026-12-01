@@ -8,10 +8,10 @@ import { fr } from '../../i18n/fr';
 import { NotificationsService } from './notifications.service';
 
 const MENU_CLASS =
-  'mt-2 flex min-w-64 flex-col rounded-[14px] border border-border bg-surface p-1.5 text-sm ' +
-  'text-text shadow-hover';
+  'mt-2 flex min-w-64 flex-col rounded-card border border-border bg-surface p-1.5 text-sm ' +
+  'text-text shadow-overlay';
 const ITEM_CLASS =
-  'flex w-full items-center gap-2 rounded-[8px] px-3 py-2 text-left text-text ' +
+  'flex w-full items-center gap-2 rounded-chip px-3 py-2 text-left text-text ' +
   'hover:bg-bg focus:bg-bg focus:outline-none focus-visible:outline-none';
 
 /**

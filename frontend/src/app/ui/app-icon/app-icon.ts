@@ -39,10 +39,10 @@ export class AppIcon {
   });
   protected readonly boxClass = computed(() =>
     this.size() === 'tile'
-      ? 'size-[88px] rounded-launcher-tile transition-[translate,box-shadow] duration-200 ' +
+      ? 'size-[88px] rounded-launcher-tile transition-[translate,box-shadow] duration-base ' +
         'group-hover:-translate-y-[3px] group-hover:shadow-hover motion-reduce:transition-none ' +
         'motion-reduce:group-hover:translate-y-0'
-      : 'size-7 rounded-[8px]',
+      : 'size-7 rounded-chip',
   );
   protected readonly glyphClass = computed(() =>
     this.size() === 'tile' ? 'size-[42px]' : 'size-4',

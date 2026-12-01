@@ -128,7 +128,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
             </nav>
           } @else {
             <div
-              class="flex flex-col items-start gap-3 rounded-[16px] border border-border bg-surface p-6"
+              class="flex flex-col items-start gap-3 rounded-panel border border-border bg-surface p-6"
               role="status"
               data-testid="no-match"
             >

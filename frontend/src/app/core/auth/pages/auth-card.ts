@@ -9,7 +9,7 @@ import { fr } from '../../../i18n/fr';
   template: `
     <main class="flex min-h-screen items-center justify-center bg-bg px-4 py-12">
       <section
-        class="w-full max-w-sm rounded-tile border border-border bg-surface p-8 shadow-sm"
+        class="w-full max-w-sm rounded-card border border-border bg-surface p-8"
         aria-labelledby="mc-auth-heading"
       >
         <p

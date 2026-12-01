@@ -17,7 +17,7 @@ let nextId = 0;
     @if (open()) {
       <div
         class="fixed inset-0 z-40 flex items-center justify-center px-4 py-8"
-        [class]="opaque() ? 'bg-bg' : 'bg-text/40'"
+        [class]="opaque() ? 'bg-bg' : 'bg-backdrop'"
         data-testid="modal-backdrop"
       >
         <section
@@ -29,7 +29,7 @@ let nextId = 0;
           cdkTrapFocus
           [cdkTrapFocusAutoCapture]="true"
           (keydown.escape)="onEscape()"
-          class="w-full max-w-md rounded-tile border border-border bg-surface p-6 text-text shadow-md"
+          class="w-full max-w-md rounded-card border border-border bg-surface p-6 text-text shadow-overlay"
         >
           <h2 [id]="headingId" class="text-lg font-semibold">{{ heading() }}</h2>
           <div [id]="bodyId" class="mt-2 text-sm text-text-muted">

@@ -1,45 +1,46 @@
 /*
- * MediCAB design tokens — minimal set (D-35), completed in T-14.
- * Source: cahier §9.2. Components never use hex colors: they use these variables
- * (directly or through the Tailwind theme mapped in styles.css), so light and dark
- * both work by construction. The dark theme is selected with data-theme="dark" on
- * <html> (or on any element, e.g. the /design-system previews); the toggle arrives in
- * T-55 (D-06).
+ * MediCAB design tokens — identity v2 (D-42), full set (T-14).
+ * Source: docs/ui-identity.md §2–3 and cahier §9.2. Components never use hex colours:
+ * they use these variables (directly or through the Tailwind theme mapped in styles.css),
+ * so light and dark both work by construction.
+ *
+ * The dark theme is selected with data-theme="dark" on <html> (ThemeService) or on any
+ * element (the /design-system previews). The user toggle arrives in T-55 (D-06).
+ *
+ * Contrast: `npm run check:contrast` (scripts/check-contrast.mjs) checks every
+ * text/background pair below at ≥ 4.5:1 in both themes (ENF-18). `accent` is decorative
+ * only and is never used for text.
  */
 
 :root,
 [data-theme='light'] {
-  /* Colors — light */
-  --mc-color-primary: #714b67;
+  /* Colours — light */
+  --mc-color-primary: #0b6e6e;
+  --mc-color-primary-hover: #095b5b;
+  --mc-color-primary-tint: #e3f1f0;
   --mc-color-on-primary: #ffffff;
-  --mc-color-secondary: #017e84;
-  --mc-color-bg: #f9fafb;
-  --mc-color-surface: #ffffff;
-  --mc-color-text: #1f2937;
-  --mc-color-text-muted: #6b7280;
-  --mc-color-border: #e5e7eb;
-  --mc-color-success: #28a745;
-  --mc-color-warning: #e99d00;
-  --mc-color-danger: #d44c59;
-  --mc-color-info: #17a2b8;
-
-  /* Typography */
-  --mc-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --mc-text-xs: 12px;
-  --mc-text-sm: 14px;
-  --mc-text-base: 16px;
-  --mc-text-lg: 20px;
-  --mc-text-xl: 24px;
-
-  /* Radii */
-  --mc-radius-control: 6px;
-  --mc-radius-tile: 12px;
-
-  /* T-13 shell: launcher tile pairs (tint / ink, docs/ui-identity.md §2, D-42). T-14 replaces
-     the starter colours above with the full v2 set. */
-  --mc-color-primary-tint: color-mix(in srgb, var(--mc-color-primary) 12%, var(--mc-color-surface));
-  --mc-color-accent: #e8765c; /* decorative only: badges, never body text */
+  --mc-color-accent: #e8765c; /* decorative only: badges, dictation button, AI icon */
+  --mc-color-accent-tint: #fcebe6;
   --mc-color-on-accent: #14212b;
+  --mc-color-bg: #f6f5f2;
+  --mc-color-surface: #ffffff;
+  --mc-color-surface-muted: #fafaf8;
+  --mc-color-text: #14212b;
+  --mc-color-text-muted: #5b6b76;
+  --mc-color-border: #e3e7ea;
+  --mc-color-border-strong: #d5dbdf;
+  --mc-color-success: #1e7b4f;
+  --mc-color-success-tint: #e6f3ec;
+  --mc-color-warning: #7a4f09;
+  --mc-color-warning-tint: #fbf1de;
+  --mc-color-danger: #9e2b1e;
+  --mc-color-danger-tint: #fbeae8;
+  --mc-color-info: #3949a3;
+  --mc-color-info-tint: #e9ecf8;
+  /* Text on a filled status colour (e.g. a danger button). */
+  --mc-color-on-status: #ffffff;
+
+  /* App tile pairs (tint / ink) */
   --mc-tile-teal-tint: #e3f1f0;
   --mc-tile-teal-ink: #0b6e6e;
   --mc-tile-coral-tint: #fcebe6;
@@ -52,32 +53,43 @@
   --mc-tile-green-ink: #1e7b4f;
   --mc-tile-slate-tint: #eceff2;
   --mc-tile-slate-ink: #3d4b56;
-  --mc-font-display: 'Manrope', var(--mc-font-sans);
-  --mc-radius-launcher-tile: 22px;
+
+  /* Shadows: none at rest on most cards, soft on hover; overlays (menus, dialogs). */
   --mc-shadow-hover: 0 8px 20px rgb(20 33 43 / 8%);
+  --mc-shadow-overlay: 0 12px 32px rgb(20 33 43 / 14%);
+  /* Backdrop behind modal dialogs. */
+  --mc-color-backdrop: rgb(20 33 43 / 45%);
 
   color-scheme: light;
 }
 
 :root[data-theme='dark'],
 [data-theme='dark'] {
-  /* Colors — dark */
-  --mc-color-primary: #a47a9c;
-  --mc-color-on-primary: #111318;
-  --mc-color-secondary: #2ebcc3;
-  --mc-color-bg: #111318;
-  --mc-color-surface: #1b1e24;
-  --mc-color-text: #e5e7eb;
-  --mc-color-text-muted: #9ca3af;
-  --mc-color-border: #2d323b;
-  --mc-color-success: #4ade80;
-  --mc-color-warning: #fbbf24;
-  --mc-color-danger: #f87171;
-  --mc-color-info: #38bdf8;
-
+  /* Colours — dark */
+  --mc-color-primary: #3fb8b0;
+  --mc-color-primary-hover: #5ccbc3;
+  --mc-color-primary-tint: #12302f;
+  --mc-color-on-primary: #0f1419;
   --mc-color-accent: #f08a71;
+  --mc-color-accent-tint: #3a2018;
   --mc-color-on-accent: #0f1419;
-  /* Tile pairs — dark: the dark tints / inks of ui-identity §2. */
+  --mc-color-bg: #0f1419;
+  --mc-color-surface: #171d23;
+  --mc-color-surface-muted: #1c232a;
+  --mc-color-text: #e6eaed;
+  --mc-color-text-muted: #9aa8b2;
+  --mc-color-border: #2a333b;
+  --mc-color-border-strong: #36414a;
+  --mc-color-success: #4ade80;
+  --mc-color-success-tint: #12301f;
+  --mc-color-warning: #fbbf24;
+  --mc-color-warning-tint: #33280f;
+  --mc-color-danger: #f87171;
+  --mc-color-danger-tint: #3a1a17;
+  --mc-color-info: #8b9cf2;
+  --mc-color-info-tint: #1d2142;
+  --mc-color-on-status: #0f1419;
+
   --mc-tile-teal-tint: #12302f;
   --mc-tile-teal-ink: #3fb8b0;
   --mc-tile-coral-tint: #3a2018;
@@ -90,7 +102,55 @@
   --mc-tile-green-ink: #4ade80;
   --mc-tile-slate-tint: #1c232a;
   --mc-tile-slate-ink: #9aa8b2;
+
   --mc-shadow-hover: 0 8px 20px rgb(0 0 0 / 35%);
+  --mc-shadow-overlay: 0 12px 32px rgb(0 0 0 / 50%);
+  --mc-color-backdrop: rgb(0 0 0 / 60%);
 
   color-scheme: dark;
+}
+
+/* Theme-independent tokens. */
+:root {
+  /* Typography: Manrope 600/700/800 for headings, app names, big numbers; Inter
+     400/500/600 for the rest. Both self-hosted (styles.css). */
+  --mc-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mc-font-display: 'Manrope', var(--mc-font-sans);
+
+  /* Type scale (px): 12 · 13 · 14 (body) · 15 · 16 · 18 · 20 · 24 · 30 */
+  --mc-text-12: 12px;
+  --mc-text-13: 13px;
+  --mc-text-14: 14px;
+  --mc-text-15: 15px;
+  --mc-text-16: 16px;
+  --mc-text-18: 18px;
+  --mc-text-20: 20px;
+  --mc-text-24: 24px;
+  --mc-text-30: 30px;
+  --mc-text-body: var(--mc-text-14);
+
+  /* Spacing: 4 px grid (Tailwind p-1 = 4 px, p-2 = 8 px …). */
+  --mc-space-unit: 4px;
+
+  /* Radii */
+  --mc-radius-chip: 8px; /* chips, small buttons */
+  --mc-radius-control: 10px; /* inputs, buttons, navbar icons */
+  --mc-radius-card: 14px; /* cards */
+  --mc-radius-panel: 16px; /* panels, dialogs */
+  --mc-radius-pill: 20px; /* pills */
+  --mc-radius-launcher-tile: 22px;
+
+  /* Motion: 150–250 ms ease, disabled under prefers-reduced-motion. */
+  --mc-duration-fast: 150ms;
+  --mc-duration-base: 200ms;
+  --mc-duration-slow: 250ms;
+  --mc-ease: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --mc-duration-fast: 0ms;
+    --mc-duration-base: 0ms;
+    --mc-duration-slow: 0ms;
+  }
 }
