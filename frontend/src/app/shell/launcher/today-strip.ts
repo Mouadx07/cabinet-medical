@@ -14,9 +14,7 @@ import { AppTone, appById } from '../../core/apps/app-registry';
 import { AuthService } from '../../core/auth/auth.service';
 import { silentErrors } from '../../core/http/http-context';
 import { fr } from '../../i18n/fr';
-
-/** Skeletons only appear when loading lasts longer than this (cahier §9.4). */
-export const SKELETON_DELAY_MS = 300;
+import { SKELETON_DELAY_MS } from '../../ui/states/loading';
 
 /** Dot colour of each card (approved launcher mockups, D-42). */
 const CARD_TONES: Record<HomeCardKeyEnum, AppTone> = {
