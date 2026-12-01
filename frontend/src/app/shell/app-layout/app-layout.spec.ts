@@ -111,6 +111,21 @@ describe('AppLayout and AppNavbar', () => {
     ]);
   });
 
+  it('test_ef17_patients_menus_mark_only_the_current_page', async () => {
+    await signIn('SECRETAIRE');
+    const harness = await RouterTestingHarness.create('/apps/patients/doublons?q=amrani');
+    TestBed.tick();
+    flushNotifications();
+    await settle();
+    harness.detectChanges();
+    const page = harness.routeNativeElement?.ownerDocument.body ?? document.body;
+
+    const links = [...query(page, 'nav').querySelectorAll('a')];
+    expect(links.map((a) => a.textContent?.trim())).toEqual(['Patients', 'Doublons', 'Archivés']);
+    // « Patients » is exact: its sub-page « Doublons » is the current one, not both.
+    expect(links.map((a) => a.getAttribute('aria-current'))).toEqual([null, 'page', null]);
+  });
+
   it('test_t13_app_without_menus_has_no_menu_bar', async () => {
     await signIn('ADMIN');
     const fixture = TestBed.createComponent(AppNavbar);

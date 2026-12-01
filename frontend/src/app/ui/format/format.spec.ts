@@ -4,6 +4,7 @@ import {
   formatDateTime,
   formatMoney,
   formatNumber,
+  formatPhone,
   formatTime,
   sumDecimals,
 } from './format';
@@ -11,6 +12,14 @@ import {
 const NBSP = ' ';
 
 describe('format (cahier §9.5)', () => {
+  it('test_rg06_phone_shown_in_pairs', () => {
+    expect(formatPhone('0612345678')).toBe(['06', '12', '34', '56', '78'].join(NBSP));
+    expect(formatPhone('+212612345678')).toBe(['+212', '6', '12', '34', '56', '78'].join(NBSP));
+    expect(formatPhone('')).toBe(EMPTY_VALUE);
+    expect(formatPhone(null)).toBe(EMPTY_VALUE);
+    expect(formatPhone('12345')).toBe('12345');
+  });
+
   it('test_s9_5_money_shows_two_decimals_and_mad', () => {
     expect(formatMoney('1250')).toBe(`1${NBSP}250,00${NBSP}MAD`);
     expect(formatMoney('450.5')).toBe(`450,50${NBSP}MAD`);

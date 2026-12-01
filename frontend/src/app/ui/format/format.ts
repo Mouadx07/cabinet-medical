@@ -63,6 +63,28 @@ export function formatMoney(value: NumericValue): string {
   return `${MONEY.format(number).replace(GROUP_SEPARATOR, NBSP)}${NBSP}MAD`;
 }
 
+const LOCAL_PHONE = /^0[5-7]\d{8}$/;
+const INTERNATIONAL_PHONE = /^\+212([5-7])(\d{8})$/;
+
+/**
+ * Moroccan phone in pairs: « 06 12 34 56 78 », « +212 6 12 34 56 78 » (RG-06 numbers as
+ * stored by the API). Any other value is shown as is.
+ */
+export function formatPhone(value: string | null | undefined): string {
+  if (isMissing(value)) {
+    return EMPTY_VALUE;
+  }
+  if (LOCAL_PHONE.test(value)) {
+    return (value.match(/\d{2}/g) ?? []).join(NBSP);
+  }
+  const international = INTERNATIONAL_PHONE.exec(value);
+  if (international) {
+    const [, first, rest] = international;
+    return ['+212', first, ...(rest.match(/\d{2}/g) ?? [])].join(NBSP);
+  }
+  return value;
+}
+
 /** « 1 250 », « 3,5 ». */
 export function formatNumber(value: NumericValue): string {
   const number = toNumber(value);

@@ -63,6 +63,10 @@ describe('app routes', () => {
     backend
       .match((req) => req.url === '/api/users')
       .forEach((req) => req.flush({ count: 0, results: [] }));
+    // T-23: the Patients app loads its list.
+    backend
+      .match((req) => req.url === '/api/patients')
+      .forEach((req) => req.flush({ count: 0, results: [] }));
     backend.verify();
   });
 
@@ -82,7 +86,8 @@ describe('app routes', () => {
 
   it('ENF-10 unknown sub-route of an app redirects to 404', async () => {
     await signInAs('MEDECIN');
-    const { text } = await navigate('/apps/patients/inconnu');
+    // `/apps/patients/<x>` opens a file since T-23 (its 404 comes from the API).
+    const { text } = await navigate('/apps/patients/archives/inconnu');
 
     expect(TestBed.inject(Router).url).toBe('/404');
     expect(text).toContain(fr.pages.notFound.heading);
@@ -94,13 +99,57 @@ describe('app routes', () => {
     expect(TestBed.inject(Router).url).toBe('/404');
   });
 
-  it('ENF-27 apps/patients is lazy-loaded and renders the app placeholder', async () => {
+  it('ENF-27 apps/patients is lazy-loaded and renders the patient list (T-23)', async () => {
     await signInAs('SECRETAIRE');
     const { text } = await navigate('/apps/patients');
 
     expect(text).toContain(fr.apps.patients);
-    expect(text).toContain(fr.pages.appPlaceholder.pending);
+    expect(text).toContain(fr.pages.patients.newPatient);
     expect(TestBed.inject(Title).getTitle()).toBe('Patients · MediCAB');
+  });
+
+  it('ENF-27 an app still to build renders the app placeholder', async () => {
+    await signInAs('SECRETAIRE');
+    const { text } = await navigate('/apps/agenda');
+
+    expect(text).toContain(fr.apps.agenda);
+    expect(text).toContain(fr.pages.appPlaceholder.pending);
+  });
+
+  it('test_ef12_patients_routes_forbidden_to_responsable_and_admin', async () => {
+    const urls = [
+      '/apps/patients',
+      '/apps/patients/archives',
+      '/apps/patients/doublons',
+      '/apps/patients/new',
+      '/apps/patients/0b6f2c9e-1d2a-4c3b-9e8f-7a6b5c4d3e2f',
+    ];
+    const harness = await RouterTestingHarness.create();
+    for (const role of ['RESPONSABLE', 'ADMIN'] as const) {
+      await signInAs(role);
+      for (const url of urls) {
+        await harness.navigateByUrl(url);
+        expect(TestBed.inject(Router).url).toBe('/403');
+      }
+    }
+    for (const role of ['SECRETAIRE', 'MEDECIN'] as const) {
+      await signInAs(role);
+      await harness.navigateByUrl('/apps/patients/doublons');
+      harness.detectChanges();
+      expect(TestBed.inject(Router).url).toBe('/apps/patients/doublons');
+      expect((harness.routeNativeElement as HTMLElement).textContent).toContain(
+        fr.pages.patients.merge.title,
+      );
+    }
+  });
+
+  it('test_s9_4_patient_form_and_merge_routes_have_unsaved_changes_guard', async () => {
+    const { default: patientRoutes } = await import('./apps/patients/patients.routes');
+    const { unsavedChangesGuard } = await import('./ui/form-view/unsaved-changes.guard');
+    const guarded = patientRoutes
+      .filter((route) => route.canDeactivate?.includes(unsavedChangesGuard))
+      .map((route) => route.path);
+    expect(guarded).toEqual(['doublons', 'new', ':id']);
   });
 
   it('ENF-27 every launcher app has a lazy route (10 apps, no AI tile — D-03)', async () => {

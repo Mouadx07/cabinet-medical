@@ -47,6 +47,12 @@ import {
  */
 export type FormSave<V> = (value: V) => Observable<unknown> | Promise<unknown>;
 
+/**
+ * Rejection value of a save the user backed out of (e.g. closing a confirmation the save
+ * waited on): no toast, no « Enregistré », the form stays as typed.
+ */
+export const SAVE_CANCELLED: unique symbol = Symbol('SAVE_CANCELLED');
+
 /** Loads the saved version of the record (field → API value) for the 409 comparison. */
 export type FormLatest = () =>
   Observable<Readonly<Record<string, unknown>>> | Promise<Readonly<Record<string, unknown>>>;
@@ -342,7 +348,9 @@ export class FormView<V = unknown> {
       try {
         result = await toPromise(save(value));
       } catch (error: unknown) {
-        this.onSaveError(error);
+        if (error !== SAVE_CANCELLED) {
+          this.onSaveError(error);
+        }
         return;
       }
       // Changes typed while the request was pending stay « non enregistrées ».

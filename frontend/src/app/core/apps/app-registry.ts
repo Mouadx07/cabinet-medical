@@ -63,14 +63,19 @@ export const APP_TONES: Readonly<Record<AppId, AppTone>> = {
 export interface AppMenu {
   readonly label: string;
   readonly path: string;
+  /** Highlighted on this exact path only (a list menu whose sub-pages have their own menu). */
+  readonly exact?: boolean;
 }
 
 /**
- * Navbar menus of each app. Empty until the app's own task builds its screens (e.g. T-23
- * adds Patients · Doublons · Archivés).
+ * Navbar menus of each app. Empty until the app's own task builds its screens.
  */
 export const APP_MENUS: Readonly<Record<AppId, readonly AppMenu[]>> = {
-  patients: [],
+  patients: [
+    { label: fr.pages.patients.menus.list, path: '/apps/patients', exact: true },
+    { label: fr.pages.patients.menus.duplicates, path: '/apps/patients/doublons' },
+    { label: fr.pages.patients.menus.archived, path: '/apps/patients/archives' },
+  ],
   agenda: [],
   'waiting-room': [],
   consultations: [],

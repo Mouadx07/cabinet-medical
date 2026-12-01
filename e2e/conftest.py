@@ -68,6 +68,53 @@ def admin_account() -> Account:
     return account
 
 
+#: Creates one staff account from environment variables (no value is put in the code).
+_CREATE_STAFF = (
+    "import os\n"
+    "from accounts.models import User\n"
+    "User.objects.create_user(\n"
+    "    os.environ['E2E_EMAIL'], os.environ['E2E_PASSWORD'], role=os.environ['E2E_ROLE'],\n"
+    "    first_name=os.environ['E2E_FIRST_NAME'], last_name=os.environ['E2E_LAST_NAME'],\n"
+    ")\n"
+)
+
+
+def _staff_account(role: str, first_name: str, last_name: str) -> Account:
+    """A fresh active account of `role` (no password change forced), created in the backend
+    container. Fictitious, unique per run (bootstrap until the seed of T-25)."""
+    account = Account(unique_email(role.lower()), random_password())
+    env = {
+        "E2E_EMAIL": account.email,
+        "E2E_PASSWORD": account.password,
+        "E2E_ROLE": role,
+        "E2E_FIRST_NAME": first_name,
+        "E2E_LAST_NAME": last_name,
+    }
+    subprocess.run(  # noqa: S603 - fixed argv, no shell; the values are generated here
+        [
+            *COMPOSE,
+            "exec",
+            "-T",
+            *[arg for name, value in env.items() for arg in ("-e", f"{name}={value}")],
+            "backend",
+            "python",
+            "manage.py",
+            "shell",
+            "-c",
+            _CREATE_STAFF,
+        ],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+    )
+    return account
+
+
+@pytest.fixture(scope="session")
+def secretary_account() -> Account:
+    return _staff_account("SECRETAIRE", "Salma", "Idrissi")
+
+
 @pytest.fixture(scope="session")
 def base_url() -> str:
     return BASE_URL
