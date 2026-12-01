@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediCAB — Consultation et assistant IA</title>
+<!-- Static render of the approved mockup (source: docs/mockups/*.dc.html). Open directly in a browser. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14212B;background:#F6F5F2}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,.brand{font-family:Manrope,Inter,sans-serif}
+label{font-size:12px;color:#5B6B76;display:block;margin-bottom:5px}
+.f{width:100%;box-sizing:border-box;height:38px;border:1px solid #D5DBDF;border-radius:10px;padding:0 10px;font:inherit;font-size:14px;background:#fff}
+.sec{transition:background-color .25s ease,border-color .25s ease}
+</style>
+</head>
+<body>
+<div style="min-height: 1000px; display: flex; flex-direction: column">
+  <header style="height: 56px; background: #fff; border-bottom: 1px solid #E3E7EA; display: flex; align-items: center; gap: 18px; padding: 0 20px">
+    <a href="Lanceur.html" aria-label="Retour à l’accueil" style="display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: #3D4B56; border: 1px solid #E3E7EA">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="2"/><rect x="9" y="1" width="6" height="6" rx="2"/><rect x="1" y="9" width="6" height="6" rx="2"/><rect x="9" y="9" width="6" height="6" rx="2"/></svg>
+    </a>
+    <span style="display: flex; align-items: center; gap: 10px">
+      <span style="width: 28px; height: 28px; border-radius: 8px; background: #FCEBE6; display: grid; place-items: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B44A2F" stroke-width="2" aria-hidden="true"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1M8 15v1a6 6 0 0 0 12 0v-4"/><circle cx="20" cy="10" r="2"/></svg></span>
+      <span class="brand" style="font-weight: 700; font-size: 16px">Consultations</span>
+    </span>
+    <nav aria-label="Fil d’Ariane" style="font-size: 14px; color: #5B6B76"><a href="SalleAttente.html" style="color: #0B6E6E; font-weight: 500">Salle d’attente</a> <span aria-hidden="true">›</span> <span style="color: #14212B; font-weight: 500">Consultation du 01/12/2026</span></nav>
+    <span style="font-size: 12px; color: #1E7B4F; display: inline-flex; align-items: center; gap: 4px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Brouillon enregistré à 10:51</span>
+    <span style="margin-left: auto; width: 36px; height: 36px; border-radius: 10px; background: #0B6E6E; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 13px">KB</span>
+  </header>
+
+  <section aria-label="Identité du patient" style="background: #fff; border-bottom: 1px solid #E3E7EA; padding: 12px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
+    <span style="width: 40px; height: 40px; border-radius: 12px; background: #E3F1F0; color: #0B6E6E; display: grid; place-items: center; font-family: Manrope, Inter, sans-serif; font-weight: 800">YA</span>
+    <div><a href="FichePatient.html" class="brand" style="font-size: 17px; font-weight: 800">Youssef Amrani</a><div style="font-size: 13px; color: #5B6B76">Homme · 42 ans · CNSS · HTA connue</div></div>
+    <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 20px; background: #FBEAE8; color: #9E2B1E"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 3 2 21h20zM12 10v5M12 18v.5"/></svg>Pénicillines · sévère</span>
+    <span style="font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 20px; background: #FBEAE8; color: #9E2B1E">Arachide · modérée</span>
+    <div style="margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+      <ol aria-label="Statut de la consultation" style="list-style: none; margin: 0 6px 0 0; padding: 0; display: flex; align-items: center; gap: 8px; font-size: 13px">
+        <li style="display: flex; align-items: center; gap: 6px; font-weight: 600; color: #0B6E6E"><span style="width: 18px; height: 18px; border-radius: 9px; background: #0B6E6E; color: #fff; display: grid; place-items: center; font-size: 11px">1</span>Brouillon</li>
+        <li aria-hidden="true" style="width: 24px; height: 2px; background: #D5DBDF"></li>
+        <li style="display: flex; align-items: center; gap: 6px; color: #5B6B76"><span style="width: 18px; height: 18px; border-radius: 9px; border: 2px solid #D5DBDF; display: grid; place-items: center; font-size: 11px; box-sizing: border-box">2</span>Finalisée</li>
+      </ol>
+      <button style="background: #fff; border: 1px solid #D5DBDF; font: inherit; font-size: 14px; font-weight: 500; padding: 8px 14px; border-radius: 10px; cursor: pointer">Prescrire</button>
+      <button style="background: #fff; border: 1px solid #D5DBDF; font: inherit; font-size: 14px; font-weight: 500; padding: 8px 14px; border-radius: 10px; cursor: pointer">Finaliser</button>
+      <button style="background: #0B6E6E; color: #fff; border: 0; font: inherit; font-size: 14px; font-weight: 600; padding: 9px 16px; border-radius: 10px; cursor: pointer">Terminer et facturer</button>
+    </div>
+  </section>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; padding: 20px 24px 28px; align-items: flex-start">
+    <main style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <section style="background: #fff; border: 1px solid #E3E7EA; border-radius: 16px; padding: 18px 20px">
+        <h2 style="margin: 0 0 12px; font-size: 15px; font-weight: 700">Constantes</h2>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+          <div><label for="ta">Tension (mmHg)</label><input id="ta" class="f" value="145 / 92" style="border-color: #D9A441; background: #FFF9EC"></div>
+          <div><label for="fc">FC (bpm)</label><input id="fc" class="f" value="78"></div>
+          <div><label for="t">Température (°C)</label><input id="t" class="f" placeholder="—"></div>
+          <div><label for="sp">SpO2 (%)</label><input id="sp" class="f" value="98"></div>
+          <div><label for="po">Poids (kg)</label><input id="po" class="f" value="82"></div>
+          <div><label for="tl">Taille (cm)</label><input id="tl" class="f" value="175"></div>
+          <div><label for="imc">IMC (calculé)</label><input id="imc" class="f" value="26,8" readonly style="background: #F6F5F2"></div>
+          <div><label for="gl">Glycémie (g/L)</label><input id="gl" class="f" placeholder="—"></div>
+        </div>
+        <p style="margin: 10px 0 0; font-size: 12px; color: #7A4F09">Tension au-dessus de 140/90 mmHg · 132/84 il y a 6 mois</p>
+      </section>
+      <section style="background: #fff; border: 1px solid #E3E7EA; border-radius: 16px; padding: 18px 20px">
+        <div style="display: flex; align-items: center; margin-bottom: 10px">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 700"><label for="notes" style="font-size: 15px; color: #14212B; margin: 0">Notes du médecin</label></h2>
+          <button style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: #FCEBE6; color: #8C3A24; border: 0; font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 10px; cursor: pointer"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Dicter</button>
+        </div>
+        <textarea id="notes" style="width: 100%; box-sizing: border-box; min-height: 180px; border: 1px solid #D5DBDF; border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 14px; line-height: 1.65; resize: vertical">Suivi HTA. Céphalées matinales depuis 1 sem, pas de douleur thoracique. Observance moyenne amlodipine (oublis le WE). TA 145/92, FC 78. Ex : RAS cardio-pulm. Plan : renforcer observance, MAPA ? Bilan rénal + iono. Contrôle 4 sem.</textarea>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px">
+          <div><label for="dg">Diagnostic</label><input id="dg" class="f" value="HTA insuffisamment contrôlée"></div>
+          <div><label for="mo">Motif</label><input id="mo" class="f" value="Suivi tension"></div>
+        </div>
+      </section>
+    </main>
+
+    <aside aria-label="Assistant IA" style="flex: 1 1 460px; min-width: 0; background: #fff; border: 1px solid #E3E7EA; border-radius: 16px; overflow: hidden">
+      <div style="padding: 16px 18px; background: #F3F9F8; border-bottom: 1px solid #E3E7EA; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3c.9 4.4 2.6 6.1 7 7-4.4.9-6.1 2.6-7 7-.9-4.4-2.6-6.1-7-7 4.4-.9 6.1-2.6 7-7z" fill="#0B6E6E"/><path d="M18.5 14c.5 2.2 1.3 3 3.5 3.5-2.2.5-3 1.3-3.5 3.5-.5-2.2-1.3-3-3.5-3.5 2.2-.5 3-1.3 3.5-3.5z" fill="#E8765C"/></svg>
+        <h2 style="margin: 0; font-size: 15px; font-weight: 800">Brouillon IA · compte rendu SOAP</h2>
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; background: #FBF1DE; color: #7A4F09">À valider</span>
+        <span style="margin-left: auto; font-size: 13px; color: #3D4B56"><b>2</b> / 4 acceptées</span>
+        <div style="flex-basis: 100%; height: 6px; background: #EEF0F2; border-radius: 3px; overflow: hidden"><div style="height: 6px; width: 50%; background: #0B6E6E; border-radius: 3px; transition: width .3s ease"></div></div>
+      </div>
+      <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+
+          <section class="sec" style="border: 1px solid #BFE0CD; background: #F2FAF5; border-radius: 14px; padding: 14px">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+              <span style="width: 24px; height: 24px; border-radius: 7px; background: #0B6E6E; color: #fff; display: grid; place-items: center; font-family: Manrope, Inter, sans-serif; font-size: 12px; font-weight: 800">S</span>
+              <h3 style="margin: 0; font-size: 14px; font-weight: 700">Subjectif</h3>
+              <span style="margin-left: auto; font-size: 12px; font-weight: 600; color: #1E7B4F">✓ Reportée dans la consultation</span>
+            </div>
+            <p style="margin: 0 0 12px; font-size: 14px; line-height: 1.6">Patient suivi pour HTA. Céphalées matinales depuis une semaine, sans douleur thoracique. Observance moyenne de l’amlodipine, avec des oublis le week-end.</p>
+            <div style="display: flex; gap: 6px">
+              <button style="background: #0B6E6E; color: #fff; border: 0; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; cursor: pointer">Accepter</button>
+              <button style="background: #fff; border: 1px solid #D5DBDF; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer">Modifier</button>
+              <button style="background: #fff; border: 1px solid #D5DBDF; color: #9E2B1E; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer">Rejeter</button>
+            </div>
+          </section>
+
+          <section class="sec" style="border: 1px solid #BFE0CD; background: #F2FAF5; border-radius: 14px; padding: 14px">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+              <span style="width: 24px; height: 24px; border-radius: 7px; background: #0B6E6E; color: #fff; display: grid; place-items: center; font-family: Manrope, Inter, sans-serif; font-size: 12px; font-weight: 800">O</span>
+              <h3 style="margin: 0; font-size: 14px; font-weight: 700">Objectif</h3>
+              <span style="margin-left: auto; font-size: 12px; font-weight: 600; color: #1E7B4F">✓ Reportée dans la consultation</span>
+            </div>
+            <p style="margin: 0 0 12px; font-size: 14px; line-height: 1.6">TA 145/92 mmHg, FC 78 bpm. Examen cardio-pulmonaire sans particularité.</p>
+            <div style="display: flex; gap: 6px">
+              <button style="background: #0B6E6E; color: #fff; border: 0; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; cursor: pointer">Accepter</button>
+              <button style="background: #fff; border: 1px solid #D5DBDF; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer">Modifier</button>
+              <button style="background: #fff; border: 1px solid #D5DBDF; color: #9E2B1E; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer">Rejeter</button>
+            </div>
+          </section>
+
+          <section class="sec" style="border: 1px solid #E3E7EA; background: #fff; border-radius: 14px; padding: 14px">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+              <span style="width: 24px; height: 24px; border-radius: 7px; background: #0B6E6E; color: #fff; display: grid; place-items: center; font-family: Manrope, Inter, sans-serif; font-size: 12px; font-weight: 800">A</span>
+              <h3 style="margin: 0; font-size: 14px; font-weight: 700">Analyse</h3>
+              <span style="margin-left: auto; font-size: 12px; font-weight: 600; color: #5B6B76">En attente de votre décision</span>
+            </div>
+            <p style="margin: 0 0 12px; font-size: 14px; line-height: 1.6">HTA insuffisamment contrôlée.</p>
+            <div style="display: flex; gap: 6px">
+              <button style="background: #0B6E6E; color: #fff; border: 0; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; cursor: pointer">Accepter</button>
+              <button style="background: #fff; border: 1px solid #D5DBDF; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer">Modifier</button>
+              <button style="background: #fff; border: 1px solid #D5DBDF; color: #9E2B1E; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer">Rejeter</button>
+            </div>
+          </section>
+
+          <section class="sec" style="border: 1px solid #E3E7EA; background: #fff; border-radius: 14px; padding: 14px">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px">
+              <span style="width: 24px; height: 24px; border-radius: 7px; background: #0B6E6E; color: #fff; display: grid; place-items: center; font-family: Manrope, Inter, sans-serif; font-size: 12px; font-weight: 800">P</span>
+              <h3 style="margin: 0; font-size: 14px; font-weight: 700">Plan</h3>
+              <span style="margin-left: auto; font-size: 12px; font-weight: 600; color: #5B6B76">En attente de votre décision</span>
+            </div>
+            <p style="margin: 0 0 12px; font-size: 14px; line-height: 1.6">Renforcer l’observance. Bilan rénal et ionogramme. MAPA à discuter. Contrôle dans 4 semaines.</p>
+            <div style="display: flex; gap: 6px">
+              <button style="background: #0B6E6E; color: #fff; border: 0; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 8px; cursor: pointer">Accepter</button>
+              <button style="background: #fff; border: 1px solid #D5DBDF; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer">Modifier</button>
+              <button style="background: #fff; border: 1px solid #D5DBDF; color: #9E2B1E; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer">Rejeter</button>
+            </div>
+          </section>
+
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-size: 13px; line-height: 1.55">
+          <div style="background: #F6F5F2; border-radius: 12px; padding: 12px"><b>Informations manquantes</b><ul style="margin: 4px 0 0; padding-left: 16px"><li>Température</li><li>Glycémie</li></ul></div>
+          <div style="background: #FBF1DE; border-radius: 12px; padding: 12px; color: #5C3B06"><b>À vérifier</b><p style="margin: 4px 0 0">« MAPA ? » est une question dans vos notes : reprise telle quelle.</p></div>
+        </div>
+        <p style="margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5B6B76"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Généré localement sur le serveur du cabinet · qwen2.5:7b · 11,4 s · aucune donnée identifiante envoyée</p>
+      </div>
+    </aside>
+  </div>
+</div>
+</body>
+</html>

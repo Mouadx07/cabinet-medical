@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediCAB — Accueil</title>
+<!-- Static render of the approved mockup (source: docs/mockups/*.dc.html). Open directly in a browser. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14212B}
+a{color:inherit;text-decoration:none}
+h1,h2,.brand{font-family:Manrope,Inter,sans-serif}
+.tile .ic{transition:transform .18s ease,box-shadow .18s ease}
+.tile:hover .ic{transform:translateY(-3px);box-shadow:0 10px 24px rgba(20,33,43,.10)}
+.tile:focus-visible .ic{outline:3px solid #0B6E6E;outline-offset:3px}
+.card{transition:box-shadow .18s ease}.card:hover{box-shadow:0 8px 20px rgba(20,33,43,.08)}
+</style>
+</head>
+<body>
+<div style="min-height: 900px; background: #F6F5F2; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; gap: 16px; padding: 14px 32px; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#0B6E6E"/><path d="M8 16h4l2-5 3 9 2-4h3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand" style="font-weight: 800; font-size: 18px; letter-spacing: -0.3px">MediCAB</span>
+    </div>
+    <button aria-label="Rechercher partout (Ctrl+K)" style="margin: 0 auto; flex: 0 1 440px; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border: 1px solid #E3E7EA; border-radius: 12px; background: #fff; color: #5B6B76; font: inherit; font-size: 14px; cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis">Rechercher un patient, un rendez-vous, une facture…</span>
+      <span style="flex: none; border: 1px solid #E3E7EA; border-radius: 6px; padding: 1px 6px; font-size: 11px; white-space: nowrap">Ctrl K</span>
+    </button>
+    <div style="display: flex; align-items: center; gap: 14px">
+      <button aria-label="Notifications, 2 non lues" style="position: relative; width: 40px; height: 40px; border-radius: 12px; border: 1px solid #E3E7EA; background: #fff; color: #14212B; cursor: pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+        <span style="position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #E8765C; color: #14212B; font-size: 10px; font-weight: 700; line-height: 18px; border: 2px solid #F6F5F2">2</span>
+      </button>
+      <span style="width: 40px; height: 40px; border-radius: 12px; background: #0B6E6E; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 14px">AT</span>
+    </div>
+  </header>
+
+  <main style="flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 24px 24px 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 32px">
+    <section aria-label="Aujourd’hui" style="display: flex; flex-direction: column; gap: 16px">
+      <div>
+        <p style="margin: 0; font-size: 13px; color: #5B6B76">Mardi 1 décembre 2026 · Cabinet de démonstration</p>
+        <h1 style="margin: 4px 0 0; font-size: 30px; font-weight: 800; letter-spacing: -0.6px">Bonjour, l’équipe technique</h1>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+
+          <a class="card" href="#" style="background: #fff; border: 1px solid #E3E7EA; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5B6B76; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #1E7B4F"></span>Services</span>
+            <span style="font-family: Manrope, Inter, sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.5px">6 / 6</span>
+            <span style="font-size: 13px; color: #14212B">Tous opérationnels</span>
+          </a>
+
+          <a class="card" href="#" style="background: #fff; border: 1px solid #E3E7EA; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5B6B76; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #0B6E6E"></span>Dernière sauvegarde</span>
+            <span style="font-family: Manrope, Inter, sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.5px">02:00</span>
+            <span style="font-size: 13px; color: #14212B">Restauration vérifiée cette nuit</span>
+          </a>
+
+          <a class="card" href="#" style="background: #fff; border: 1px solid #E3E7EA; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 13px; color: #5B6B76; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #E8765C"></span>Comptes actifs</span>
+            <span style="font-family: Manrope, Inter, sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.5px">5</span>
+            <span style="font-size: 13px; color: #14212B">1 compte verrouillé</span>
+          </a>
+
+      </div>
+    </section>
+
+    <section aria-label="Applications" style="display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-size: 14px; font-weight: 700; color: #5B6B76; text-transform: uppercase; letter-spacing: .8px">Applications</h2>
+      <nav style="display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 28px 20px">
+
+          <a class="tile" href="#" style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+            <span class="ic" style="width: 88px; height: 88px; border-radius: 22px; background: #E9ECF8; border: 1px solid rgba(20,33,43,.06); display: grid; place-items: center">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#3949A3" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 8h2v8h-2z" fill="#3949A3" fill-opacity=".18" stroke="none"/><path d="M3 3v18h18M7 16v-4M12 16V8M17 16v-7"/></svg>
+            </span>
+            <span style="font-size: 14px; font-weight: 500; text-align: center">Tableaux de bord</span>
+          </a>
+
+          <a class="tile" href="#" style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+            <span class="ic" style="width: 88px; height: 88px; border-radius: 22px; background: #ECEFF2; border: 1px solid rgba(20,33,43,.06); display: grid; place-items: center">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#3D4B56" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 3v7c0 6-8 10-8 10z" fill="#3D4B56" fill-opacity=".18" stroke="none"/><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4"/></svg>
+            </span>
+            <span style="font-size: 14px; font-weight: 500; text-align: center">Journal d’audit</span>
+          </a>
+
+          <a class="tile" href="#" style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+            <span class="ic" style="width: 88px; height: 88px; border-radius: 22px; background: #FCEBE6; border: 1px solid rgba(20,33,43,.06); display: grid; place-items: center">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#B44A2F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" fill="#B44A2F" fill-opacity=".18" stroke="none"/><path d="M19 8v6M22 11h-6M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+            </span>
+            <span style="font-size: 14px; font-weight: 500; text-align: center">Utilisateurs</span>
+          </a>
+
+      </nav>
+    </section>
+  </main>
+</div>
+</body>
+</html>
