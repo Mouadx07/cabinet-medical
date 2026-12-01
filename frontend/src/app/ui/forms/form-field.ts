@@ -10,11 +10,15 @@ import { AbstractControl } from '@angular/forms';
 import { fr } from '../../i18n/fr';
 import { SERVER_ERROR_KEY } from '../../core/forms/apply-server-errors';
 
-/** Classes of a text input, shared by every form so they all look and focus the same. */
+/**
+ * Classes of a text input or a select, shared by every form so they all look and focus the
+ * same. A `<select>` always matches `:read-only` in CSS, so the muted read-only background
+ * applies to the other controls only.
+ */
 export const INPUT_CLASS =
   'block h-10 w-full rounded-control border border-border-strong bg-surface px-3 text-sm text-text ' +
   'placeholder:text-text-muted aria-[invalid=true]:border-danger disabled:opacity-60 ' +
-  'read-only:bg-surface-muted';
+  '[&:read-only:not(select)]:bg-surface-muted';
 
 /**
  * French message of the first error of a touched control (cahier §9.4: errors appear when
@@ -35,7 +39,9 @@ export function controlError(control: AbstractControl | null): string | null {
     );
   }
   if (errors['mismatch']) return fr.validation.passwordMismatch;
-  return fr.validation.invalid;
+  // A screen's own validator may carry its French sentence (« CIN invalide : … »).
+  const own = Object.values(errors).find((value): value is string => typeof value === 'string');
+  return own ?? fr.validation.invalid;
 }
 
 /** Ids for `aria-describedby` of the input inside an `mc-form-field`. */

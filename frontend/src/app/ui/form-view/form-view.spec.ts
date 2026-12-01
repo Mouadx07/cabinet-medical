@@ -12,7 +12,7 @@ import { fr } from '../../i18n/fr';
 import { query } from '../../testing/dom';
 import { INPUT_CLASS, controlError } from '../forms/form-field';
 import { SKELETON_DELAY_MS } from '../states/loading';
-import { FORM_COLUMNS_CLASS, FormLatest, FormView } from './form-view';
+import { FORM_COLUMNS_CLASS, FormLatest, FormView, SAVE_CANCELLED } from './form-view';
 import { Notebook, NotebookPage } from './notebook';
 
 const text = fr.formView;
@@ -193,6 +193,19 @@ describe('FormView (cahier §9.3, §9.4, RG-26)', () => {
     await stable();
     saveButton().click();
     expect(host.calls).toHaveLength(2);
+  });
+
+  it('test_s9_4_cancelled_save_is_quiet_and_keeps_the_input', async () => {
+    type('phone', '0611111111');
+    saveButton().click();
+    fixture.detectChanges();
+    host.responses[0].error(SAVE_CANCELLED);
+    await stable();
+    expect(notifications.error).not.toHaveBeenCalled();
+    expect(notifications.success).not.toHaveBeenCalled();
+    expect(saveButton().disabled).toBe(false);
+    expect(query(el(), '[data-testid="form-save-state"]').textContent).toContain(text.dirty);
+    expect(el().querySelector('[data-testid="form-errors"]')).toBeNull();
   });
 
   it('test_s9_4_submit_disabled_with_spinner_while_pending', async () => {

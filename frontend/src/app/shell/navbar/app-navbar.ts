@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { IsActiveMatchOptions, Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { AppEntry } from '../../core/apps/app-registry';
 import { fr } from '../../i18n/fr';
@@ -44,6 +44,7 @@ import { Systray } from '../systray/systray';
             <a
               [routerLink]="menu.path"
               routerLinkActive="bg-primary-tint font-semibold text-primary"
+              [routerLinkActiveOptions]="menu.exact ? exactMatch : subsetMatch"
               ariaCurrentWhenActive="page"
               class="rounded-control px-3 py-[7px] hover:text-text"
               >{{ menu.label }}</a
@@ -83,6 +84,14 @@ export class AppNavbar {
   private readonly router = inject(Router);
 
   protected readonly text = fr.shell;
+  /** Query strings (search, filters) never change which menu is current. */
+  protected readonly exactMatch: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+  };
+  protected readonly subsetMatch: IsActiveMatchOptions = { ...this.exactMatch, paths: 'subset' };
   protected readonly menuLabel = computed(() => fr.shell.appMenu(this.app().label));
 
   protected onDocumentKeydown(event: KeyboardEvent): void {
