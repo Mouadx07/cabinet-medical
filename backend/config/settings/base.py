@@ -182,6 +182,8 @@ EMAIL_HOST = env("EMAIL_HOST", "mailpit")
 EMAIL_PORT = int(env("EMAIL_PORT", "1025"))
 EMAIL_TIMEOUT = 5
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "no-reply@medicab.local")
+# Lock and reset e-mails leave after the response (no timing leak, D-16; accounts.mailer).
+MAIL_SEND_IN_BACKGROUND = True
 
 # --- OpenAPI (ENF-29) ----------------------------------------------------------------------
 # /api/schema and /api/docs are served only when enabled (on in dev/test, off by default in

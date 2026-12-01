@@ -12,7 +12,6 @@ Views stay thin: every rule lives here.
   row lock through `set_password` (D-45).
 """
 
-import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -24,7 +23,6 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.mail import send_mail
 from django.db import transaction
 from django.http import HttpRequest
 from django.utils import timezone
@@ -38,11 +36,10 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken, Token
 from rest_framework_simplejwt.utils import datetime_from_epoch
 
+from accounts.mailer import send_security_mail
 from accounts.models import User, normalize_email_address
 from audit.models import AuditAction, AuditResult
 from audit.services import log, log_login_failure
-
-logger = logging.getLogger("medicab.auth")
 
 INVALID_CREDENTIALS = "E-mail ou mot de passe incorrect."
 SESSION_EXPIRED = "Votre session a expiré. Reconnectez-vous."
@@ -85,14 +82,6 @@ class Session:
 # --- Login (EF-01, EF-02, EF-03, RG-01) ---------------------------------------------------------
 
 
-def _send_mail(subject: str, body: str, recipient: str) -> None:
-    """A mail failure is logged, never shown to the caller (it would leak the account)."""
-    try:
-        send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [recipient], fail_silently=False)
-    except Exception:
-        logger.exception("Could not send the e-mail %r", subject)
-
-
 def _record_failure(user: User) -> None:
     """RG-01 / D-44: count the failure in the current streak; the 5th one locks 15 min."""
     now = timezone.now()
@@ -120,7 +109,7 @@ def _record_failure(user: User) -> None:
             AuditResult.SUCCESS,
             {"failed_attempts": attempts, "locked_until": locked_until.isoformat()},
         )
-    _send_mail(
+    send_security_mail(
         "MediCAB — votre compte est verrouillé pendant 15 minutes",
         (
             "Bonjour,\n\n"
@@ -321,7 +310,7 @@ def request_password_reset(email: str) -> None:
     user = User.objects.filter(email=normalize_email_address(email), is_active=True).first()
     if user is None:
         return
-    _send_mail(
+    send_security_mail(
         "MediCAB — réinitialisation de votre mot de passe",
         (
             "Bonjour,\n\n"

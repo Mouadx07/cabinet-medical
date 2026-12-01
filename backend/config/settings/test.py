@@ -22,6 +22,8 @@ DATABASES["default"].update(
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 # D-22: the login throttle is raised in tests; throttle tests lower it explicitly.
 LOGIN_THROTTLE_RATE = "1000/min"
+# Mails are sent at once so tests read mail.outbox; one test covers the background path.
+MAIL_SEND_IN_BACKGROUND = False
 
 # Dummy model and endpoints used to test the shared machinery (locking, errors, pagination).
 INSTALLED_APPS = [*INSTALLED_APPS, "tests_support"]
