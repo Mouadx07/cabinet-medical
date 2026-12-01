@@ -83,6 +83,10 @@ MATRIX: dict[str, Action] = {
     # i.e. the administrator's dashboard is the technical health one, not an activity dashboard.
     "dashboard.own_activity": _row("Tableau de bord de son activité", Y, Y, Y, N),
     "dashboard.system_health": _row(None, N, N, N, Y),
+    # Not a §3.2 row (T-13, D-04, D-42): the launcher "Aujourd’hui" cards and the systray bell.
+    # Every role reaches the endpoints; each card or notification is further gated by the
+    # matrix action of the data it shows (dashboards.services).
+    "home.view": _row(None, Y, Y, Y, Y),
     "settings.manage": _row(
         "Gérer actes, tarifs, horaires, congés, en-tête des documents", N, N, Y, N
     ),

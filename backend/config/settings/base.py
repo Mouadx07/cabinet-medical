@@ -209,6 +209,9 @@ SPECTACULAR_SETTINGS = {
         "RoleEnum": "accounts.models.Role",
         "AuditActionEnum": "audit.models.AuditAction",
         "AuditResultEnum": "audit.models.AuditResult",
+        "HomeCardKeyEnum": "dashboards.serializers.CARD_KEYS",
+        "NotificationKeyEnum": "dashboards.serializers.NOTICE_KEYS",
+        "AppIdEnum": "dashboards.serializers.APP_IDS",
     },
 }
 

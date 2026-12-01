@@ -35,6 +35,27 @@
   --mc-radius-control: 6px;
   --mc-radius-tile: 12px;
 
+  /* T-13 shell: launcher tile pairs (tint / ink, docs/ui-identity.md §2, D-42). T-14 replaces
+     the starter colours above with the full v2 set. */
+  --mc-color-primary-tint: color-mix(in srgb, var(--mc-color-primary) 12%, var(--mc-color-surface));
+  --mc-color-accent: #e8765c; /* decorative only: badges, never body text */
+  --mc-color-on-accent: #14212b;
+  --mc-tile-teal-tint: #e3f1f0;
+  --mc-tile-teal-ink: #0b6e6e;
+  --mc-tile-coral-tint: #fcebe6;
+  --mc-tile-coral-ink: #b44a2f;
+  --mc-tile-indigo-tint: #e9ecf8;
+  --mc-tile-indigo-ink: #3949a3;
+  --mc-tile-amber-tint: #fbf1de;
+  --mc-tile-amber-ink: #94600b;
+  --mc-tile-green-tint: #e6f3ec;
+  --mc-tile-green-ink: #1e7b4f;
+  --mc-tile-slate-tint: #eceff2;
+  --mc-tile-slate-ink: #3d4b56;
+  --mc-font-display: 'Manrope', var(--mc-font-sans);
+  --mc-radius-launcher-tile: 22px;
+  --mc-shadow-hover: 0 8px 20px rgb(20 33 43 / 8%);
+
   color-scheme: light;
 }
 
@@ -53,6 +74,23 @@
   --mc-color-warning: #fbbf24;
   --mc-color-danger: #f87171;
   --mc-color-info: #38bdf8;
+
+  --mc-color-accent: #f08a71;
+  --mc-color-on-accent: #0f1419;
+  /* Tile pairs — dark: the dark tints / inks of ui-identity §2. */
+  --mc-tile-teal-tint: #12302f;
+  --mc-tile-teal-ink: #3fb8b0;
+  --mc-tile-coral-tint: #3a2018;
+  --mc-tile-coral-ink: #f08a71;
+  --mc-tile-indigo-tint: #1d2142;
+  --mc-tile-indigo-ink: #8b9cf2;
+  --mc-tile-amber-tint: #33280f;
+  --mc-tile-amber-ink: #fbbf24;
+  --mc-tile-green-tint: #12301f;
+  --mc-tile-green-ink: #4ade80;
+  --mc-tile-slate-tint: #1c232a;
+  --mc-tile-slate-ink: #9aa8b2;
+  --mc-shadow-hover: 0 8px 20px rgb(0 0 0 / 35%);
 
   color-scheme: dark;
 }

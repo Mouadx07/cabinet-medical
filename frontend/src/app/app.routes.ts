@@ -44,7 +44,9 @@ export const routes: Routes = [
       import('./core/auth/pages/change-password.page').then((m) => m.ChangePasswordPage),
   },
   {
+    // T-13: every app is framed by the navbar of the shell (cahier §9.3).
     path: 'apps',
+    loadComponent: () => import('./shell/app-layout/app-layout').then((m) => m.AppLayout),
     children: [
       {
         path: 'patients',

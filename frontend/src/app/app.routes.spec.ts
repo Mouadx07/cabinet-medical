@@ -56,6 +56,9 @@ describe('app routes', () => {
   afterEach(() => {
     const backend = TestBed.inject(HttpTestingController);
     backend.match('/api/health').forEach((req) => req.flush({ status: 'ok' }));
+    // T-13 shell: launcher cards and the systray bell (D-04, D-42).
+    backend.match('/api/home').forEach((req) => req.flush({ cards: [] }));
+    backend.match('/api/notifications').forEach((req) => req.flush({ items: [], total: 0 }));
     backend.verify();
   });
 
@@ -107,12 +110,16 @@ describe('app routes', () => {
     }
   });
 
-  it('ENF-27 / renders the launcher placeholder with the 10 apps', async () => {
+  it('ENF-27 / renders the launcher with only the app tiles of the role (T-13)', async () => {
     await signInAs('ADMIN');
     const { harness } = await navigate('/');
-    const links = (harness.routeNativeElement as HTMLElement).querySelectorAll('a');
+    const tiles = (harness.routeNativeElement as HTMLElement).querySelectorAll('a[data-app]');
 
-    expect(links).toHaveLength(10);
+    expect([...tiles].map((tile) => tile.getAttribute('href'))).toEqual([
+      '/apps/dashboards',
+      '/apps/audit',
+      '/apps/users',
+    ]);
   });
 
   it('ENF-27 /design-system renders the token page in light and dark', async () => {
