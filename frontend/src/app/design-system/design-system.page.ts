@@ -558,9 +558,10 @@ export class DesignSystemPage implements HasUnsavedChanges {
   protected readonly demoFilters: readonly FilterOption[] = [
     { id: 'active', label: this.demo.active, group: this.demo.status },
     { id: 'archived', label: this.demo.archived, group: this.demo.status },
-    { id: 'cnss', label: 'CNSS', group: this.demo.coverage },
-    { id: 'cnops', label: 'CNOPS', group: this.demo.coverage },
-    { id: 'uninsured', label: this.demo.uninsured, group: this.demo.coverage },
+    // Single-choice group (`exclusive`): a patient has one coverage.
+    { id: 'cnss', label: 'CNSS', group: this.demo.coverage, exclusive: true },
+    { id: 'cnops', label: 'CNOPS', group: this.demo.coverage, exclusive: true },
+    { id: 'uninsured', label: this.demo.uninsured, group: this.demo.coverage, exclusive: true },
   ];
   protected readonly demoGroupBys: readonly GroupByOption[] = [
     { id: 'coverage', label: this.demo.coverage },

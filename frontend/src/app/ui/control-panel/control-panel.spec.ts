@@ -30,6 +30,15 @@ const GROUP_BYS: GroupByOption[] = [
 ];
 const VIEWS: ViewMode[] = ['list', 'kanban', 'calendar', 'graph'];
 let initialTotal: number | null = 200;
+let initialFilters: FilterOption[] = FILTERS;
+let initialSingleSearch = false;
+/** Single-value API (T-21 users list): one status and one search term at a time. */
+const EXCLUSIVE_FILTERS: FilterOption[] = [
+  { id: 'active', label: 'Actif', group: 'Statut', exclusive: true },
+  { id: 'archived', label: 'Archivé', group: 'Statut', exclusive: true },
+  { id: 'cnss', label: 'CNSS', group: 'Couverture' },
+  { id: 'cnops', label: 'CNOPS', group: 'Couverture' },
+];
 
 /** In-memory display preferences, keyed like the real service (browser storage stays out). */
 class MemoryPreferences {
@@ -58,6 +67,7 @@ const MEDECIN_KEY = 'mc.favorites.user-medecin.patients';
       [views]="views"
       [total]="total()"
       favoritesKey="patients"
+      [singleSearch]="singleSearch"
       (create)="created = created + 1"
       (stateChange)="states.push($event)"
     />
@@ -67,7 +77,8 @@ class HostPage {
   readonly breadcrumb = signal<Crumb[]>([{ label: 'Patients' }]);
   readonly newLabel = signal<string | null>('Nouveau patient');
   readonly total = signal<number | null>(initialTotal);
-  readonly filters = FILTERS;
+  readonly filters = initialFilters;
+  readonly singleSearch = initialSingleSearch;
   readonly groupBys = GROUP_BYS;
   readonly views = VIEWS;
   readonly states: ControlPanelState[] = [];
@@ -81,6 +92,8 @@ describe('ControlPanel', () => {
 
   beforeEach(() => {
     initialTotal = 200;
+    initialFilters = FILTERS;
+    initialSingleSearch = false;
     preferences = new MemoryPreferences();
     TestBed.configureTestingModule({
       providers: [
@@ -235,6 +248,37 @@ describe('ControlPanel', () => {
 
     expect(url()).toBe('/patients?filter=active&filter=archived&filter=cnops');
     expect(facets()).toEqual(['Statut : Actif ou Archivé', 'Couverture : CNOPS']);
+  });
+
+  it('test_ef11_exclusive_filter_replaces_its_sibling_only', async () => {
+    initialFilters = EXCLUSIVE_FILTERS;
+    await open();
+    const panel = await openPanel();
+
+    await click(query(panel, '[data-filter="active"]'));
+    await click(query(panel, '[data-filter="cnss"]'));
+    await click(query(panel, '[data-filter="archived"]'));
+    await click(query(panel, '[data-filter="cnops"]'));
+
+    // « Statut » is single-choice; « Couverture » keeps the OR of several filters.
+    expect(url()).toBe('/patients?filter=cnss&filter=archived&filter=cnops');
+    expect(facets()).toEqual(['Statut : Archivé', 'Couverture : CNSS ou CNOPS']);
+    expect(query<HTMLInputElement>(panel, '[data-filter="active"]').checked).toBe(false);
+
+    await click(query(panel, '[data-filter="archived"]'));
+    expect(url()).toBe('/patients?filter=cnss&filter=cnops');
+  });
+
+  it('test_ef11_single_search_replaces_the_term', async () => {
+    initialSingleSearch = true;
+    await open('/patients?page=2');
+
+    await type('Amrani');
+    await type('Tazi');
+
+    expect(url()).toBe('/patients?q=Tazi');
+    expect(facets()).toEqual([`${text.searchFacet} : Tazi`]);
+    expect(host.states.at(-1)?.search).toEqual(['Tazi']);
   });
 
   it('test_t15_group_by_adds_facet_to_query', async () => {
