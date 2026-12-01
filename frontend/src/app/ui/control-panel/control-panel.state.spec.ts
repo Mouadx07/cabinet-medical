@@ -5,6 +5,7 @@ import {
   parseControlPanelState,
   parseFavorites,
   toQueryParams,
+  withExclusiveFilters,
 } from './control-panel.state';
 
 const CONFIG: ControlPanelConfig = {
@@ -17,6 +18,39 @@ const CONFIG: ControlPanelConfig = {
 };
 
 describe('control panel state', () => {
+  it('test_ef11_exclusive_group_keeps_last_filter_from_url', () => {
+    const config: ControlPanelConfig = {
+      ...CONFIG,
+      filters: [
+        { id: 'MEDECIN', label: 'Médecin', group: 'Rôle', exclusive: true },
+        { id: 'ADMIN', label: 'Administrateur', group: 'Rôle', exclusive: true },
+        { id: 'active', label: 'Actif', group: 'Statut' },
+        { id: 'archived', label: 'Archivé', group: 'Statut' },
+      ],
+    };
+
+    const state = parseControlPanelState(
+      convertToParamMap({ filter: ['MEDECIN', 'active', 'ADMIN', 'archived'] }),
+      config,
+    );
+
+    expect(state.filters).toEqual(['active', 'ADMIN', 'archived']);
+    expect(withExclusiveFilters(['ADMIN', 'MEDECIN'], config.filters)).toEqual(['MEDECIN']);
+    expect(withExclusiveFilters(['active', 'archived'], config.filters)).toEqual([
+      'active',
+      'archived',
+    ]);
+  });
+
+  it('test_ef11_single_search_keeps_last_term_from_url', () => {
+    const params = convertToParamMap({ q: ['Amrani', ' Tazi '] });
+
+    expect(parseControlPanelState(params, { ...CONFIG, singleSearch: true }).search).toEqual([
+      'Tazi',
+    ]);
+    expect(parseControlPanelState(params, CONFIG).search).toEqual(['Amrani', 'Tazi']);
+  });
+
   it('test_t15_parse_drops_unknown_ids_and_bad_page_view', () => {
     const state = parseControlPanelState(
       convertToParamMap({

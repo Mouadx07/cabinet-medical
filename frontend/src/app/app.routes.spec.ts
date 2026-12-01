@@ -59,6 +59,10 @@ describe('app routes', () => {
     // T-13 shell: launcher cards and the systray bell (D-04, D-42).
     backend.match('/api/home').forEach((req) => req.flush({ cards: [] }));
     backend.match('/api/notifications').forEach((req) => req.flush({ items: [], total: 0 }));
+    // T-21: the Users app loads its account list.
+    backend
+      .match((req) => req.url === '/api/users')
+      .forEach((req) => req.flush({ count: 0, results: [] }));
     backend.verify();
   });
 

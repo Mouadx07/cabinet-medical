@@ -62,6 +62,7 @@ import {
   parseControlPanelState,
   parseFavorites,
   toQueryParams,
+  withExclusiveFilters,
 } from './control-panel.state';
 
 export interface Crumb {
@@ -508,6 +509,8 @@ export class ControlPanel {
   readonly pageSize = input(25);
   /** Screen key of the favorites (per user); `null` = no favorites on this screen. */
   readonly favoritesKey = input<string | null>(null);
+  /** One search term at most: Enter replaces the current term (single-value API). */
+  readonly singleSearch = input(false);
 
   readonly create = output();
   readonly stateChange = output<ControlPanelState>();
@@ -552,6 +555,7 @@ export class ControlPanel {
     filters: this.filters(),
     groupBys: this.groupBys(),
     views: this.views(),
+    singleSearch: this.singleSearch(),
   }));
 
   /** Current state, always read from the URL. */
@@ -665,7 +669,8 @@ export class ControlPanel {
       const term = this.draft().trim();
       if (term) {
         const state = this.state();
-        this.navigate({ ...state, search: cleanTerms([...state.search, term]), page: 1 });
+        const search = this.singleSearch() ? [term] : [...state.search, term];
+        this.navigate({ ...state, search: cleanTerms(search), page: 1 });
       }
       this.draft.set('');
       this.searchInput().nativeElement.value = '';
@@ -699,7 +704,7 @@ export class ControlPanel {
     const state = this.state();
     const filters = state.filters.includes(id)
       ? state.filters.filter((other) => other !== id)
-      : [...state.filters, id];
+      : withExclusiveFilters([...state.filters, id], this.filters());
     this.navigate({ ...state, filters, page: 1 });
   }
 

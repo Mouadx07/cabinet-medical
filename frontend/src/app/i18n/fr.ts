@@ -161,7 +161,7 @@ export const fr = {
       closeModal: 'Fermer la fenêtre',
       controlPanel: 'Panneau de contrôle',
       controlPanelBody:
-        'Fil d’Ariane, bouton « Nouveau », recherche à facettes, sélecteur de vue et pagination ; l’état est conservé dans l’adresse de la page.',
+        'Fil d’Ariane, bouton « Nouveau », recherche à facettes, sélecteur de vue et pagination ; l’état est conservé dans l’adresse de la page. Un groupe de filtres peut être à choix unique (ici « Couverture ») et la recherche limitée à un seul terme, pour une API à valeur unique.',
       demoSubtitle: '200 fiches actives',
       demoNew: 'Nouveau patient',
       demoSearchLabel: 'Rechercher un patient',
@@ -322,6 +322,94 @@ export const fr = {
         archived: 'Archivé',
         coverage: 'Couverture',
         uninsured: 'Sans couverture',
+      },
+    },
+    users: {
+      newUser: 'Nouvel utilisateur',
+      newUserTitle: 'Nouvel utilisateur',
+      searchLabel: 'Rechercher un compte',
+      searchPlaceholder: 'Nom, prénom ou e-mail…',
+      caption: 'Comptes utilisateurs',
+      roleGroup: 'Rôle',
+      statusGroup: 'Statut',
+      loadError: 'La liste des comptes n’a pas pu être chargée.',
+      loadErrorOne: 'Le compte n’a pas pu être chargé.',
+      emptyTitle: 'Aucun compte pour le moment',
+      emptyBody: 'Créez le premier compte du cabinet.',
+      emptyFilteredTitle: 'Aucun compte ne correspond à votre recherche',
+      emptyFilteredBody: 'Modifiez la recherche ou retirez des filtres.',
+      columns: {
+        name: 'Nom',
+        email: 'E-mail',
+        phone: 'Téléphone',
+        role: 'Rôle',
+        status: 'Statut',
+      },
+      statuses: {
+        active: 'Actif',
+        locked: 'Verrouillé',
+        inactive: 'Désactivé',
+      },
+      fields: {
+        last_name: 'Nom',
+        first_name: 'Prénom',
+        email: 'Adresse e-mail',
+        phone: 'Téléphone',
+        role: 'Rôle',
+        password: 'Mot de passe provisoire',
+      },
+      phoneHint: 'Facultatif, par exemple 0612345678.',
+      chooseRole: 'Choisir un rôle',
+      breadcrumb: 'Fil d’Ariane',
+      createIntro:
+        'Le compte est créé avec ce mot de passe provisoire ; son titulaire devra le changer à sa première connexion.',
+      createSave: 'Créer le compte',
+      creating: 'Création…',
+      save: 'Enregistrer le compte',
+      saving: 'Enregistrement…',
+      created: (name: string) =>
+        `Compte de ${name} créé. Le mot de passe provisoire devra être changé à la première connexion.`,
+      saved: (name: string) => `Compte de ${name} enregistré.`,
+      statusLabel: 'Statut du compte',
+      roleLine: (role: string) => `Rôle : ${role}`,
+      mustChangePassword: 'mot de passe provisoire à changer',
+      selfHint:
+        'C’est votre compte : vous ne pouvez ni le désactiver ni changer votre propre rôle.',
+      changeRole: 'Changer le rôle',
+      roleHeading: (name: string) => `Changer le rôle de ${name}`,
+      roleBody:
+        'Le nouveau rôle s’applique dès la prochaine action de l’utilisateur. Le changement est journalisé.',
+      newRole: 'Nouveau rôle',
+      roleChanged: (name: string, from: string, to: string) =>
+        `Rôle de ${name} changé : ${from} → ${to}.`,
+      cancel: 'Annuler',
+      pending: 'Envoi…',
+      actions: {
+        deactivate: 'Désactiver le compte',
+        reactivate: 'Réactiver le compte',
+        unlock: 'Déverrouiller le compte',
+      },
+      confirm: {
+        deactivate: {
+          heading: (name: string) => `Désactiver le compte de ${name} ?`,
+          body: (name: string) =>
+            `Les sessions ouvertes de ${name} sont fermées immédiatement et le compte ne peut plus se connecter. Son historique est conservé.`,
+        },
+        reactivate: {
+          heading: (name: string) => `Réactiver le compte de ${name} ?`,
+          body: (name: string) =>
+            `${name} pourra de nouveau se connecter avec son mot de passe actuel.`,
+        },
+        unlock: {
+          heading: (name: string) => `Déverrouiller le compte de ${name} ?`,
+          body: (name: string) =>
+            `${name} pourra se connecter de nouveau sans attendre la fin du verrouillage.`,
+        },
+      },
+      done: {
+        deactivate: (name: string) => `Compte de ${name} désactivé.`,
+        reactivate: (name: string) => `Compte de ${name} réactivé.`,
+        unlock: (name: string) => `Compte de ${name} déverrouillé.`,
       },
     },
     notFound: {

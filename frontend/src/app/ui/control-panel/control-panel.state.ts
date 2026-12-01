@@ -9,6 +9,11 @@ export interface FilterOption {
   readonly label: string;
   /** Facet label, e.g. "Statut" → chip "Statut : Actif ou Archivé". */
   readonly group: string;
+  /**
+   * Single choice inside its group: checking it replaces the group's other filters (for
+   * an API that accepts one value per parameter, e.g. the users' role, EF-11).
+   */
+  readonly exclusive?: boolean;
 }
 
 export interface GroupByOption {
@@ -21,6 +26,8 @@ export interface ControlPanelConfig {
   readonly groupBys: readonly GroupByOption[];
   /** First view = default view. */
   readonly views: readonly ViewMode[];
+  /** One free-text term at most: a new term replaces the previous one (single-value API). */
+  readonly singleSearch?: boolean;
 }
 
 /** Everything the control panel puts in the URL; the screen fetches its data from it. */
@@ -69,6 +76,33 @@ function knownIds(ids: readonly string[], allowed: readonly { id: string }[]): s
 }
 
 /**
+ * Active filters with at most one per exclusive group (the last one wins, as when the
+ * user checks a new option of that group).
+ */
+export function withExclusiveFilters(
+  ids: readonly string[],
+  options: readonly FilterOption[],
+): string[] {
+  const byId = new Map(options.map((option) => [option.id, option]));
+  const result: string[] = [];
+  for (const id of ids) {
+    const option = byId.get(id);
+    if (option?.exclusive) {
+      const siblings = new Set(
+        options.filter((other) => other.group === option.group).map((other) => other.id),
+      );
+      for (let index = result.length - 1; index >= 0; index--) {
+        if (siblings.has(result[index])) {
+          result.splice(index, 1);
+        }
+      }
+    }
+    result.push(id);
+  }
+  return result;
+}
+
+/**
  * Reads the state from the URL. Anything unknown or malformed (edited by hand, stale
  * bookmark) falls back to its default instead of failing.
  */
@@ -79,9 +113,13 @@ export function parseControlPanelState(
   const defaultView = config.views[0] ?? 'list';
   const view = params.get(QUERY_KEYS.view) as ViewMode | null;
   const page = Number(params.get(QUERY_KEYS.page));
+  const search = cleanTerms(params.getAll(QUERY_KEYS.search));
   return {
-    search: cleanTerms(params.getAll(QUERY_KEYS.search)),
-    filters: knownIds(params.getAll(QUERY_KEYS.filters), config.filters),
+    search: config.singleSearch ? search.slice(-1) : search,
+    filters: withExclusiveFilters(
+      knownIds(params.getAll(QUERY_KEYS.filters), config.filters),
+      config.filters,
+    ),
     groupBy: knownIds(params.getAll(QUERY_KEYS.groupBy), config.groupBys),
     view: view && config.views.includes(view) ? view : defaultView,
     page: Number.isSafeInteger(page) && page >= 1 ? page : 1,
