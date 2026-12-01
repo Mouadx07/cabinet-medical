@@ -42,6 +42,7 @@ import {
   listQueryParams,
 } from '../ui/list-view/list-view.model';
 import { FormViewDemo } from './form-view-demo';
+import { KitGallery } from './kit-gallery';
 
 /** Fictitious rows of the list view demo (approved Patients mockup). */
 interface DemoPatient {
@@ -146,15 +147,75 @@ interface ColorToken {
     KanbanCardTemplate,
     KanbanCard,
     FormViewDemo,
+    KitGallery,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="min-h-screen bg-bg px-4 py-10 text-text md:px-8">
-      <h1 class="text-xl font-bold">{{ text.heading }}</h1>
-      <p class="mt-2 text-sm text-text-muted">{{ text.intro }}</p>
+    <main
+      data-testid="design-system-page"
+      class="min-h-screen bg-bg px-4 py-10 text-text md:px-8"
+      [attr.data-theme]="darkPreview() ? 'dark' : null"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 class="text-xl font-bold">{{ text.heading }}</h1>
+          <p class="mt-2 max-w-3xl text-sm text-text-muted">{{ text.intro }}</p>
+        </div>
+        <div class="flex max-w-sm flex-col items-start gap-1">
+          <button
+            type="button"
+            data-testid="dark-preview"
+            [class]="secondaryClass"
+            [attr.aria-pressed]="darkPreview()"
+            (click)="darkPreview.set(!darkPreview())"
+          >
+            <span
+              aria-hidden="true"
+              class="inline-block size-3 rounded-full border border-border-strong"
+              [class.bg-text]="darkPreview()"
+            ></span>
+            {{ text.darkPreview }}
+          </button>
+          <p class="text-12 text-text-muted">{{ text.darkPreviewBody }}</p>
+        </div>
+      </div>
 
       <h2 class="mt-8 text-lg font-bold">{{ text.colors }}</h2>
-      <div class="mt-4 grid gap-6 lg:grid-cols-2">
+      <div class="mt-4 overflow-x-auto rounded-card border border-border bg-surface">
+        <table class="w-full text-left text-13" data-testid="tokens-table">
+          <caption class="sr-only">
+            {{
+              text.tokensTable
+            }}
+          </caption>
+          <thead>
+            <tr class="border-b border-border text-12 text-text-muted">
+              <th scope="col" class="px-4 py-2 font-semibold">{{ text.tokenColumns.token }}</th>
+              <th scope="col" class="px-4 py-2 font-semibold">{{ text.tokenColumns.role }}</th>
+              <th scope="col" class="px-4 py-2 font-semibold">{{ text.tokenColumns.light }}</th>
+              <th scope="col" class="px-4 py-2 font-semibold">{{ text.tokenColumns.dark }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (token of colors; track token.name) {
+              <tr class="border-b border-border last:border-b-0" [attr.data-token]="token.name">
+                <td class="px-4 py-2">
+                  <code class="break-all">{{ token.name }}</code>
+                </td>
+                <td class="px-4 py-2">{{ token.label }}</td>
+                @for (theme of themes; track theme.id) {
+                  <td class="px-4 py-2" [attr.data-theme]="theme.id">
+                    <span
+                      class="block h-6 w-14 rounded-chip border border-border {{ token.swatch }}"
+                    ></span>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-6 grid gap-6 lg:grid-cols-2">
         @for (theme of themes; track theme.id) {
           <section
             [attr.data-theme]="theme.id"
@@ -162,21 +223,7 @@ interface ColorToken {
             class="rounded-panel border border-border bg-bg p-4 text-text"
           >
             <h3 class="mb-3 text-base font-bold">{{ theme.label }}</h3>
-            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              @for (token of colors; track token.name) {
-                <li class="flex items-center gap-2">
-                  <span
-                    class="h-8 w-8 shrink-0 rounded-chip border border-border {{ token.swatch }}"
-                  ></span>
-                  <span class="min-w-0 text-xs">
-                    <span class="block font-medium">{{ token.label }}</span>
-                    <code class="break-all text-text-muted">{{ token.name }}</code>
-                  </span>
-                </li>
-              }
-            </ul>
-
-            <h4 class="mt-4 mb-2 text-sm font-semibold">{{ text.tiles }}</h4>
+            <h4 class="mb-2 text-sm font-semibold">{{ text.tiles }}</h4>
             <ul class="flex flex-wrap gap-2">
               @for (tone of tones; track tone) {
                 <li
@@ -474,7 +521,11 @@ interface ColorToken {
 
       <h2 class="mt-8 text-lg font-bold">{{ text.formView }}</h2>
       <p class="mt-2 text-sm text-text-muted">{{ text.formViewBody }}</p>
+      <h3 class="mt-4 text-base font-bold">{{ text.chatter }}</h3>
+      <p class="mt-1 text-sm text-text-muted">{{ text.chatterBody }}</p>
       <mc-form-view-demo class="mt-4" />
+
+      <mc-kit-gallery />
     </main>
   `,
 })
@@ -499,6 +550,8 @@ export class DesignSystemPage implements HasUnsavedChanges {
   });
   protected readonly password = new FormControl('', { nonNullable: true });
   protected readonly modalOpen = signal(false);
+  /** Page-local dark preview (D-06: the user's theme toggle arrives with T-55). */
+  protected readonly darkPreview = signal(false);
 
   protected readonly demoBreadcrumb = [{ label: fr.apps.patients }];
   private readonly demo = fr.pages.designSystem.demoLabels;

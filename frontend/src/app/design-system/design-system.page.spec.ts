@@ -1,0 +1,105 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
+
+import { settle } from '../core/auth/testing/auth-fakes';
+import { APPS } from '../core/apps/app-registry';
+import { fr } from '../i18n/fr';
+import { query } from '../testing/dom';
+import { DesignSystemPage } from './design-system.page';
+
+const text = fr.pages.designSystem;
+
+describe('DesignSystemPage (cahier §9.6, L-04)', () => {
+  let fixture: ComponentFixture<DesignSystemPage>;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        MessageService,
+      ],
+    });
+    fixture = TestBed.createComponent(DesignSystemPage);
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+  });
+
+  afterEach(() => document.documentElement.removeAttribute('data-theme'));
+
+  function el(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('L-04 shows every app pictogram at both sizes', () => {
+    const icons = query(el(), '[data-testid="app-icons"]');
+    for (const app of APPS) {
+      const item = query(icons, `[data-app="${app.id}"]`);
+      expect(item.querySelectorAll('[data-testid="app-icon"]')).toHaveLength(2);
+      expect(item.textContent).toContain(app.label);
+    }
+  });
+
+  it('L-04 shows a status pill in every tone', () => {
+    const tones = [
+      ...query(el(), '[data-testid="status-badges"]').querySelectorAll<HTMLElement>(
+        '[data-testid="status-badge"]',
+      ),
+    ].map((badge) => badge.dataset['tone']);
+    expect(tones).toEqual(['success', 'warning', 'danger', 'info', 'neutral']);
+  });
+
+  it('L-04 shows each button kind enabled, disabled and pending', () => {
+    const table = query(el(), '[data-testid="button-states"]');
+    const states = (state: string) => [
+      ...table.querySelectorAll<HTMLButtonElement>(`[data-button-state="${state}"]`),
+    ];
+    expect(states('default').every((button) => !button.disabled)).toBe(true);
+    expect(states('disabled').every((button) => button.disabled)).toBe(true);
+    expect(states('pending').every((button) => button.disabled && button.ariaBusy === 'true')).toBe(
+      true,
+    );
+    expect(states('pending')).toHaveLength(3);
+  });
+
+  it('L-04 tokens table lists every colour token with a light and a dark swatch', () => {
+    const rows = query(el(), '[data-testid="tokens-table"]').querySelectorAll('tbody tr');
+    expect(rows.length).toBeGreaterThanOrEqual(21);
+    const first = rows[0];
+    expect(first.querySelector('[data-theme="light"]')).not.toBeNull();
+    expect(first.querySelector('[data-theme="dark"]')).not.toBeNull();
+  });
+
+  it('L-04 shows the chatter next to the form demo, with its states', () => {
+    const demo = query(el(), '[data-testid="form-view-demo"]');
+    expect(demo.querySelector('mc-form-view')).not.toBeNull();
+    expect(query(demo, '[data-testid="chatter"]').getAttribute('aria-label')).toBe(
+      fr.chatter.heading,
+    );
+    for (const state of ['data', 'loading', 'empty', 'error', 'readonly']) {
+      expect(demo.querySelector(`[data-chatter-state="${state}"]`)).not.toBeNull();
+    }
+  });
+
+  it('D-06 the dark preview applies the dark tokens to this page only', () => {
+    const page = query(el(), '[data-testid="design-system-page"]');
+    const toggle = query<HTMLButtonElement>(el(), '[data-testid="dark-preview"]');
+    expect(page.getAttribute('data-theme')).toBeNull();
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(page.getAttribute('data-theme')).toBe('dark');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(toggle.textContent).toContain(text.darkPreview);
+    expect(document.documentElement.getAttribute('data-theme')).not.toBe('dark');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(page.getAttribute('data-theme')).toBeNull();
+  });
+});

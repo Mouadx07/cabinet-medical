@@ -30,6 +30,7 @@ const text = fr.formView;
       [loading]="loading()"
       [error]="error()"
       [editable]="editable()"
+      [pendingDraft]="pendingDraft()"
       [compareFields]="fields"
       [fetchLatest]="fetchLatest"
       (saved)="saved.push($event)"
@@ -82,6 +83,7 @@ class HostPage {
   readonly loading = signal(false);
   readonly error = signal(false);
   readonly editable = signal(true);
+  readonly pendingDraft = signal(false);
   readonly fields = { last_name: 'Nom', phone: 'Téléphone' };
   readonly calls: unknown[] = [];
   readonly responses: Subject<unknown>[] = [];
@@ -401,6 +403,17 @@ describe('FormView (cahier §9.3, §9.4, RG-26)', () => {
     host.form.markAsDirty();
     expect(el().querySelector('[data-testid="form-save"]')).toBeNull();
     expect(host.view().canLeave()).toBe(true);
+  });
+
+  it('test_s9_4_unsent_chatter_note_is_guarded_even_on_a_read_only_record', async () => {
+    host.editable.set(false);
+    host.pendingDraft.set(true);
+    fixture.detectChanges();
+    const answer = host.view().canLeave();
+    fixture.detectChanges();
+    expect(query(el(), '[data-testid="leave-body"]').textContent).toContain('Youssef Amrani');
+    query(el(), '[data-testid="leave-stay"]').click();
+    await expect(answer).resolves.toBe(false);
   });
 
   it('test_s9_4_beforeunload_prevented_only_when_dirty', () => {
