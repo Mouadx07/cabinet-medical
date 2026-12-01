@@ -196,6 +196,39 @@ export const fr = {
       bulkDone: (action: string, count: number) =>
         `${action} : ${count} ${count > 1 ? 'patients sélectionnés' : 'patient sélectionné'} (démonstration).`,
       listQuery: 'Paramètres envoyés à l’API',
+      kanbanView: 'Vue kanban',
+      kanbanViewBody:
+        'Colonnes par statut avec leur nombre de cartes, carte avec avatar, étiquettes et statut. Glissez une carte vers une autre colonne (ou Alt + flèche droite / gauche) : la démonstration refuse tout saut de colonne (409) et la carte revient à sa place.',
+      kanbanStates: 'État du tableau',
+      kanbanCaption: 'Salle d’attente du jour (démonstration)',
+      kanbanColumns: {
+        confirmed: 'Confirmé',
+        arrived: 'Arrivé',
+        inConsultation: 'En consultation',
+        done: 'Terminé',
+      },
+      kanbanEmptyTitle: 'Aucun rendez-vous aujourd’hui',
+      kanbanEmptyBody: 'Les rendez-vous du jour apparaîtront ici.',
+      kanbanEmptyAction: 'Planifier un rendez-vous',
+      kanbanRefused:
+        'Transition non permise : le rendez-vous doit passer par chaque étape dans l’ordre.',
+      kanbanMoved: (name: string, column: string) =>
+        `Rendez-vous de ${name} passé à « ${column} ».`,
+      kanbanActions: {
+        arrive: 'Marquer arrivé',
+        call: 'Appeler',
+        open: 'Ouvrir la consultation',
+        invoice: 'Créer la facture',
+      },
+      kanbanIn: (minutes: number) =>
+        minutes < 60
+          ? `dans ${minutes} min`
+          : `dans ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`,
+      kanbanWait: (minutes: number) => `${minutes} min`,
+      kanbanNone: 'Aucune',
+      kanbanAllergy: 'Allergie',
+      kanbanInvoiced: 'Facturé',
+      kanbanToInvoice: 'À facturer',
       demoLabels: {
         status: 'Statut',
         active: 'Actif',
@@ -302,6 +335,20 @@ export const fr = {
     errorTitle: 'La liste n’a pas pu être chargée.',
     errorBody: 'Vérifiez votre connexion, puis réessayez.',
     retry: 'Réessayer',
+  },
+  kanbanView: {
+    count: (count: number) => (count > 1 ? `${count} éléments` : `${count} élément`),
+    emptyColumn: 'Aucun élément',
+    errorTitle: 'Le tableau n’a pas pu être chargé.',
+    errorBody: 'Vérifiez votre connexion, puis réessayez.',
+    retry: 'Réessayer',
+    keyboardHint:
+      'Alt + flèche droite ou gauche : déplacer la carte vers la colonne suivante ou précédente.',
+    moving: (label: string, column: string) =>
+      `Déplacement de la carte de ${label} vers « ${column} »…`,
+    moved: (label: string, column: string) => `Carte de ${label} déplacée vers « ${column} ».`,
+    rolledBack: (label: string, column: string) =>
+      `Déplacement refusé : la carte de ${label} reste dans « ${column} ».`,
   },
   actions: {
     backToLauncher: 'Retour au lanceur',
