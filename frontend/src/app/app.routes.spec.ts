@@ -1,10 +1,19 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { MessageService } from 'primeng/api';
 
 import { routes } from './app.routes';
+import { RoleEnum } from './core/api/models';
 import { APPS } from './core/apps/app-registry';
+import { AUTH_SYNC } from './core/auth/auth-sync';
+import { AuthService } from './core/auth/auth.service';
+import { FakeAuthSyncHub, sessionFor } from './core/auth/testing/auth-fakes';
+import { authInterceptor } from './core/http/auth.interceptor';
+import { errorInterceptor } from './core/http/error.interceptor';
 import { MedicabTitleStrategy } from './core/routing/title-strategy';
 import { fr } from './i18n/fr';
 
@@ -15,20 +24,39 @@ async function navigate(url: string): Promise<{ harness: RouterTestingHarness; t
   return { harness, text: (harness.routeNativeElement as HTMLElement).textContent ?? '' };
 }
 
+/** Protected routes need a session (EF-07): log in through the API first. */
+async function signInAs(role: RoleEnum): Promise<void> {
+  const done = TestBed.inject(AuthService).login(`${role}@medicab.test`, 'motdepasse-solide');
+  TestBed.inject(HttpTestingController).expectOne('/api/auth/login').flush(sessionFor(role));
+  await done;
+}
+
 describe('app routes', () => {
   // @lucide/angular ships one 11 MB ES module; the first import in jsdom takes ~10 s.
   // Production builds tree-shake it (see `make bundle-size`). Load it once, up front.
+  // Under coverage with every suite running in parallel this import alone can take over
+  // a minute, hence the generous budget (a load time, not an assertion).
   beforeAll(async () => {
     await import('@lucide/angular');
-  }, 60_000);
+  }, 180_000);
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
         { provide: TitleStrategy, useClass: MedicabTitleStrategy },
+        provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+        provideHttpClientTesting(),
+        MessageService,
+        { provide: AUTH_SYNC, useValue: new FakeAuthSyncHub().tab() },
       ],
     });
+  });
+
+  afterEach(() => {
+    const backend = TestBed.inject(HttpTestingController);
+    backend.match('/api/health').forEach((req) => req.flush({ status: 'ok' }));
+    backend.verify();
   });
 
   it('ENF-10 /403 renders the forbidden page', async () => {
@@ -46,6 +74,7 @@ describe('app routes', () => {
   });
 
   it('ENF-10 unknown sub-route of an app redirects to 404', async () => {
+    await signInAs('MEDECIN');
     const { text } = await navigate('/apps/patients/inconnu');
 
     expect(TestBed.inject(Router).url).toBe('/404');
@@ -59,6 +88,7 @@ describe('app routes', () => {
   });
 
   it('ENF-27 apps/patients is lazy-loaded and renders the app placeholder', async () => {
+    await signInAs('SECRETAIRE');
     const { text } = await navigate('/apps/patients');
 
     expect(text).toContain(fr.apps.patients);
@@ -70,6 +100,7 @@ describe('app routes', () => {
     expect(APPS).toHaveLength(10);
     const harness = await RouterTestingHarness.create();
     for (const app of APPS) {
+      await signInAs(app.roles[0]);
       await harness.navigateByUrl(app.path);
       harness.detectChanges();
       expect((harness.routeNativeElement as HTMLElement).textContent).toContain(app.label);
@@ -77,6 +108,7 @@ describe('app routes', () => {
   });
 
   it('ENF-27 / renders the launcher placeholder with the 10 apps', async () => {
+    await signInAs('ADMIN');
     const { harness } = await navigate('/');
     const links = (harness.routeNativeElement as HTMLElement).querySelectorAll('a');
 
@@ -92,10 +124,33 @@ describe('app routes', () => {
     expect(element.querySelector('[data-theme="dark"]')).not.toBeNull();
   });
 
-  it('ENF-27 /login renders the login placeholder', async () => {
-    const { text } = await navigate('/login');
+  it('EF-07 the launcher and the apps are guarded: anonymous → login, wrong role → 403', async () => {
+    const harness = await RouterTestingHarness.create();
+    const anonymous = harness.navigateByUrl('/');
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/auth/refresh')
+      .flush({ code: 'session_expired', message: 'x' }, { status: 401, statusText: 'x' });
+    await anonymous;
+    expect(TestBed.inject(Router).url).toBe('/login');
+
+    await signInAs('SECRETAIRE');
+    await harness.navigateByUrl('/apps/users');
+    expect(TestBed.inject(Router).url).toBe('/403');
+    await harness.navigateByUrl('/changer-mot-de-passe');
+    expect(TestBed.inject(Router).url).toBe('/changer-mot-de-passe');
+  });
+
+  it('ENF-27 /login renders the login form for an anonymous visitor', async () => {
+    const navigation = navigate('/login');
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/auth/refresh')
+      .flush({ code: 'session_expired', message: 'x' }, { status: 401, statusText: 'x' });
+    const { text } = await navigation;
 
     expect(text).toContain(fr.pages.login.heading);
+    expect(text).toContain(fr.pages.login.submit);
     expect(text).not.toContain(fr.actions.backToLauncher);
   });
 });

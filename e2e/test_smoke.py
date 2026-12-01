@@ -3,6 +3,8 @@
 Full role-based journeys and axe-core checks come with T-47.
 """
 
+import re
+
 from playwright.sync_api import Page, expect
 
 
@@ -12,8 +14,10 @@ def test_ca07_stack_serves_the_app_over_https(page: Page, base_url: str, console
     assert response is not None
     assert response.ok
     assert page.url.startswith("https://")
-    expect(page).to_have_title("Applications · MediCAB")
-    expect(page.get_by_role("heading", level=1, name="Vos applications")).to_be_visible()
+    # EF-07 (T-12): without a session the launcher sends the visitor to the login page.
+    expect(page).to_have_url(re.compile(r"/login$"))
+    expect(page).to_have_title("Connexion · MediCAB")
+    expect(page.get_by_role("heading", level=1, name="Connexion à MediCAB")).to_be_visible()
     assert console_errors == []
 
 
