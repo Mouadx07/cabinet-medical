@@ -19,8 +19,13 @@
  * * `credit_note.issue` - Avoir
  * * `payment.record` - Paiement
  * * `user.role_change` - Changement de rôle
+ * * `user.create` - Création de compte
+ * * `user.update` - Modification de compte
+ * * `user.deactivate` - Désactivation de compte
+ * * `user.reactivate` - Réactivation de compte
+ * * `user.unlock` - Déverrouillage de compte
  * * `ai.call` - Appel IA
  * * `record.update` - Modification d’un enregistrement
  */
-export type AuditActionEnum = 'login.success' | 'login.failure' | 'account.locked' | 'patient.create' | 'patient.update' | 'patient.merge' | 'patient.archive' | 'record.open' | 'consultation.finalize' | 'document.amend' | 'document.print' | 'data.export' | 'invoice.issue' | 'credit_note.issue' | 'payment.record' | 'user.role_change' | 'ai.call' | 'record.update';
+export type AuditActionEnum = 'login.success' | 'login.failure' | 'account.locked' | 'patient.create' | 'patient.update' | 'patient.merge' | 'patient.archive' | 'record.open' | 'consultation.finalize' | 'document.amend' | 'document.print' | 'data.export' | 'invoice.issue' | 'credit_note.issue' | 'payment.record' | 'user.role_change' | 'user.create' | 'user.update' | 'user.deactivate' | 'user.reactivate' | 'user.unlock' | 'ai.call' | 'record.update';
 

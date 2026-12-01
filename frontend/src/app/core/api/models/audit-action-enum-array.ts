@@ -23,6 +23,11 @@ export const AUDIT_ACTION_ENUM: AuditActionEnum[] = [
   'credit_note.issue',
   'payment.record',
   'user.role_change',
+  'user.create',
+  'user.update',
+  'user.deactivate',
+  'user.reactivate',
+  'user.unlock',
   'ai.call',
   'record.update'
 ];

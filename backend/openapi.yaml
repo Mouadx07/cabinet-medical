@@ -32,7 +32,12 @@ paths:
           - payment.record
           - record.open
           - record.update
+          - user.create
+          - user.deactivate
+          - user.reactivate
           - user.role_change
+          - user.unlock
+          - user.update
         description: |-
           * `login.success` - Connexion réussie
           * `login.failure` - Connexion échouée
@@ -50,6 +55,11 @@ paths:
           * `credit_note.issue` - Avoir
           * `payment.record` - Paiement
           * `user.role_change` - Changement de rôle
+          * `user.create` - Création de compte
+          * `user.update` - Modification de compte
+          * `user.deactivate` - Désactivation de compte
+          * `user.reactivate` - Réactivation de compte
+          * `user.unlock` - Déverrouillage de compte
           * `ai.call` - Appel IA
           * `record.update` - Modification d’un enregistrement
       - in: query
@@ -152,7 +162,12 @@ paths:
           - payment.record
           - record.open
           - record.update
+          - user.create
+          - user.deactivate
+          - user.reactivate
           - user.role_change
+          - user.unlock
+          - user.update
       - in: query
         name: actor
         schema:
@@ -253,6 +268,454 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/users:
+    get:
+      operationId: users_list
+      summary: Lister les comptes (EF-11)
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: role
+        schema:
+          type: string
+          title: Rôle
+          enum:
+          - ADMIN
+          - MEDECIN
+          - RESPONSABLE
+          - SECRETAIRE
+        description: |-
+          * `MEDECIN` - Médecin
+          * `SECRETAIRE` - Secrétaire
+          * `RESPONSABLE` - Responsable du cabinet
+          * `ADMIN` - Administrateur technique
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Nom, prénom ou e-mail
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+          - locked
+        description: |-
+          * `active` - Actif
+          * `locked` - Verrouillé
+          * `inactive` - Désactivé
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: users_create
+      description: Le mot de passe provisoire est saisi par l’administrateur (D-39)
+        et doit respecter RG-03 ; il n’est jamais renvoyé. L’utilisateur devra le
+        changer.
+      summary: Créer un compte (EF-08)
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/users/{id}:
+    get:
+      operationId: users_retrieve
+      summary: Consulter un compte
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: users_partial_update
+      summary: Modifier un compte
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/users/{id}/deactivate:
+    post:
+      operationId: users_deactivate_create
+      description: 'Effet immédiat : les jetons sont révoqués (RG-02). Refusé pour
+        son propre compte et pour le dernier administrateur actif (RG-04, D-14).'
+      summary: Désactiver un compte (EF-09)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/users/{id}/reactivate:
+    post:
+      operationId: users_reactivate_create
+      description: Annule une désactivation ; les jetons révoqués le restent.
+      summary: Réactiver un compte (D-40)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/users/{id}/role:
+    post:
+      operationId: users_role_create
+      description: Appliqué dès la requête suivante, audité avec l’ancien et le nouveau
+        rôle. Refusé pour son propre compte et pour le dernier administrateur actif
+        (D-14).
+      summary: Changer le rôle (EF-10)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleChangeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/users/{id}/unlock:
+    post:
+      operationId: users_unlock_create
+      description: Met fin au verrouillage (RG-01) et remet à zéro le compteur d’échecs.
+      summary: Déverrouiller un compte
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
 components:
   schemas:
     AuditActionEnum:
@@ -273,6 +736,11 @@ components:
       - credit_note.issue
       - payment.record
       - user.role_change
+      - user.create
+      - user.update
+      - user.deactivate
+      - user.reactivate
+      - user.unlock
       - ai.call
       - record.update
       type: string
@@ -293,6 +761,11 @@ components:
         * `credit_note.issue` - Avoir
         * `payment.record` - Paiement
         * `user.role_change` - Changement de rôle
+        * `user.create` - Création de compte
+        * `user.update` - Modification de compte
+        * `user.deactivate` - Désactivation de compte
+        * `user.reactivate` - Réactivation de compte
+        * `user.unlock` - Déverrouillage de compte
         * `ai.call` - Appel IA
         * `record.update` - Modification d’un enregistrement
     AuditActor:
@@ -432,6 +905,81 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditEvent'
+    PaginatedUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    PatchedUserUpdateRequest:
+      type: object
+      description: Administrative fields only. The role and the status have their
+        own actions.
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone:
+          oneOf:
+          - type: string
+            pattern: ^(?:\+212|0)[5-7]\d{8}$
+            maxLength: 13
+          - type: string
+            maxLength: 0
+        version:
+          type: integer
+          minimum: 1
+    RoleChangeRequest:
+      type: object
+      description: 'Body of the status actions: the version the client read (RG-26).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+      required:
+      - role
+      - version
+    RoleEnum:
+      enum:
+      - MEDECIN
+      - SECRETAIRE
+      - RESPONSABLE
+      - ADMIN
+      type: string
+      description: |-
+        * `MEDECIN` - Médecin
+        * `SECRETAIRE` - Secrétaire
+        * `RESPONSABLE` - Responsable du cabinet
+        * `ADMIN` - Administrateur technique
     ServiceStateEnum:
       enum:
       - ok
@@ -440,6 +988,34 @@ components:
       description: |-
         * `ok` - ok
         * `down` - down
+    StaleVersionError:
+      type: object
+      description: HTTP 409 when the client sent an outdated `version` (RG-26, D-23).
+      properties:
+        code:
+          type: string
+          description: Code d’erreur stable, en snake_case.
+        message:
+          type: string
+          description: Message en français pour l’utilisateur.
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: Erreurs par champ ; vide si l’erreur ne concerne aucun champ.
+        modified_by:
+          type: string
+        modified_at:
+          type: string
+          format: date-time
+      required:
+      - code
+      - fields
+      - message
+      - modified_at
+      - modified_by
     StatusEnum:
       enum:
       - ok
@@ -450,6 +1026,139 @@ components:
         * `ok` - ok
         * `degraded` - degraded
         * `error` - error
+    User:
+      type: object
+      description: An account as the administrator sees it. No password hash, no lockout
+        counter.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Adresse e-mail
+        first_name:
+          type: string
+          readOnly: true
+          title: Prénom
+        last_name:
+          type: string
+          readOnly: true
+          title: Nom
+        full_name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+          title: Téléphone
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Actif
+        status:
+          allOf:
+          - $ref: '#/components/schemas/UserStatusEnum'
+          description: active, locked ou inactive (EF-11)
+          readOnly: true
+        locked_until:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Verrouillé jusqu’à
+        must_change_password:
+          type: boolean
+          readOnly: true
+          title: Mot de passe à changer
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - first_name
+      - full_name
+      - id
+      - is_active
+      - last_name
+      - locked_until
+      - must_change_password
+      - phone
+      - role
+      - status
+      - updated_at
+      - version
+    UserCreateRequest:
+      type: object
+      description: 'EF-08: the temporary password is typed by the administrator (D-39),
+        RG-03 applies.'
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone:
+          oneOf:
+          - type: string
+            pattern: ^(?:\+212|0)[5-7]\d{8}$
+            maxLength: 13
+          - type: string
+            maxLength: 0
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          description: Mot de passe provisoire, à changer à la première connexion
+            (RG-03).
+          maxLength: 128
+      required:
+      - email
+      - first_name
+      - last_name
+      - password
+      - role
+    UserStatusEnum:
+      enum:
+      - active
+      - locked
+      - inactive
+      type: string
+    VersionRequest:
+      type: object
+      description: 'Body of the status actions: the version the client read (RG-26).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - version
   securitySchemes:
     jwtAuth:
       type: http

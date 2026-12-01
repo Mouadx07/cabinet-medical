@@ -32,6 +32,12 @@ class AuditAction(models.TextChoices):
     CREDIT_NOTE_ISSUE = "credit_note.issue", "Avoir"
     PAYMENT_RECORD = "payment.record", "Paiement"
     USER_ROLE_CHANGE = "user.role_change", "Changement de rôle"
+    # Account administration (T-08, D-40): beyond EF-57, kept for accountability.
+    USER_CREATE = "user.create", "Création de compte"
+    USER_UPDATE = "user.update", "Modification de compte"
+    USER_DEACTIVATE = "user.deactivate", "Désactivation de compte"
+    USER_REACTIVATE = "user.reactivate", "Réactivation de compte"
+    USER_UNLOCK = "user.unlock", "Déverrouillage de compte"
     AI_CALL = "ai.call", "Appel IA"
     RECORD_UPDATE = "record.update", "Modification d’un enregistrement"
 

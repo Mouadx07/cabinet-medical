@@ -29,6 +29,8 @@ INSTALLED_APPS = [
     "django_filters",
     "drf_spectacular",
     "drf_spectacular_sidecar",
+    # Refresh-token revocation (RG-02, T-08); rotation is configured by T-09 (D-17).
+    "rest_framework_simplejwt.token_blacklist",
     # MediCAB
     "common",
     "accounts",
@@ -174,6 +176,9 @@ SPECTACULAR_SETTINGS = {
     "REDOC_DIST": "SIDECAR",
     "ENUM_NAME_OVERRIDES": {
         "ServiceStateEnum": "common.schemas.SERVICE_STATES",
+        "StatusEnum": "common.schemas.HEALTH_STATES",
+        "UserStatusEnum": "accounts.serializers.UserStatus.CHOICES",
+        "RoleEnum": "accounts.models.Role",
         "AuditActionEnum": "audit.models.AuditAction",
         "AuditResultEnum": "audit.models.AuditResult",
     },
