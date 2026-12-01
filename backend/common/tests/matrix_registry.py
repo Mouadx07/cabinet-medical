@@ -56,6 +56,28 @@ def _person(owner: User) -> Any:
     return PersonFactory.create()
 
 
+def _account(owner: User) -> Any:
+    """Another user's account: the Admin acts on it, never on its own (D-14)."""
+    from accounts.tests.factories import UserFactory
+
+    return UserFactory.create(role="MEDECIN")
+
+
+def _inactive_account(owner: User) -> Any:
+    from accounts.tests.factories import UserFactory
+
+    return UserFactory.create(role="MEDECIN", is_active=False)
+
+
+NEW_ACCOUNT = {
+    "email": "nouveau.compte@medicab.test",
+    "first_name": "Salma",
+    "last_name": "Bennani",
+    "role": "SECRETAIRE",
+    "password": "Cabinet-Provisoire-2026",
+}
+
+
 def _scoped(
     action: str, method: Any, path: str, payload: dict[str, Any] | None = None
 ) -> list[EndpointCase]:
@@ -66,10 +88,36 @@ def _scoped(
 
 
 ENDPOINT_CASES: list[EndpointCase] = [
-    # T-10 probes (tests_support), one per permission kind. Real endpoints are added by
-    # the tasks that build them (T-08 accounts first).
-    EndpointCase("accounts.manage", "get", "/api/_test/accounts-probe"),
-    EndpointCase("accounts.manage", "post", "/api/_test/accounts-probe", {}),
+    # T-08: account administration, Admin only (EF-08 → EF-11, D-40).
+    EndpointCase("accounts.manage", "get", "/api/users"),
+    EndpointCase("accounts.manage", "post", "/api/users", NEW_ACCOUNT),
+    EndpointCase("accounts.manage", "get", "/api/users/{obj}", make_object=_account),
+    EndpointCase(
+        "accounts.manage",
+        "patch",
+        "/api/users/{obj}",
+        {"first_name": "Salma", "version": 1},
+        make_object=_account,
+    ),
+    EndpointCase(
+        "accounts.manage",
+        "post",
+        "/api/users/{obj}/role",
+        {"role": "SECRETAIRE", "version": 1},
+        make_object=_account,
+    ),
+    EndpointCase(
+        "accounts.manage", "post", "/api/users/{obj}/deactivate", {"version": 1}, _account
+    ),
+    EndpointCase(
+        "accounts.manage",
+        "post",
+        "/api/users/{obj}/reactivate",
+        {"version": 1},
+        _inactive_account,
+    ),
+    EndpointCase("accounts.manage", "post", "/api/users/{obj}/unlock", {"version": 1}, _account),
+    # T-10 probes (tests_support), one per permission kind.
     EndpointCase("audit.view", "get", "/api/_test/audit-probe"),
     EndpointCase("audit.view", "post", "/api/_test/audit-probe", {}),
     *_scoped("clinical_drafts.edit", "get", "/api/_test/draft-memos/{obj}"),

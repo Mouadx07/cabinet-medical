@@ -22,9 +22,11 @@ class StaleVersionErrorSerializer(ErrorSerializer):
 
 # Shared by every dependency in the health response (one OpenAPI enum: ServiceStateEnum).
 SERVICE_STATES = [("ok", "ok"), ("down", "down")]
+# Overall health (OpenAPI enum: StatusEnum, pinned in SPECTACULAR_SETTINGS).
+HEALTH_STATES = [("ok", "ok"), ("degraded", "degraded"), ("error", "error")]
 
 
 class HealthSerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=["ok", "degraded", "error"])
+    status = serializers.ChoiceField(choices=HEALTH_STATES)
     database = serializers.ChoiceField(choices=SERVICE_STATES)
     cache = serializers.ChoiceField(choices=SERVICE_STATES)

@@ -40,6 +40,22 @@ MESSAGES = {
 }
 
 
+class BusinessRuleError(exceptions.APIException):
+    """A business rule refuses the request (e.g. D-14 last administrator): HTTP 400.
+
+    For refusals that depend only on the request (acting on one's own account, the last
+    active administrator). Conflicts that the cahier sets to 409 (EF-27 appointment overlap,
+    RG-12 status transitions) need their own 409 error, not this class. The specific `code`
+    lets the client tell rules apart; `message` is shown to the user as is.
+    """
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_code = "business_rule"
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(detail=message, code=code)
+
+
 def error_body(code: str, message: str, fields: dict[str, Any] | None = None) -> dict[str, Any]:
     return {"code": code, "message": message, "fields": fields or {}}
 

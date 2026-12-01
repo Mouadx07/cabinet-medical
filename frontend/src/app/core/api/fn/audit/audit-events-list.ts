@@ -28,10 +28,15 @@ export interface AuditEventsList$Params {
  * * `credit_note.issue` - Avoir
  * * `payment.record` - Paiement
  * * `user.role_change` - Changement de rôle
+ * * `user.create` - Création de compte
+ * * `user.update` - Modification de compte
+ * * `user.deactivate` - Désactivation de compte
+ * * `user.reactivate` - Réactivation de compte
+ * * `user.unlock` - Déverrouillage de compte
  * * `ai.call` - Appel IA
  * * `record.update` - Modification d’un enregistrement
  */
-  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.update' | 'payment.record' | 'record.open' | 'record.update' | 'user.role_change';
+  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.update' | 'payment.record' | 'record.open' | 'record.update' | 'user.create' | 'user.deactivate' | 'user.reactivate' | 'user.role_change' | 'user.unlock' | 'user.update';
   actor?: string;
   date_from?: string;
   date_to?: string;
