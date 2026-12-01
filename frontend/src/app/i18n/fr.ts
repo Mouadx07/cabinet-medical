@@ -22,7 +22,32 @@ export const fr = {
   pages: {
     launcher: {
       title: 'Applications',
-      heading: 'Vos applications',
+      heading: 'Applications',
+      today: 'Aujourd’hui',
+      greeting: (name: string) => `Bonjour, ${name}`,
+      doctor: (lastName: string) => `Dr ${lastName}`,
+      searchLabel: 'Rechercher une application',
+      searchPlaceholder: 'Rechercher une application…',
+      shortcut: 'Ctrl K',
+      noMatch: (query: string) => `Aucune application ne correspond à « ${query} ».`,
+      clearSearch: 'Effacer la recherche',
+      cardsError: 'Les indicateurs du jour n’ont pas pu être chargés.',
+      retry: 'Réessayer',
+      loading: 'Chargement des indicateurs du jour…',
+      noValue: '—',
+      noValueDetail: 'Disponible prochainement',
+      cards: {
+        appointments_today: 'Rendez-vous aujourd’hui',
+        waiting_room: 'Salle d’attente',
+        drafts_to_finalize: 'Brouillons à finaliser',
+        to_invoice: 'À facturer',
+        collected_month: 'Encaissé ce mois',
+        unpaid: 'Impayés',
+        no_show_rate: 'Taux d’absence',
+        services: 'Services',
+        last_backup: 'Dernière sauvegarde',
+        active_accounts: 'Comptes actifs',
+      },
     },
     login: {
       title: 'Connexion',
@@ -122,6 +147,34 @@ export const fr = {
       title: 'Accès refusé',
       heading: 'Accès refusé',
       body: 'Vous n’avez pas les droits nécessaires pour ouvrir cette page.',
+    },
+  },
+  shell: {
+    home: 'Retour au lanceur',
+    appMenu: (app: string) => `Menu ${app}`,
+    search: 'Rechercher une application (Ctrl+K)',
+    notifications: 'Notifications',
+    notificationsUnread: (count: number) =>
+      `Notifications, ${count} ${count > 1 ? 'non lues' : 'non lue'}`,
+    noNotifications: 'Aucune notification pour le moment.',
+    notificationItems: {
+      arrived_patients: (count: number) =>
+        count > 1 ? `${count} patients arrivés pour vous` : '1 patient arrivé pour vous',
+      stale_drafts: (count: number) =>
+        count > 1
+          ? `${count} brouillons non finalisés depuis plus de 24 h`
+          : '1 brouillon non finalisé depuis plus de 24 h',
+      appointments_to_confirm: (count: number) =>
+        count > 1 ? `${count} rendez-vous à confirmer demain` : '1 rendez-vous à confirmer demain',
+    },
+    userMenu: (name: string) => `Menu utilisateur de ${name}`,
+    changePassword: 'Changer le mot de passe',
+    logout: 'Se déconnecter',
+    roles: {
+      MEDECIN: 'Médecin',
+      SECRETAIRE: 'Secrétaire',
+      RESPONSABLE: 'Responsable du cabinet',
+      ADMIN: 'Administrateur technique',
     },
   },
   actions: {

@@ -21,6 +21,10 @@ export type { AuthRefresh$Params as AuthRefresh$Params } from './fn/auth/auth-re
 export { authRefresh as authRefresh } from './fn/auth/auth-refresh';
 export type { Health$Params as Health$Params } from './fn/health/health';
 export { health as health } from './fn/health/health';
+export type { HomeRetrieve$Params as HomeRetrieve$Params } from './fn/home/home-retrieve';
+export { homeRetrieve as homeRetrieve } from './fn/home/home-retrieve';
+export type { NotificationsList$Params as NotificationsList$Params } from './fn/home/notifications-list';
+export { notificationsList as notificationsList } from './fn/home/notifications-list';
 export type { UsersList$Params as UsersList$Params } from './fn/users/users-list';
 export { usersList as usersList } from './fn/users/users-list';
 export type { UsersCreate$Params as UsersCreate$Params } from './fn/users/users-create';

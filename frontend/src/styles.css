@@ -1,6 +1,8 @@
 /* Global styles: Tailwind, design tokens (cahier §9.2, D-35) and Inter, self-hosted (§9.1). */
 @import 'tailwindcss';
 @import './styles/tokens.css';
+/* Positioning of CDK overlays (systray menus); the look comes from our tokens. */
+@import '@angular/cdk/overlay-prebuilt.css';
 
 /* Inter served from our own bundle (no CDN). unicode-range in these files means
    the browser only downloads the subsets a page actually uses. */
@@ -13,6 +15,9 @@
 @theme inline {
   --color-*: initial;
   --color-primary: var(--mc-color-primary);
+  --color-primary-tint: var(--mc-color-primary-tint);
+  --color-accent: var(--mc-color-accent);
+  --color-on-accent: var(--mc-color-on-accent);
   --color-on-primary: var(--mc-color-on-primary);
   --color-secondary: var(--mc-color-secondary);
   --color-bg: var(--mc-color-bg);
@@ -28,6 +33,7 @@
   --color-current: currentColor;
 
   --font-sans: var(--mc-font-sans);
+  --font-display: var(--mc-font-display);
 
   --text-xs: var(--mc-text-xs);
   --text-sm: var(--mc-text-sm);
@@ -37,6 +43,9 @@
 
   --radius-control: var(--mc-radius-control);
   --radius-tile: var(--mc-radius-tile);
+  --radius-launcher-tile: var(--mc-radius-launcher-tile);
+
+  --shadow-hover: var(--mc-shadow-hover);
 }
 
 @layer base {

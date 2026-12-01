@@ -146,4 +146,7 @@ ENDPOINT_CASES: list[EndpointCase] = [
         {"text": "Rappeler le patient"},
         make_object=_person,
     ),
+    # T-13: launcher cards and systray bell, every role (D-04, D-42).
+    EndpointCase("home.view", "get", "/api/home"),
+    EndpointCase("home.view", "get", "/api/notifications"),
 ]

@@ -1,0 +1,163 @@
+"""Launcher "Aujourd’hui" cards (D-42, cahier §9.3) and systray notifications (D-04).
+
+Role access to both endpoints (4 roles, 401, forced password change) is covered by the
+generated matrix tests (common/tests/matrix_registry.py).
+"""
+
+from datetime import timedelta
+
+import pytest
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from accounts.models import Role
+from accounts.tests.factories import UserFactory
+from common.permissions_matrix import Perm, permission_for
+from dashboards import services
+
+pytestmark = pytest.mark.django_db
+
+EXPECTED_CARDS = {
+    Role.MEDECIN: ["appointments_today", "waiting_room", "drafts_to_finalize"],
+    Role.SECRETAIRE: ["appointments_today", "waiting_room", "to_invoice"],
+    Role.RESPONSABLE: ["collected_month", "unpaid", "no_show_rate"],
+    Role.ADMIN: ["services", "last_backup", "active_accounts"],
+}
+
+
+def _get(user, url: str):
+    client = APIClient()
+    client.force_authenticate(user)
+    return client.get(url)
+
+
+def _cards(user) -> dict[str, dict]:
+    response = _get(user, "/api/home")
+    assert response.status_code == 200, response.content
+    return {card["key"]: card for card in response.json()["cards"]}
+
+
+@pytest.mark.parametrize("role", Role.values)
+def test_d42_home_cards_are_the_three_of_each_role(role):
+    response = _get(UserFactory.create(role=role), "/api/home")
+
+    assert [card["key"] for card in response.json()["cards"]] == EXPECTED_CARDS[role]
+
+
+@pytest.mark.parametrize("role", Role.values)
+def test_d42_every_home_card_is_allowed_by_the_matrix_for_its_role(role):
+    user = UserFactory.create(role=role)
+
+    for key in services.HOME_CARDS[role]:
+        assert permission_for(user, services.CARDS[key].action) != Perm.NO, key
+
+
+def test_d42_card_is_left_out_when_the_matrix_refuses_its_data(monkeypatch):
+    monkeypatch.setitem(services.HOME_CARDS, Role.SECRETAIRE, ("waiting_room", "services"))
+
+    cards = _cards(UserFactory.create(role=Role.SECRETAIRE))
+
+    assert list(cards) == ["waiting_room"]  # services needs dashboard.system_health
+
+
+def test_d42_admin_services_card_reports_database_and_cache():
+    card = _cards(UserFactory.create(role=Role.ADMIN))["services"]
+
+    assert card == {
+        "key": "services",
+        "app": "dashboards",
+        "value": "2 / 2",
+        "detail": "Tous opérationnels",
+    }
+
+
+def test_d42_admin_services_card_counts_a_service_down(monkeypatch):
+    monkeypatch.setitem(services.SERVICE_CHECKS, "cache", lambda: False)
+
+    card = _cards(UserFactory.create(role=Role.ADMIN))["services"]
+
+    assert (card["value"], card["detail"]) == ("1 / 2", "1 service indisponible")
+
+
+def test_d42_admin_accounts_card_counts_active_and_locked():
+    admin = UserFactory.create(role=Role.ADMIN)
+    UserFactory.create(role=Role.MEDECIN, locked_until=timezone.now() + timedelta(minutes=10))
+    UserFactory.create(role=Role.MEDECIN, locked_until=timezone.now() - timedelta(minutes=1))
+    UserFactory.create(role=Role.SECRETAIRE, is_active=False)
+
+    card = _cards(admin)["active_accounts"]
+
+    assert card == {
+        "key": "active_accounts",
+        "app": "users",
+        "value": "3",
+        "detail": "1 compte verrouillé",
+    }
+
+
+def test_d42_admin_accounts_card_without_locked_account():
+    card = _cards(UserFactory.create(role=Role.ADMIN))["active_accounts"]
+
+    assert (card["value"], card["detail"]) == ("1", "Aucun compte verrouillé")
+
+
+def test_d42_card_without_source_yet_has_null_value():
+    card = _cards(UserFactory.create(role=Role.MEDECIN))["appointments_today"]
+
+    assert card == {"key": "appointments_today", "app": "agenda", "value": None, "detail": None}
+
+
+def _count(n):
+    return lambda user: n
+
+
+def test_d04_notifications_list_only_the_role_items(monkeypatch):
+    monkeypatch.setattr(
+        services,
+        "NOTICES",
+        tuple(
+            services.Notice(n.key, n.app, n.roles, n.action, _count(2)) for n in services.NOTICES
+        ),
+    )
+
+    doctor = _get(UserFactory.create(role=Role.MEDECIN), "/api/notifications").json()
+    secretary = _get(UserFactory.create(role=Role.SECRETAIRE), "/api/notifications").json()
+    manager = _get(UserFactory.create(role=Role.RESPONSABLE), "/api/notifications").json()
+
+    assert doctor == {
+        "items": [
+            {"key": "arrived_patients", "app": "waiting-room", "count": 2},
+            {"key": "stale_drafts", "app": "consultations", "count": 2},
+        ],
+        "total": 4,
+    }
+    assert secretary == {
+        "items": [{"key": "appointments_to_confirm", "app": "agenda", "count": 2}],
+        "total": 2,
+    }
+    assert manager == {"items": [], "total": 0}
+
+
+def test_d04_notifications_omit_zero_and_unavailable_counts(monkeypatch):
+    counts = {"arrived_patients": 3, "stale_drafts": 0}
+    monkeypatch.setattr(
+        services,
+        "NOTICES",
+        tuple(
+            services.Notice(n.key, n.app, n.roles, n.action, _count(counts.get(n.key)))
+            for n in services.NOTICES
+        ),
+    )
+
+    body = _get(UserFactory.create(role=Role.MEDECIN), "/api/notifications").json()
+
+    assert body == {
+        "items": [{"key": "arrived_patients", "app": "waiting-room", "count": 3}],
+        "total": 3,
+    }
+
+
+def test_d04_notifications_are_empty_until_their_sources_exist():
+    for role in Role.values:
+        body = _get(UserFactory.create(role=role), "/api/notifications").json()
+        assert body == {"items": [], "total": 0}

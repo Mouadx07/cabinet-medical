@@ -12,7 +12,11 @@ import { fr } from '../../i18n/fr';
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="flex min-h-screen items-center justify-center bg-bg px-4 py-12">
+    <main
+      class="flex items-center justify-center bg-bg px-4 py-12"
+      [class.min-h-screen]="fullScreen()"
+      [class.flex-1]="!fullScreen()"
+    >
       <section
         class="w-full max-w-md rounded-tile border border-border bg-surface p-8 text-center shadow-sm"
         [attr.aria-labelledby]="headingId"
@@ -38,6 +42,8 @@ export class MessagePage {
   readonly heading = input.required<string>();
   readonly body = input.required<string>();
   readonly showBackLink = input(true);
+  /** False inside the app frame (navbar above), which already fills the screen. */
+  readonly fullScreen = input(true);
 
   protected readonly headingId = 'mc-message-page-heading';
   protected readonly backLabel = fr.actions.backToLauncher;

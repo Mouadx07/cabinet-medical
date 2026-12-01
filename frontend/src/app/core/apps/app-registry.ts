@@ -42,11 +42,55 @@ export const APP_ROLES: Readonly<Record<AppId, readonly RoleEnum[]>> = {
   settings: [R], // settings.manage (D-02)
 };
 
+/** Tile colour pairs of docs/ui-identity.md §2 (tokens `--mc-tile-<tone>-tint|ink`). */
+export type AppTone = 'teal' | 'coral' | 'indigo' | 'amber' | 'green' | 'slate';
+
+/** Tile colour of each app, as in the approved launcher mockups (D-42). */
+export const APP_TONES: Readonly<Record<AppId, AppTone>> = {
+  patients: 'teal',
+  agenda: 'indigo',
+  'waiting-room': 'amber',
+  consultations: 'coral',
+  prescriptions: 'green',
+  billing: 'teal',
+  dashboards: 'indigo',
+  audit: 'slate',
+  users: 'coral',
+  settings: 'slate',
+};
+
+/** One menu pill of an app's navbar (cahier §9.3 "menus de l’application"). */
+export interface AppMenu {
+  readonly label: string;
+  readonly path: string;
+}
+
+/**
+ * Navbar menus of each app. Empty until the app's own task builds its screens (e.g. T-23
+ * adds Patients · Doublons · Archivés).
+ */
+export const APP_MENUS: Readonly<Record<AppId, readonly AppMenu[]>> = {
+  patients: [],
+  agenda: [],
+  'waiting-room': [],
+  consultations: [],
+  prescriptions: [],
+  billing: [],
+  dashboards: [],
+  audit: [],
+  users: [],
+  settings: [],
+};
+
 export interface AppEntry {
   readonly id: AppId;
   readonly label: string;
   readonly path: string;
   readonly roles: readonly RoleEnum[];
+  readonly tone: AppTone;
+  /** Two-tone line pictogram (D-42), drawn in `currentColor`. */
+  readonly icon: string;
+  readonly menus: readonly AppMenu[];
 }
 
 export const APPS: readonly AppEntry[] = APP_IDS.map((id) => ({
@@ -54,7 +98,19 @@ export const APPS: readonly AppEntry[] = APP_IDS.map((id) => ({
   label: fr.apps[id],
   path: `/apps/${id}`,
   roles: APP_ROLES[id],
+  tone: APP_TONES[id],
+  icon: `/assets/app-icons/${id}.svg`,
+  menus: APP_MENUS[id],
 }));
+
+/** The apps a role may open, in launcher order. */
+export function appsFor(role: RoleEnum | null | undefined): AppEntry[] {
+  return APPS.filter((app) => canOpenApp(role, app.id));
+}
+
+export function appById(id: string | null | undefined): AppEntry | undefined {
+  return APPS.find((app) => app.id === id);
+}
 
 export function canOpenApp(role: RoleEnum | null | undefined, id: AppId): boolean {
   return role != null && APP_ROLES[id].includes(role);

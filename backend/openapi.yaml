@@ -449,6 +449,60 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/home:
+    get:
+      operationId: home_retrieve
+      summary: Cartes « Aujourd’hui » du lanceur (D-42)
+      tags:
+      - home
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Home'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/notifications:
+    get:
+      operationId: notifications_list
+      summary: Notifications de la cloche, interrogées toutes les 30 s (D-04)
+      tags:
+      - home
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notifications'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/users:
     get:
       operationId: users_list
@@ -899,6 +953,30 @@ paths:
           description: ''
 components:
   schemas:
+    AppIdEnum:
+      enum:
+      - patients
+      - agenda
+      - waiting-room
+      - consultations
+      - prescriptions
+      - billing
+      - dashboards
+      - audit
+      - users
+      - settings
+      type: string
+      description: |-
+        * `patients` - patients
+        * `agenda` - agenda
+        * `waiting-room` - waiting-room
+        * `consultations` - consultations
+        * `prescriptions` - prescriptions
+        * `billing` - billing
+        * `dashboards` - dashboards
+        * `audit` - audit
+        * `users` - users
+        * `settings` - settings
     AuditActionEnum:
       enum:
       - login.success
@@ -1080,6 +1158,74 @@ components:
       - cache
       - database
       - status
+    Home:
+      type: object
+      properties:
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeCard'
+          description: Les 3 cartes « Aujourd’hui » du rôle
+      required:
+      - cards
+    HomeCard:
+      type: object
+      properties:
+        key:
+          $ref: '#/components/schemas/HomeCardKeyEnum'
+        app:
+          allOf:
+          - $ref: '#/components/schemas/AppIdEnum'
+          description: |-
+            Application ouverte par la carte
+
+            * `patients` - patients
+            * `agenda` - agenda
+            * `waiting-room` - waiting-room
+            * `consultations` - consultations
+            * `prescriptions` - prescriptions
+            * `billing` - billing
+            * `dashboards` - dashboards
+            * `audit` - audit
+            * `users` - users
+            * `settings` - settings
+        value:
+          type: string
+          nullable: true
+          description: Valeur affichée ; null tant que la donnée n’existe pas
+        detail:
+          type: string
+          nullable: true
+          description: Ligne de détail sous la valeur
+      required:
+      - app
+      - detail
+      - key
+      - value
+    HomeCardKeyEnum:
+      enum:
+      - appointments_today
+      - waiting_room
+      - drafts_to_finalize
+      - to_invoice
+      - collected_month
+      - unpaid
+      - no_show_rate
+      - services
+      - last_backup
+      - active_accounts
+      type: string
+      description: |-
+        * `appointments_today` - appointments_today
+        * `waiting_room` - waiting_room
+        * `drafts_to_finalize` - drafts_to_finalize
+        * `to_invoice` - to_invoice
+        * `collected_month` - collected_month
+        * `unpaid` - unpaid
+        * `no_show_rate` - no_show_rate
+        * `services` - services
+        * `last_backup` - last_backup
+        * `active_accounts` - active_accounts
     LoginRequest:
       type: object
       properties:
@@ -1137,6 +1283,43 @@ components:
       - last_name
       - must_change_password
       - role
+    Notification:
+      type: object
+      properties:
+        key:
+          $ref: '#/components/schemas/NotificationKeyEnum'
+        app:
+          $ref: '#/components/schemas/AppIdEnum'
+        count:
+          type: integer
+          minimum: 1
+      required:
+      - app
+      - count
+      - key
+    NotificationKeyEnum:
+      enum:
+      - arrived_patients
+      - stale_drafts
+      - appointments_to_confirm
+      type: string
+      description: |-
+        * `arrived_patients` - arrived_patients
+        * `stale_drafts` - stale_drafts
+        * `appointments_to_confirm` - appointments_to_confirm
+    Notifications:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - total
     PaginatedAuditEventList:
       type: object
       required:

@@ -91,7 +91,9 @@ def test_t10_matrix_mirrors_cahier_3_2():
             assert perms[role] == CELL_VALUES[cell], f"{name} / {role}"
 
     orphans = set(MATRIX) - seen
-    assert orphans == {"dashboard.system_health"}
+    # Actions that are not a §3.2 row: the Admin's health dashboard and, since T-13, the
+    # launcher cards + bell of every role (each item still gated by its own row).
+    assert orphans == {"dashboard.system_health", "home.view"}
 
 
 def test_d15_export_record_is_doctor_only():

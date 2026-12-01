@@ -1,5 +1,5 @@
 import { RoleEnum } from '../api/models';
-import { APPS, APP_ROLES, canOpenApp } from './app-registry';
+import { APPS, APP_ROLES, appsFor, canOpenApp } from './app-registry';
 
 /**
  * Pins "who opens which app" to the cahier §3.2 matrix (backend
@@ -33,5 +33,24 @@ describe('app registry', () => {
 
   it('test_enf01_no_role_opens_nothing', () => {
     expect(APPS.some((app) => canOpenApp(null, app.id))).toBe(false);
+  });
+
+  it('test_d03_launcher_has_exactly_10_apps', () => {
+    expect(APPS).toHaveLength(10);
+  });
+
+  it('test_d42_every_app_has_a_tile_tone_and_its_own_icon', () => {
+    const tones = ['teal', 'coral', 'indigo', 'amber', 'green', 'slate'];
+
+    for (const app of APPS) {
+      expect(tones).toContain(app.tone);
+      expect(app.icon).toBe(`/assets/app-icons/${app.id}.svg`);
+    }
+    expect(new Set(APPS.map((app) => app.icon)).size).toBe(APPS.length);
+  });
+
+  it('test_enf01_apps_for_matches_can_open_app', () => {
+    expect(appsFor('ADMIN').map((app) => app.id)).toEqual(EXPECTED.ADMIN);
+    expect(appsFor(null)).toEqual([]);
   });
 });

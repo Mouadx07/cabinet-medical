@@ -10,8 +10,9 @@ import { MessagePage } from '../../ui/states/message-page';
   selector: 'mc-app-placeholder-page',
   imports: [MessagePage, LucideConstruction],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-1 flex-col' },
   template: `
-    <mc-message-page [heading]="label()" [body]="pending">
+    <mc-message-page [heading]="label()" [body]="pending" [fullScreen]="false">
       <svg icon lucideConstruction [size]="48"></svg>
     </mc-message-page>
   `,
