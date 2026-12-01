@@ -36,3 +36,22 @@ class BaseModel(models.Model):
 
     class Meta:
         abstract = True
+
+
+class YearlyCounter(models.Model):
+    """Last number handed out for one sequence and one year (`common.counters.next_value`).
+
+    Technical bookkeeping, not a business entity: no BaseModel fields.
+    """
+
+    key = models.CharField(max_length=32)
+    year = models.PositiveSmallIntegerField()
+    last_value = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["key", "year"], name="yearly_counter_key_year_uniq")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.key}/{self.year}: {self.last_value}"

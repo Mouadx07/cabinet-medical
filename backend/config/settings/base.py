@@ -212,6 +212,10 @@ SPECTACULAR_SETTINGS = {
         "HomeCardKeyEnum": "dashboards.serializers.CARD_KEYS",
         "NotificationKeyEnum": "dashboards.serializers.NOTICE_KEYS",
         "AppIdEnum": "dashboards.serializers.APP_IDS",
+        "PatientStatusEnum": "patients.models.PatientStatus",
+        "SexEnum": "patients.models.Sex",
+        "CoverageOrganismEnum": "patients.models.CoverageOrganism",
+        "DuplicateMatchEnum": "patients.services.Match.CHOICES",
     },
 }
 

@@ -37,3 +37,16 @@ class Person(BaseModel):
 
     def __str__(self) -> str:
         return self.file_number
+
+
+class PatientLink(BaseModel):
+    """Dummy record attached to a patient, standing in for appointments, consultations,
+    documents and invoices until their tasks land (T-22: EF-16 merge, EF-18 counts)."""
+
+    patient = models.ForeignKey(
+        "patients.Patient", on_delete=models.PROTECT, related_name="test_links"
+    )
+    label = models.CharField(max_length=50)
+
+    def __str__(self) -> str:
+        return self.label

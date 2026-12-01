@@ -23,6 +23,7 @@ class AuditAction(models.TextChoices):
     PATIENT_UPDATE = "patient.update", "Modification de patient"
     PATIENT_MERGE = "patient.merge", "Fusion de patients"
     PATIENT_ARCHIVE = "patient.archive", "Archivage de patient"
+    PATIENT_RESTORE = "patient.restore", "Restauration de patient"
     RECORD_OPEN = "record.open", "Ouverture d’un dossier clinique"
     CONSULTATION_FINALIZE = "consultation.finalize", "Finalisation"
     DOCUMENT_AMEND = "document.amend", "Avenant"

@@ -28,6 +28,7 @@ paths:
           - patient.archive
           - patient.create
           - patient.merge
+          - patient.restore
           - patient.update
           - payment.record
           - record.open
@@ -46,6 +47,7 @@ paths:
           * `patient.update` - Modification de patient
           * `patient.merge` - Fusion de patients
           * `patient.archive` - Archivage de patient
+          * `patient.restore` - Restauration de patient
           * `record.open` - Ouverture d’un dossier clinique
           * `consultation.finalize` - Finalisation
           * `document.amend` - Avenant
@@ -158,6 +160,7 @@ paths:
           - patient.archive
           - patient.create
           - patient.merge
+          - patient.restore
           - patient.update
           - payment.record
           - record.open
@@ -428,6 +431,120 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: csrf_failed (D-20)
+  /api/chatter/patient/{object_id}:
+    get:
+      operationId: chatter_patient_feed
+      description: |-
+        Tracked changes and internal notes of one record, newest first. No attachments (D-07).
+
+        Not routed as such: `chatter_route()` builds one subclass per model, which declares its
+        matrix actions like any other view (`permission_actions`).
+      summary: Fil du chatter (modifications suivies et notes internes)
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description: Valeur `next_cursor` de la page précédente.
+      - in: path
+        name: object_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chatter
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatterPage'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: chatter_patient_add_note
+      description: |-
+        Tracked changes and internal notes of one record, newest first. No attachments (D-07).
+
+        Not routed as such: `chatter_route()` builds one subclass per model, which declares its
+        matrix actions like any other view (`permission_actions`).
+      summary: Ajouter une note interne (administrative uniquement)
+      parameters:
+      - in: path
+        name: object_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - chatter
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InternalNoteCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatterEntry'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/health:
     get:
       operationId: health
@@ -498,6 +615,521 @@ paths:
                 $ref: '#/components/schemas/Error'
           description: ''
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients:
+    get:
+      operationId: patients_list
+      description: 25 fiches par page. Recherche sans accents ni casse sur le nom,
+        le prénom, le téléphone, la CIN et le n° de dossier. Les fiches archivées
+        sont masquées sauf avec `status=archived` (EF-17).
+      summary: Lister et rechercher les patients (EF-14, EF-15)
+      parameters:
+      - in: query
+        name: coverage_organism
+        schema:
+          type: string
+          title: Organisme
+          enum:
+          - AMO_TADAMON
+          - CNOPS
+          - CNSS
+          - NONE
+          - OTHER
+        description: |-
+          * `NONE` - Aucune couverture
+          * `CNSS` - CNSS
+          * `CNOPS` - CNOPS
+          * `AMO_TADAMON` - AMO Tadamon
+          * `OTHER` - Autre organisme
+      - in: query
+        name: ordering
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - -birth_date
+            - -created_at
+            - -file_number
+            - -first_name
+            - -last_name
+            - birth_date
+            - created_at
+            - file_number
+            - first_name
+            - last_name
+        description: |-
+          Ordre
+
+          * `last_name` - Last name
+          * `-last_name` - Last name (décroissant)
+          * `first_name` - First name
+          * `-first_name` - First name (décroissant)
+          * `file_number` - File number
+          * `-file_number` - File number (décroissant)
+          * `birth_date` - Birth date
+          * `-birth_date` - Birth date (décroissant)
+          * `created_at` - Created at
+          * `-created_at` - Created at (décroissant)
+        explode: false
+        style: form
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Nom, prénom, téléphone, CIN ou n° de dossier
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - archived
+          - merged
+        description: |-
+          Statut (actif par défaut : les fiches archivées sont masquées — EF-17)
+
+          * `active` - Actif
+          * `archived` - Archivé
+          * `merged` - Fusionné
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPatientList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: patients_create
+      description: Une CIN déjà enregistrée bloque la création (RG-05). Si des fiches
+        de même nom, prénom et date de naissance existent, la création est refusée
+        (`duplicate_suspected`, avec `candidates`) tant que `duplicate_justification`
+        n’est pas renseignée ; la justification est auditée. Le n° de dossier P-AAAA-NNNNN
+        est attribué ici et ne change jamais (RG-07).
+      summary: Créer une fiche patient (EF-12)
+      tags:
+      - patients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients/{id}:
+    get:
+      operationId: patients_retrieve
+      summary: Consulter une fiche patient (EF-18)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) patient.
+        required: true
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: patients_partial_update
+      description: Refusé pour une fiche archivée ou fusionnée. `version` obligatoire
+        (RG-26).
+      summary: Modifier une fiche patient
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) patient.
+        required: true
+      tags:
+      - patients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPatientUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/patients/{id}/archive:
+    post:
+      operationId: patients_archive
+      description: 'Aucune suppression (RG-27) : la fiche est masquée de la recherche,
+        restaurable.'
+      summary: Archiver une fiche (EF-17)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) patient.
+        required: true
+      tags:
+      - patients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/patients/{id}/counts:
+    get:
+      operationId: patients_counts
+      description: Rendez-vous, consultations, documents et factures du patient. Les
+        compteurs cliniques (consultations, documents) sont absents pour la secrétaire
+        (RG-30).
+      summary: Compteurs des boutons intelligents (EF-18)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) patient.
+        required: true
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientCounts'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients/{id}/merge:
+    post:
+      operationId: patients_merge
+      description: Rendez-vous, consultations, documents et factures de la fiche `source_id`
+        passent sur cette fiche, en une transaction ; la fiche source est conservée,
+        en lecture seule, marquée « fusionnée ». `confirm` doit valoir true. Audité
+        sur les deux fiches.
+      summary: Fusionner un doublon dans cette fiche (EF-16)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) patient.
+        required: true
+      tags:
+      - patients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/patients/{id}/restore:
+    post:
+      operationId: patients_restore
+      summary: Restaurer une fiche archivée (EF-17)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) patient.
+        required: true
+      tags:
+      - patients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/patients/duplicate-check:
+    post:
+      operationId: patients_duplicate_check
+      description: Même CIN, ou même nom + prénom + date de naissance sans accents
+        ni casse (RG-05). Les données sont envoyées dans le corps, jamais dans l’URL.
+      summary: Rechercher les doublons possibles (EF-13)
+      tags:
+      - patients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DuplicateCheckRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DuplicateCheckResult'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
           content:
             application/json:
               schema:
@@ -986,6 +1618,7 @@ components:
       - patient.update
       - patient.merge
       - patient.archive
+      - patient.restore
       - record.open
       - consultation.finalize
       - document.amend
@@ -1011,6 +1644,7 @@ components:
         * `patient.update` - Modification de patient
         * `patient.merge` - Fusion de patients
         * `patient.archive` - Archivage de patient
+        * `patient.restore` - Restauration de patient
         * `record.open` - Ouverture d’un dossier clinique
         * `consultation.finalize` - Finalisation
         * `document.amend` - Avenant
@@ -1125,6 +1759,140 @@ components:
       required:
       - current_password
       - new_password
+    ChatterChange:
+      type: object
+      properties:
+        field:
+          type: string
+        label:
+          type: string
+          description: Libellé du champ.
+        old:
+          description: Absent pour un champ clinique.
+        new:
+          description: Absent pour un champ clinique.
+        clinical:
+          type: boolean
+      required:
+      - field
+      - label
+    ChatterEntry:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        author:
+          allOf:
+          - $ref: '#/components/schemas/AuditActor'
+          nullable: true
+        action:
+          type: string
+          description: Pour kind = change.
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatterChange'
+          description: Pour kind = change.
+        text:
+          type: string
+          description: Pour kind = note.
+      required:
+      - author
+      - created_at
+      - id
+      - kind
+    ChatterPage:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatterEntry'
+        next_cursor:
+          type: string
+          nullable: true
+          description: Curseur de la page suivante (paramètre `cursor`).
+      required:
+      - next_cursor
+      - results
+    CoverageOrganismEnum:
+      enum:
+      - NONE
+      - CNSS
+      - CNOPS
+      - AMO_TADAMON
+      - OTHER
+      type: string
+      description: |-
+        * `NONE` - Aucune couverture
+        * `CNSS` - CNSS
+        * `CNOPS` - CNOPS
+        * `AMO_TADAMON` - AMO Tadamon
+        * `OTHER` - Autre organisme
+    DuplicateCandidate:
+      type: object
+      properties:
+        patient:
+          allOf:
+          - $ref: '#/components/schemas/PatientSummary'
+          readOnly: true
+        match:
+          allOf:
+          - $ref: '#/components/schemas/DuplicateMatchEnum'
+          readOnly: true
+          description: |-
+            cin : même CIN ; identity : même identité
+
+            * `cin` - Même CIN
+            * `identity` - Même nom, prénom et date de naissance
+      required:
+      - match
+      - patient
+    DuplicateCheckRequest:
+      type: object
+      description: 'EF-13: sent in the body, never in the URL (personal data).'
+      properties:
+        last_name:
+          type: string
+          maxLength: 100
+        first_name:
+          type: string
+          maxLength: 100
+        birth_date:
+          type: string
+          format: date
+          nullable: true
+        cin:
+          type: string
+          nullable: true
+          maxLength: 8
+        exclude:
+          type: string
+          format: uuid
+          nullable: true
+          description: Fiche à ignorer (celle en cours d’édition)
+    DuplicateCheckResult:
+      type: object
+      properties:
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/DuplicateCandidate'
+      required:
+      - candidates
+    DuplicateMatchEnum:
+      enum:
+      - cin
+      - identity
+      type: string
+      description: |-
+        * `cin` - Même CIN
+        * `identity` - Même nom, prénom et date de naissance
     Error:
       type: object
       properties:
@@ -1226,6 +1994,23 @@ components:
         * `services` - services
         * `last_backup` - last_backup
         * `active_accounts` - active_accounts
+    InternalNoteCreateRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+      - text
+    KindEnum:
+      enum:
+      - change
+      - note
+      type: string
+      description: |-
+        * `change` - change
+        * `note` - note
     LoginRequest:
       type: object
       properties:
@@ -1283,6 +2068,30 @@ components:
       - last_name
       - must_change_password
       - role
+    MergeRequest:
+      type: object
+      description: 'EF-16: the kept file is the one in the URL; both versions are
+        checked (RG-26).'
+      properties:
+        source_id:
+          type: string
+          format: uuid
+          description: Fiche absorbée (doublon)
+        source_version:
+          type: integer
+          minimum: 1
+        version:
+          type: integer
+          minimum: 1
+          description: Version de la fiche conservée
+        confirm:
+          type: boolean
+          description: Confirmation explicite, doit valoir true
+      required:
+      - confirm
+      - source_id
+      - source_version
+      - version
     Notification:
       type: object
       properties:
@@ -1343,6 +2152,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditEvent'
+    PaginatedPatientList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Patient'
     PaginatedUserList:
       type: object
       required:
@@ -1397,6 +2229,85 @@ components:
           maxLength: 254
       required:
       - email
+    PatchedPatientUpdateRequest:
+      type: object
+      description: Partial update; `version` is required all the same (RG-26).
+      properties:
+        last_name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 100
+        first_name:
+          type: string
+          minLength: 1
+          title: Prénom
+          maxLength: 100
+        sex:
+          allOf:
+          - $ref: '#/components/schemas/SexEnum'
+          title: Sexe
+        birth_date:
+          type: string
+          format: date
+          title: Date de naissance
+        cin:
+          nullable: true
+          oneOf:
+          - type: string
+            pattern: ^[A-Z]{1,2}\d{1,6}$
+            maxLength: 8
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          minLength: 1
+          pattern: ^(?:\+212|0)[5-7]\d{8}$
+          maxLength: 13
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        address:
+          type: string
+          title: Adresse
+          maxLength: 255
+        city:
+          type: string
+          title: Ville
+          maxLength: 100
+        emergency_contact_name:
+          type: string
+          title: Contact d’urgence
+          maxLength: 150
+        emergency_contact_phone:
+          oneOf:
+          - type: string
+            pattern: ^(?:\+212|0)[5-7]\d{8}$
+            maxLength: 13
+          - type: string
+            maxLength: 0
+        coverage_organism:
+          allOf:
+          - $ref: '#/components/schemas/CoverageOrganismEnum'
+          title: Organisme
+        registration_number:
+          type: string
+          title: N° d’immatriculation
+          maxLength: 30
+        is_ald:
+          type: boolean
+          title: ALD
+        reminder_consent:
+          type: boolean
+          title: Consentement aux rappels
+        version:
+          type: integer
+          minimum: 1
     PatchedUserUpdateRequest:
       type: object
       description: Administrative fields only. The role and the status have their
@@ -1425,6 +2336,288 @@ components:
         version:
           type: integer
           minimum: 1
+    Patient:
+      type: object
+      description: A patient file as the doctor and the secretary see it (administrative
+        data only).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        file_number:
+          type: string
+          readOnly: true
+          title: N° de dossier
+        last_name:
+          type: string
+          readOnly: true
+          title: Nom
+        first_name:
+          type: string
+          readOnly: true
+          title: Prénom
+        sex:
+          allOf:
+          - $ref: '#/components/schemas/SexEnum'
+          readOnly: true
+          title: Sexe
+        birth_date:
+          type: string
+          format: date
+          readOnly: true
+          title: Date de naissance
+        age:
+          type: integer
+          readOnly: true
+          description: Âge en années révolues (EF-18)
+        cin:
+          type: string
+          readOnly: true
+          nullable: true
+        phone:
+          type: string
+          readOnly: true
+          title: Téléphone
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: E-mail
+        address:
+          type: string
+          readOnly: true
+          title: Adresse
+        city:
+          type: string
+          readOnly: true
+          title: Ville
+        emergency_contact_name:
+          type: string
+          readOnly: true
+          title: Contact d’urgence
+        emergency_contact_phone:
+          type: string
+          readOnly: true
+          title: Téléphone du contact d’urgence
+        coverage_organism:
+          allOf:
+          - $ref: '#/components/schemas/CoverageOrganismEnum'
+          readOnly: true
+          title: Organisme
+        registration_number:
+          type: string
+          readOnly: true
+          title: N° d’immatriculation
+        is_ald:
+          type: boolean
+          readOnly: true
+          title: ALD
+        reminder_consent:
+          type: boolean
+          readOnly: true
+          title: Consentement aux rappels
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PatientStatusEnum'
+          readOnly: true
+          title: Statut
+        merged_into:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Fusionné dans
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - address
+      - age
+      - birth_date
+      - cin
+      - city
+      - coverage_organism
+      - created_at
+      - email
+      - emergency_contact_name
+      - emergency_contact_phone
+      - file_number
+      - first_name
+      - id
+      - is_ald
+      - last_name
+      - merged_into
+      - phone
+      - registration_number
+      - reminder_consent
+      - sex
+      - status
+      - updated_at
+      - version
+    PatientCounts:
+      type: object
+      description: Smart-button counts (EF-18). A key the role may not see is absent
+        (RG-30, D-11).
+      properties:
+        appointments:
+          type: integer
+        consultations:
+          type: integer
+          description: Médecin uniquement
+        documents:
+          type: integer
+          description: Médecin uniquement
+        invoices:
+          type: integer
+    PatientCreateRequest:
+      type: object
+      description: |-
+        EF-12 fields: name, first name, sex, birth date and phone are required at creation;
+        the rest is optional. Formats per RG-06; an empty CIN is stored as null.
+      properties:
+        last_name:
+          type: string
+          minLength: 1
+          title: Nom
+          maxLength: 100
+        first_name:
+          type: string
+          minLength: 1
+          title: Prénom
+          maxLength: 100
+        sex:
+          allOf:
+          - $ref: '#/components/schemas/SexEnum'
+          title: Sexe
+        birth_date:
+          type: string
+          format: date
+          title: Date de naissance
+        cin:
+          nullable: true
+          oneOf:
+          - type: string
+            pattern: ^[A-Z]{1,2}\d{1,6}$
+            maxLength: 8
+          - type: string
+            maxLength: 0
+        phone:
+          type: string
+          minLength: 1
+          pattern: ^(?:\+212|0)[5-7]\d{8}$
+          maxLength: 13
+        email:
+          title: E-mail
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        address:
+          type: string
+          title: Adresse
+          maxLength: 255
+        city:
+          type: string
+          title: Ville
+          maxLength: 100
+        emergency_contact_name:
+          type: string
+          title: Contact d’urgence
+          maxLength: 150
+        emergency_contact_phone:
+          oneOf:
+          - type: string
+            pattern: ^(?:\+212|0)[5-7]\d{8}$
+            maxLength: 13
+          - type: string
+            maxLength: 0
+        coverage_organism:
+          allOf:
+          - $ref: '#/components/schemas/CoverageOrganismEnum'
+          title: Organisme
+        registration_number:
+          type: string
+          title: N° d’immatriculation
+          maxLength: 30
+        is_ald:
+          type: boolean
+          title: ALD
+        reminder_consent:
+          type: boolean
+          title: Consentement aux rappels
+        duplicate_justification:
+          type: string
+          description: Obligatoire si des fiches de même identité existent (RG-05).
+            Auditée.
+          maxLength: 500
+      required:
+      - birth_date
+      - first_name
+      - last_name
+      - phone
+      - sex
+    PatientStatusEnum:
+      enum:
+      - active
+      - archived
+      - merged
+      type: string
+      description: |-
+        * `active` - Actif
+        * `archived` - Archivé
+        * `merged` - Fusionné
+    PatientSummary:
+      type: object
+      description: A patient in a list of candidates (EF-13).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        file_number:
+          type: string
+          readOnly: true
+          title: N° de dossier
+        last_name:
+          type: string
+          readOnly: true
+          title: Nom
+        first_name:
+          type: string
+          readOnly: true
+          title: Prénom
+        birth_date:
+          type: string
+          format: date
+          readOnly: true
+          title: Date de naissance
+        age:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PatientStatusEnum'
+          readOnly: true
+          title: Statut
+      required:
+      - age
+      - birth_date
+      - file_number
+      - first_name
+      - id
+      - last_name
+      - status
     RoleChangeRequest:
       type: object
       description: 'Body of the status actions: the version the client read (RG-26).'
@@ -1477,6 +2670,14 @@ components:
       - access_expires_at
       - session_expires_at
       - user
+    SexEnum:
+      enum:
+      - M
+      - F
+      type: string
+      description: |-
+        * `M` - Homme
+        * `F` - Femme
     StaleVersionError:
       type: object
       description: HTTP 409 when the client sent an outdated `version` (RG-26, D-23).

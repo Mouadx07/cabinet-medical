@@ -10,6 +10,7 @@
  * * `patient.update` - Modification de patient
  * * `patient.merge` - Fusion de patients
  * * `patient.archive` - Archivage de patient
+ * * `patient.restore` - Restauration de patient
  * * `record.open` - Ouverture d’un dossier clinique
  * * `consultation.finalize` - Finalisation
  * * `document.amend` - Avenant
@@ -27,5 +28,5 @@
  * * `ai.call` - Appel IA
  * * `record.update` - Modification d’un enregistrement
  */
-export type AuditActionEnum = 'login.success' | 'login.failure' | 'account.locked' | 'patient.create' | 'patient.update' | 'patient.merge' | 'patient.archive' | 'record.open' | 'consultation.finalize' | 'document.amend' | 'document.print' | 'data.export' | 'invoice.issue' | 'credit_note.issue' | 'payment.record' | 'user.role_change' | 'user.create' | 'user.update' | 'user.deactivate' | 'user.reactivate' | 'user.unlock' | 'ai.call' | 'record.update';
+export type AuditActionEnum = 'login.success' | 'login.failure' | 'account.locked' | 'patient.create' | 'patient.update' | 'patient.merge' | 'patient.archive' | 'patient.restore' | 'record.open' | 'consultation.finalize' | 'document.amend' | 'document.print' | 'data.export' | 'invoice.issue' | 'credit_note.issue' | 'payment.record' | 'user.role_change' | 'user.create' | 'user.update' | 'user.deactivate' | 'user.reactivate' | 'user.unlock' | 'ai.call' | 'record.update';
 

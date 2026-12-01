@@ -69,6 +69,38 @@ def _inactive_account(owner: User) -> Any:
     return UserFactory.create(role="MEDECIN", is_active=False)
 
 
+def _patient(owner: User) -> Any:
+    from patients.tests.factories import PatientFactory
+
+    return PatientFactory.create()
+
+
+def _archived_patient(owner: User) -> Any:
+    from patients.models import PatientStatus
+    from patients.tests.factories import PatientFactory
+
+    return PatientFactory.create(status=PatientStatus.ARCHIVED)
+
+
+MERGE_SOURCE_ID = "11111111-2222-4333-8444-555555555555"
+
+
+def _merge_target(owner: User) -> Any:
+    """A kept file and, with a fixed id the payload names, the duplicate to absorb."""
+    from patients.tests.factories import PatientFactory
+
+    PatientFactory.create(id=MERGE_SOURCE_ID)
+    return PatientFactory.create()
+
+
+NEW_PATIENT = {
+    "last_name": "Amrani",
+    "first_name": "Youssef",
+    "sex": "M",
+    "birth_date": "1984-03-14",
+    "phone": "0612345678",
+}
+
 NEW_ACCOUNT = {
     "email": "nouveau.compte@medicab.test",
     "first_name": "Salma",
@@ -145,6 +177,40 @@ ENDPOINT_CASES: list[EndpointCase] = [
         "/api/chatter/person/{obj}",
         {"text": "Rappeler le patient"},
         make_object=_person,
+    ),
+    # T-22: patients (Médecin and Secrétaire, §3.2) and their chatter (D-12).
+    EndpointCase("patients.view", "get", "/api/patients"),
+    EndpointCase("patients.manage", "post", "/api/patients", NEW_PATIENT),
+    EndpointCase("patients.view", "post", "/api/patients/duplicate-check", {"cin": "AB1"}),
+    EndpointCase("patients.view", "get", "/api/patients/{obj}", make_object=_patient),
+    EndpointCase(
+        "patients.manage",
+        "patch",
+        "/api/patients/{obj}",
+        {"city": "Rabat", "version": 1},
+        make_object=_patient,
+    ),
+    EndpointCase(
+        "patients.manage", "post", "/api/patients/{obj}/archive", {"version": 1}, _patient
+    ),
+    EndpointCase(
+        "patients.manage", "post", "/api/patients/{obj}/restore", {"version": 1}, _archived_patient
+    ),
+    EndpointCase(
+        "patients.merge",
+        "post",
+        "/api/patients/{obj}/merge",
+        {"source_id": MERGE_SOURCE_ID, "source_version": 1, "version": 1, "confirm": True},
+        make_object=_merge_target,
+    ),
+    EndpointCase("patients.view", "get", "/api/patients/{obj}/counts", make_object=_patient),
+    EndpointCase("patients.view", "get", "/api/chatter/patient/{obj}", make_object=_patient),
+    EndpointCase(
+        "patients.manage",
+        "post",
+        "/api/chatter/patient/{obj}",
+        {"text": "Rappeler le patient"},
+        make_object=_patient,
     ),
     # T-13: launcher cards and systray bell, every role (D-04, D-42).
     EndpointCase("home.view", "get", "/api/home"),

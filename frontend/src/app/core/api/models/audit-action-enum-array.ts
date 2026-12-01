@@ -14,6 +14,7 @@ export const AUDIT_ACTION_ENUM: AuditActionEnum[] = [
   'patient.update',
   'patient.merge',
   'patient.archive',
+  'patient.restore',
   'record.open',
   'consultation.finalize',
   'document.amend',
