@@ -4,7 +4,7 @@
 # T-04: AI service venv, tests (pytest + respx, coverage) and type checks.
 # T-05: Docker Compose stack (up, dev, down, logs) and infra tests.
 # T-06/T-07: generated API client + drift check, Playwright smoke (make e2e, completed in T-47).
-# seed (T-25), eval-ai, backup and restore are completed in later tasks.
+# T-25: deterministic demo seed. eval-ai, backup and restore are completed in later tasks.
 # Faster quality gates: check runs its steps in parallel (pytest-xdist, reused test databases)
 # and writes a stamp; check-fast checks only what changed; CI still runs everything from scratch.
 
@@ -120,8 +120,10 @@ down: ## Stop the full stack (data volumes are kept)
 logs: ## Follow the logs of the stack
 	$(COMPOSE_DEV) logs -f --tail=100
 
-seed: ## Load deterministic fictitious data
-	@echo "make seed : à venir (T-25)"
+# `run` (not `exec`): a fresh container reads DEMO_PASSWORD from the current .env, and the dev
+# override mounts the current backend code. The stack must be up (`make up` or `make dev`).
+seed: env ## Load deterministic fictitious data (demo accounts, clinic settings, 200 patients)
+	$(COMPOSE_DEV) run --rm --no-deps backend python manage.py seed
 
 test-db: ## Start the test PostgreSQL 16 on 127.0.0.1:55432 (separate from the stack; left running)
 	@sh scripts/test-db.sh $(TEST_DB) $(TEST_DB_PORT)
