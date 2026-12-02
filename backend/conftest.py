@@ -5,6 +5,28 @@ from accounts.models import User
 from accounts.tests.factories import UserFactory
 
 
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    """Refuse a transaction=True test when the test databases are reused (`make check`).
+
+    Such a test ends with a flush that empties the whole database, data-migration rows
+    included (settings_app 0002), and a reused database never gets them back: the next run
+    fails for no visible reason. Checked before any fixture, so nothing is flushed. CI runs
+    with --create-db, where this does not apply.
+    """
+    config = item.config
+    reused = config.getoption("reuse_db", default=False)
+    if not reused or config.getoption("create_db", default=False):
+        return
+    marker = item.get_closest_marker("django_db")
+    if marker and marker.kwargs.get("transaction"):
+        pytest.fail(
+            "transaction=True flushes the reused test database (--reuse-db): write the test "
+            "inside the test transaction, or run it with --create-db.",
+            pytrace=False,
+        )
+
+
 @pytest.fixture
 def api_client() -> APIClient:
     return APIClient()

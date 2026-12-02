@@ -65,13 +65,15 @@ def test_rg28_model_save_of_existing_event_is_refused():
         event.save()
 
 
-@pytest.mark.django_db(transaction=True)
 def test_d33_truncate_is_not_blocked():
-    # Committed rows (a TRUNCATE inside the insert's transaction would hit Django's deferred
-    # foreign-key checks, unrelated to the append-only trigger).
     _event()
 
     with connection.cursor() as cursor:
+        # TRUNCATE refuses to run while the transaction has pending trigger events: Django's
+        # deferred foreign-key checks, unrelated to the append-only trigger. Fire them now.
+        # Not a transaction=True test on purpose: its final flush would empty the whole
+        # database (data-migration rows included) and break `pytest --reuse-db` runs.
+        cursor.execute("SET CONSTRAINTS ALL IMMEDIATE")
         cursor.execute("TRUNCATE audit_auditevent")
 
     assert AuditEvent.objects.count() == 0
