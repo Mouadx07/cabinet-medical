@@ -1,7 +1,8 @@
 """`manage.py seed` (T-25, Annexe B): load or refresh the deterministic demo data.
 
 The demo password is read from the environment variable DEMO_PASSWORD (`.env`), never from the
-code. Running the command twice gives the same data.
+code. The agenda is built around SEED_TODAY (AAAA-MM-JJ, default: today in Africa/Casablanca,
+D-49). Running the command twice with the same SEED_TODAY gives the same data.
 """
 
 import os
@@ -9,15 +10,16 @@ from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError
 
-from common.seed import SeedError, demo_accounts, run_seed
+from common.seed import SeedError, demo_accounts, parse_seed_today, run_seed
 
 
 class Command(BaseCommand):
-    help = "Charge les données de démonstration déterministes (comptes, cabinet, patients)."
+    help = "Charge les données de démonstration déterministes (comptes, cabinet, patients, agenda)."
 
     def handle(self, *args: Any, **options: Any) -> None:
         try:
-            report = run_seed(os.environ.get("DEMO_PASSWORD"))
+            today = parse_seed_today(os.environ.get("SEED_TODAY"))
+            report = run_seed(os.environ.get("DEMO_PASSWORD"), today)
         except SeedError as error:
             raise CommandError(str(error)) from error
         for label, count in sorted(report.created.items()):

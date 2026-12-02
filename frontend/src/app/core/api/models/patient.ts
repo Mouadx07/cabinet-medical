@@ -29,6 +29,11 @@ export interface Patient {
   is_ald: boolean;
   last_name: string;
   merged_into: string | null;
+
+  /**
+   * Début du prochain rendez-vous Planifié ou Confirmé (EF-18, D-46)
+   */
+  next_appointment_at: string | null;
   phone: string;
   registration_number: string;
   reminder_consent: boolean;

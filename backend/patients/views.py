@@ -28,7 +28,7 @@ from common.schemas import ErrorSerializer, StaleVersionErrorSerializer
 from patients import services
 from patients.filters import PatientFilter
 from patients.models import Patient
-from patients.relations import counts_for
+from patients.relations import counts_for, with_next_appointment
 from patients.serializers import (
     DuplicateCheckResultSerializer,
     DuplicateCheckSerializer,
@@ -83,7 +83,7 @@ class PatientViewSet(
     }
 
     def get_queryset(self) -> QuerySet[Patient]:
-        return Patient.objects.select_related("merged_into")
+        return with_next_appointment(Patient.objects.select_related("merged_into"))
 
     def filter_queryset(self, queryset: Any) -> Any:
         # The list filters (active by default, EF-17) never hide a file opened by its id:

@@ -33,6 +33,8 @@ services:
   backend:
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.dev
+      # Agenda reference day of `make seed` (D-49): from the shell or .env, empty = today.
+      SEED_TODAY: ${SEED_TODAY:-}
     command: ['python', 'manage.py', 'runserver', '0.0.0.0:8000']
     volumes:
       - ./backend:/app

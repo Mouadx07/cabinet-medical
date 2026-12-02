@@ -1,0 +1,19 @@
+"""Agenda routes (no trailing slash, CLAUDE.md §5)."""
+
+from django.urls import path
+from rest_framework.routers import SimpleRouter
+
+from scheduling.views import AgendaAppointmentTypeListView, AppointmentViewSet, AvailabilityView
+
+router = SimpleRouter(trailing_slash=False)
+router.register("api/appointments", AppointmentViewSet, basename="appointment")
+
+urlpatterns = [
+    path("api/agenda/availability", AvailabilityView.as_view(), name="agenda-availability"),
+    path(
+        "api/appointment-types",
+        AgendaAppointmentTypeListView.as_view(),
+        name="agenda-appointment-types",
+    ),
+    *router.urls,
+]

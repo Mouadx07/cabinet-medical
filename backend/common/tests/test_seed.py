@@ -16,6 +16,7 @@ from common.models import YearlyCounter
 from common.seed import PATIENT_COUNT, patient_rows, run_seed, stable_id
 from patients.models import Patient, PatientStatus
 from patients.services import find_duplicates, merge_patients
+from scheduling.models import Appointment, AppointmentStatusHistory
 from settings_app.models import (
     Act,
     AppointmentType,
@@ -29,6 +30,7 @@ from settings_app.models import (
 pytestmark = pytest.mark.django_db
 
 PASSWORD = "Cabinet-Demo-Seed-2026"  # noqa: S105 - fictitious test credential
+SEED_TODAY = date(2026, 12, 7)
 DEMO_EMAILS = [
     "dr.benali@medicab.test",
     "dr.elidrissi@medicab.test",
@@ -47,6 +49,8 @@ SEEDED_MODELS: list[type[Model]] = [
     AppointmentType,
     DoctorProfile,
     YearlyCounter,
+    Appointment,
+    AppointmentStatusHistory,
 ]
 # Fingerprint of the 200 generated patients: changes only if the generator or its lists change.
 PATIENTS_SHA256 = "d82c078335c7be500cc4d6d67152a7ba26fbea2a66e38f4b65e062f05c081985"
@@ -55,6 +59,7 @@ PATIENTS_SHA256 = "d82c078335c7be500cc4d6d67152a7ba26fbea2a66e38f4b65e062f05c081
 @pytest.fixture
 def demo_password(monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setenv("DEMO_PASSWORD", PASSWORD)
+    monkeypatch.setenv("SEED_TODAY", SEED_TODAY.isoformat())  # D-49: a fixed agenda
     return PASSWORD
 
 
@@ -109,7 +114,7 @@ def test_t25_seed_twice_yields_identical_data(demo_password: str) -> None:
     seed()
     first = snapshot()
 
-    report = run_seed(demo_password)
+    report = run_seed(demo_password, SEED_TODAY)
 
     assert not report.changed
     assert snapshot() == first
@@ -173,7 +178,7 @@ def test_rg26_seed_restores_edited_demo_rows_and_keeps_user_rows(demo_password: 
     Act.objects.filter(code="CS").update(price=Decimal("999.00"))
     own_act = Act.objects.create(code="TEST", label="Acte du cabinet", price=Decimal("10.00"))
 
-    report = run_seed(demo_password)
+    report = run_seed(demo_password, SEED_TODAY)
 
     patient.refresh_from_db()
     assert patient.phone == seeded_phone
@@ -238,7 +243,7 @@ def test_ef16_merged_demo_patient_is_left_as_is(demo_password: str) -> None:
         confirm=True,
     )
 
-    report = run_seed(demo_password)
+    report = run_seed(demo_password, SEED_TODAY)
 
     source.refresh_from_db()
     target.refresh_from_db()

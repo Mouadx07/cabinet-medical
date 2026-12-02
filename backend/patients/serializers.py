@@ -6,6 +6,7 @@ The patient file holds no clinical field (D-11); the serializers still use
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from common.serializers import RoleFilteredFieldsMixin
@@ -16,6 +17,7 @@ from common.validators import (
     validate_moroccan_phone,
 )
 from patients.models import Patient
+from patients.relations import next_appointment_at
 from patients.services import Match
 from patients.validators import age_on, today
 
@@ -40,6 +42,7 @@ READ_FIELDS = [
     "reminder_consent",
     "status",
     "merged_into",
+    "next_appointment_at",
     "created_at",
     "updated_at",
     "version",
@@ -51,6 +54,9 @@ class PatientSerializer(RoleFilteredFieldsMixin, serializers.ModelSerializer):
 
     age = serializers.SerializerMethodField(help_text="Âge en années révolues (EF-18)")
     cin = serializers.CharField(allow_null=True, read_only=True)
+    next_appointment_at = serializers.SerializerMethodField(
+        help_text="Début du prochain rendez-vous Planifié ou Confirmé (EF-18, D-46)"
+    )
 
     class Meta:
         model = Patient
@@ -59,6 +65,11 @@ class PatientSerializer(RoleFilteredFieldsMixin, serializers.ModelSerializer):
 
     def get_age(self, patient: Patient) -> int:
         return age_on(patient.birth_date, today())
+
+    @extend_schema_field(serializers.DateTimeField(allow_null=True))
+    def get_next_appointment_at(self, patient: Patient) -> Any:
+        moment = next_appointment_at(patient)
+        return serializers.DateTimeField().to_representation(moment) if moment else None
 
 
 class PatientSummarySerializer(RoleFilteredFieldsMixin, serializers.ModelSerializer):

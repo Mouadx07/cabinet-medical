@@ -112,3 +112,26 @@ STREETS = [
 
 # (organism, weight). D-11: coverage and ALD are administrative data.
 COVERAGE = [("CNSS", 40), ("CNOPS", 20), ("AMO_TADAMON", 15), ("NONE", 22), ("OTHER", 3)]
+
+# --- Agenda (T-26, D-49) ---------------------------------------------------------------------
+
+# Share of the free slots that get booked, and the gaps left between appointments (minutes).
+BOOKING_RATE = 0.6
+GAPS = [10, 15, 20]
+# Type mix: (label from APPOINTMENT_TYPES, weight).
+TYPE_WEIGHTS = [("Consultation", 6), ("Contrôle", 3), ("Première visite", 1)]
+# Administrative reasons only (cahier §3.3, D-11): never a medical detail.
+REASONS = [
+    "", "Contrôle", "Suivi tension", "Renouvellement d’ordonnance", "Certificat médical",
+    "Bilan annuel", "Vaccination", "Résultats d’analyses", "Suivi", "",
+]  # fmt: skip
+CANCEL_REASONS = [
+    "Empêchement du patient", "Patient en voyage", "Rendez-vous reporté par le patient",
+    "Indisponibilité du médecin", "Doublon de réservation",
+]  # fmt: skip
+# Outcome of a past appointment: (status, weight). Cancelled, no-show or seen.
+OUTCOMES = [("done", 78), ("no_show", 8), ("cancelled", 14)]
+CONFIRMED_SHARE = 0.7
+# SEED_TODAY: share of the day's appointments already seen, then 1 in consultation, 2 arrived.
+TODAY_DONE_SHARE = 0.4
+TODAY_ARRIVED = 2

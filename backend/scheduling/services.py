@@ -1,0 +1,486 @@
+"""Scheduling rules (EF-26 → EF-32, RG-08 → RG-13, cahier §6.7, D-47, D-49).
+
+Views stay thin and call these functions. Access is declared by the views with the matrix
+actions `agenda.view`, `appointments.manage` (doctor: own agenda only, D-08) and
+`waiting_room.manage` (§3.2); creation and a move to another doctor call `require_own` here.
+
+The overlap rules (RG-08, RG-11) are enforced by the database exclusion constraints, so they
+hold even for simultaneous bookings (CA-03): the services only translate the refusal into a
+409 with the next free slots (EF-27). Opening hours, the 5-minute grid and the past
+(RG-09, RG-10) are checked here, before the write, with the same 409 answer.
+"""
+
+from collections.abc import Callable, Iterable
+from datetime import date, datetime, time, timedelta
+from typing import Any
+
+from django.db import IntegrityError, transaction
+from django.db.models import Q, QuerySet
+from django.utils import timezone
+from rest_framework import serializers
+
+from accounts.models import Role, User
+from common.errors import BusinessRuleError, ConflictError
+from common.locking import StaleVersionError, update_with_version
+from common.permissions_matrix import require_own
+from patients.models import Patient, PatientStatus
+from scheduling.models import (
+    DOCTOR_OVERLAP,
+    FINAL_STATUSES,
+    PATIENT_OVERLAP,
+    Appointment,
+    AppointmentStatus,
+    AppointmentStatusHistory,
+)
+from settings_app.availability import MESSAGES as UNAVAILABLE_MESSAGES
+from settings_app.availability import open_intervals, unavailability_reason
+from settings_app.models import MAX_DURATION, MIN_DURATION, AppointmentType
+
+S = AppointmentStatus
+MANAGE = "appointments.manage"
+
+GRID_MINUTES = 5  # RG-10
+SUGGESTION_COUNT = 3  # EF-27
+SUGGESTION_HORIZON_DAYS = 30  # D-49
+CALENDAR_MAX_DAYS = 42  # D-48
+CALENDAR_MAX_ROWS = 2000  # D-48
+
+# Cahier §6.7, exactly. Planifié → Arrivé goes through Confirmé (two recorded transitions).
+TRANSITIONS: dict[str, frozenset[str]] = {
+    S.SCHEDULED: frozenset({S.CONFIRMED, S.CANCELLED, S.NO_SHOW}),
+    S.CONFIRMED: frozenset({S.ARRIVED, S.CANCELLED, S.NO_SHOW}),
+    S.ARRIVED: frozenset({S.IN_CONSULTATION}),
+    S.IN_CONSULTATION: frozenset({S.DONE}),
+}
+# Statuses that still hold an upcoming visit (patient file « Prochain rendez-vous », D-46).
+UPCOMING_STATUSES = (S.SCHEDULED, S.CONFIRMED)
+
+OVERLAP_MESSAGES = {
+    DOCTOR_OVERLAP: "Ce créneau chevauche un autre rendez-vous du médecin.",
+    PATIENT_OVERLAP: "Le patient a déjà un rendez-vous sur ce créneau.",
+}
+PAST = "Impossible de placer un rendez-vous dans le passé."
+OFF_GRID = "L’heure de début doit tomber sur un pas de 5 minutes."
+BAD_DURATION = "La durée doit être comprise entre 5 et 120 minutes, par pas de 5 minutes."
+BAD_DOCTOR = "Choisissez un médecin actif."
+PATIENT_NOT_ACTIVE = (
+    "Ce patient est archivé ou fusionné : réactivez la fiche ou choisissez-en une autre."
+)
+TYPE_INACTIVE = "Ce type de rendez-vous n’est plus proposé."
+LOCKED = "Ce rendez-vous est {status} : il ne peut plus être modifié ni déplacé."
+INVALID_TRANSITION = "Impossible de passer un rendez-vous « {current} » à « {target} »."
+NO_SHOW_TOO_EARLY = (
+    "Un patient ne peut être marqué absent qu’après l’heure de début du rendez-vous."
+)
+CANCEL_REASON_REQUIRED = "Indiquez le motif de l’annulation."
+
+
+# --- Time helpers --------------------------------------------------------------------------
+
+
+def ceil_to_grid(moment: datetime) -> datetime:
+    """The first instant on the 5-minute grid (local time) at or after `moment`."""
+    local = timezone.localtime(moment)
+    floored = local.replace(second=0, microsecond=0) - timedelta(
+        minutes=local.minute % GRID_MINUTES
+    )
+    return floored if floored == local else floored + timedelta(minutes=GRID_MINUTES)
+
+
+def day_bounds(day: date) -> tuple[datetime, datetime]:
+    """[00:00, next day 00:00[ of a local day, as aware datetimes."""
+    zone = timezone.get_current_timezone()
+    start = timezone.make_aware(datetime.combine(day, time.min), zone)
+    end = timezone.make_aware(datetime.combine(day + timedelta(days=1), time.min), zone)
+    return start, end
+
+
+def _iso(moment: datetime) -> Any:
+    return serializers.DateTimeField().to_representation(moment)
+
+
+# --- Suggestions (EF-27) -------------------------------------------------------------------
+
+
+def free_slots(
+    *,
+    doctor_id: Any,
+    patient_id: Any,
+    duration: int,
+    after: datetime,
+    exclude_id: Any = None,
+    count: int = SUGGESTION_COUNT,
+) -> list[tuple[datetime, datetime]]:
+    """The next `count` free slots of `duration` minutes from `after` (D-49): on the 5-minute
+    grid, not in the past, inside the opening hours of a day the doctor works (RG-09), free
+    for the doctor and for the patient (RG-08, RG-11), not overlapping each other, at most
+    30 days ahead. `exclude_id` (the appointment being moved) is not counted as busy."""
+    length = timedelta(minutes=duration)
+    begin = ceil_to_grid(max(after, timezone.now()))
+    first_day = timezone.localtime(begin).date()
+    slots: list[tuple[datetime, datetime]] = []
+    for offset in range(SUGGESTION_HORIZON_DAYS + 1):
+        intervals, _reason = open_intervals(doctor_id, first_day + timedelta(days=offset))
+        if not intervals:
+            continue
+        busy_qs = Appointment.objects.filter(
+            Q(doctor_id=doctor_id) | Q(patient_id=patient_id),
+            start__lt=intervals[-1][1],
+            end__gt=intervals[0][0],
+        ).exclude(status=S.CANCELLED)
+        if exclude_id is not None:
+            busy_qs = busy_qs.exclude(pk=exclude_id)
+        busy = list(busy_qs.values_list("start", "end"))
+        for open_start, open_end in intervals:
+            candidate = ceil_to_grid(max(open_start, begin))
+            while candidate + length <= open_end:
+                end = candidate + length
+                clashes = [b_end for b_start, b_end in busy if b_start < end and b_end > candidate]
+                if clashes:
+                    candidate = ceil_to_grid(max(clashes))
+                    continue
+                slots.append((candidate, end))
+                if len(slots) == count:
+                    return slots
+                candidate = end
+    return slots
+
+
+def _slot_refused(
+    code: str,
+    message: str,
+    *,
+    doctor_id: Any,
+    patient_id: Any,
+    start: datetime,
+    duration: int,
+    exclude_id: Any,
+) -> ConflictError:
+    """EF-27: HTTP 409 and the next 3 free slots."""
+    suggestions = free_slots(
+        doctor_id=doctor_id,
+        patient_id=patient_id,
+        duration=duration,
+        after=start,
+        exclude_id=exclude_id,
+    )
+    return ConflictError(
+        code,
+        message,
+        fields={"start": [message]},
+        extra={"suggestions": [{"start": _iso(s), "end": _iso(e)} for s, e in suggestions]},
+    )
+
+
+# --- Checks --------------------------------------------------------------------------------
+
+
+def _check_doctor(doctor: User) -> None:
+    if doctor.role != Role.MEDECIN or not doctor.is_active:
+        raise BusinessRuleError("invalid_doctor", BAD_DOCTOR, fields={"doctor": [BAD_DOCTOR]})
+
+
+def _check_patient(patient: Patient) -> None:
+    if patient.status != PatientStatus.ACTIVE:
+        raise BusinessRuleError(
+            "patient_not_active", PATIENT_NOT_ACTIVE, fields={"patient": [PATIENT_NOT_ACTIVE]}
+        )
+
+
+def _check_type(appointment_type: AppointmentType) -> None:
+    if not appointment_type.is_active:
+        raise BusinessRuleError(
+            "appointment_type_inactive", TYPE_INACTIVE, fields={"type": [TYPE_INACTIVE]}
+        )
+
+
+def _check_duration(duration: int) -> None:
+    if not MIN_DURATION <= duration <= MAX_DURATION or duration % GRID_MINUTES:
+        raise BusinessRuleError(
+            "invalid_duration", BAD_DURATION, fields={"duration": [BAD_DURATION]}
+        )
+
+
+def _check_slot(
+    *, doctor_id: Any, patient_id: Any, start: datetime, duration: int, exclude_id: Any
+) -> None:
+    """RG-10 (past, 5-minute grid) and RG-09 (hours, break, holidays, leave): 409 + slots."""
+    refuse: Callable[[str, str], ConflictError] = lambda code, message: _slot_refused(  # noqa: E731
+        code,
+        message,
+        doctor_id=doctor_id,
+        patient_id=patient_id,
+        start=start,
+        duration=duration,
+        exclude_id=exclude_id,
+    )
+    if start < timezone.now():
+        raise refuse("slot_in_past", PAST)
+    local = timezone.localtime(start)
+    if local.minute % GRID_MINUTES or local.second or local.microsecond:
+        raise refuse("slot_off_grid", OFF_GRID)
+    reason = unavailability_reason(doctor_id, start, start + timedelta(minutes=duration))
+    if reason is not None:
+        raise refuse(reason.value, UNAVAILABLE_MESSAGES[reason])
+
+
+def _constraint_name(exc: IntegrityError) -> str | None:
+    diag = getattr(exc.__cause__, "diag", None)
+    return getattr(diag, "constraint_name", None)
+
+
+def _write_or_conflict[T](
+    write: Callable[[], T],
+    *,
+    doctor_id: Any,
+    patient_id: Any,
+    start: datetime,
+    duration: int,
+    exclude_id: Any,
+) -> T:
+    """Run `write` in a savepoint; an overlap refused by the database (RG-08, RG-11) becomes
+    a 409 with the next free slots (EF-27)."""
+    try:
+        with transaction.atomic():
+            return write()
+    except IntegrityError as exc:
+        constraint = _constraint_name(exc)
+        if constraint not in OVERLAP_MESSAGES:
+            raise
+        raise _slot_refused(
+            "slot_conflict",
+            OVERLAP_MESSAGES[constraint],
+            doctor_id=doctor_id,
+            patient_id=patient_id,
+            start=start,
+            duration=duration,
+            exclude_id=exclude_id,
+        ) from exc
+
+
+def _record(
+    appointment: Appointment, from_status: str, to_status: str, actor: Any, at: datetime
+) -> None:
+    AppointmentStatusHistory.objects.create(
+        appointment=appointment,
+        from_status=from_status,
+        to_status=to_status,
+        changed_by=actor if getattr(actor, "is_authenticated", False) else None,
+        changed_at=at,
+    )
+
+
+# --- Create, move, edit (EF-26 → EF-28) ----------------------------------------------------
+
+
+def create_appointment(
+    actor: Any,
+    *,
+    patient: Patient,
+    doctor: User,
+    type: AppointmentType,
+    start: datetime,
+    duration: int | None = None,
+    reason: str = "",
+) -> Appointment:
+    """EF-26: book a slot, status Planifié. The duration defaults to the type's (EF-61)."""
+    require_own(actor, MANAGE, doctor.id)
+    _check_doctor(doctor)
+    _check_patient(patient)
+    _check_type(type)
+    duration = duration if duration is not None else type.default_duration
+    _check_duration(duration)
+    slot: dict[str, Any] = {
+        "doctor_id": doctor.id,
+        "patient_id": patient.id,
+        "start": start,
+        "duration": duration,
+        "exclude_id": None,
+    }
+    _check_slot(**slot)
+    author = actor if getattr(actor, "is_authenticated", False) else None
+
+    def write() -> Appointment:
+        appointment = Appointment.objects.create(
+            patient=patient,
+            doctor=doctor,
+            type=type,
+            start=start,
+            end=start + timedelta(minutes=duration),
+            reason=reason,
+            created_by=author,
+            updated_by=author,
+        )
+        _record(appointment, "", S.SCHEDULED, actor, appointment.created_at)
+        return appointment
+
+    return _write_or_conflict(write, **slot)
+
+
+def update_appointment(
+    actor: Any, appointment: Appointment, version: int, **changes: Any
+) -> Appointment:
+    """EF-28: move, resize, change doctor, type or reason, with the creation checks.
+
+    The patient never changes. RG-13: a Terminé, Annulé or Absent appointment is frozen. RG-10
+    and RG-09 apply when the time or the doctor changes; the appointment itself is not counted
+    as busy (D-49)."""
+    with transaction.atomic():
+        current = Appointment.objects.select_for_update().get(pk=appointment.pk)
+        if current.version != version:
+            raise StaleVersionError(current)
+        if current.status in FINAL_STATUSES:
+            raise ConflictError(
+                "appointment_locked",
+                LOCKED.format(status=current.get_status_display().lower()),
+            )
+        doctor: User = changes.get("doctor", current.doctor)
+        start: datetime = changes.get("start", current.start)
+        duration: int = changes.get("duration", current.duration)
+        values: dict[str, Any] = {}
+        if doctor.id != current.doctor_id:
+            require_own(actor, MANAGE, doctor.id)
+            _check_doctor(doctor)
+            values["doctor"] = doctor
+        if "type" in changes and changes["type"].id != current.type_id:
+            _check_type(changes["type"])
+            values["type"] = changes["type"]
+        if "reason" in changes and changes["reason"] != current.reason:
+            values["reason"] = changes["reason"]
+        _check_duration(duration)
+        end = start + timedelta(minutes=duration)
+        if start != current.start or end != current.end:
+            values["start"], values["end"] = start, end
+        slot: dict[str, Any] = {
+            "doctor_id": doctor.id,
+            "patient_id": current.patient_id,
+            "start": start,
+            "duration": duration,
+            "exclude_id": current.pk,
+        }
+        if "start" in values or "doctor" in values:
+            _check_slot(**slot)
+        if not values:
+            return current
+        return _write_or_conflict(
+            lambda: update_with_version(current, version, actor, **values), **slot
+        )
+
+
+# --- Status changes (EF-29 → EF-32, RG-12, RG-13) ------------------------------------------
+
+
+def transition_path(current: str, target: str) -> list[str]:
+    """The statuses an appointment goes through from `current` to `target` (§6.7), or 409."""
+    if target in TRANSITIONS.get(current, frozenset()):
+        return [target]
+    if current == S.SCHEDULED and target == S.ARRIVED:
+        return [S.CONFIRMED, S.ARRIVED]  # « Arrivé » confirms automatically (§6.7)
+    raise ConflictError(
+        "invalid_transition",
+        INVALID_TRANSITION.format(current=S(current).label, target=S(target).label),
+    )
+
+
+def change_status(
+    actor: Any, appointment: Appointment, version: int, target: str, *, reason: str = ""
+) -> Appointment:
+    """Apply one §6.7 transition and record every step with its author and time (EF-30)."""
+    with transaction.atomic():
+        current = Appointment.objects.select_for_update().get(pk=appointment.pk)
+        if current.version != version:
+            raise StaleVersionError(current)
+        path = transition_path(current.status, target)
+        now = timezone.now()
+        values: dict[str, Any] = {"status": target}
+        if target == S.NO_SHOW and now < current.start:
+            raise ConflictError("no_show_before_start", NO_SHOW_TOO_EARLY)
+        if target == S.CANCELLED:
+            reason = reason.strip()
+            if not reason:
+                raise BusinessRuleError(
+                    "cancel_reason_required",
+                    CANCEL_REASON_REQUIRED,
+                    fields={"reason": [CANCEL_REASON_REQUIRED]},
+                )
+            values["cancel_reason"] = reason
+        if S.ARRIVED in path:
+            values["arrived_at"] = now
+        if target == S.IN_CONSULTATION:
+            values["called_at"] = now
+        previous = current.status
+        updated = update_with_version(current, version, actor, **values)
+        for step in path:
+            _record(updated, previous, step, actor, now)
+            previous = step
+    return updated
+
+
+def confirm(actor: Any, appointment: Appointment, version: int) -> Appointment:
+    return change_status(actor, appointment, version, S.CONFIRMED)
+
+
+def cancel(actor: Any, appointment: Appointment, version: int, reason: str) -> Appointment:
+    """EF-29: reason required; the slot is free at once (the constraints ignore Annulé)."""
+    return change_status(actor, appointment, version, S.CANCELLED, reason=reason)
+
+
+def arrive(actor: Any, appointment: Appointment, version: int) -> Appointment:
+    return change_status(actor, appointment, version, S.ARRIVED)
+
+
+def call(actor: Any, appointment: Appointment, version: int) -> Appointment:
+    """EF-31: « Appeler » → En consultation (the consultation itself is opened by T-30)."""
+    return change_status(actor, appointment, version, S.IN_CONSULTATION)
+
+
+def complete(actor: Any, appointment: Appointment, version: int) -> Appointment:
+    """En consultation → Terminé: the only way to « Terminé » (D-47)."""
+    return change_status(actor, appointment, version, S.DONE)
+
+
+def mark_no_show(actor: Any, appointment: Appointment, version: int) -> Appointment:
+    return change_status(actor, appointment, version, S.NO_SHOW)
+
+
+# --- Day closing (EF-32, D-47) -------------------------------------------------------------
+
+
+def day_closing_list(day: date, doctor_id: Any = None) -> QuerySet[Appointment]:
+    """Appointments of `day` still « Confirmé »: to be marked « Absent » (D-47)."""
+    start, end = day_bounds(day)
+    queryset = Appointment.objects.filter(
+        status=S.CONFIRMED, start__gte=start, start__lt=end
+    ).select_related("patient", "doctor", "type")
+    if doctor_id is not None:
+        queryset = queryset.filter(doctor_id=doctor_id)
+    return queryset
+
+
+def close_day(actor: Any, items: Iterable[tuple[Appointment, int]]) -> list[Appointment]:
+    """Mark each (appointment, version) « Absent », all or nothing."""
+    with transaction.atomic():
+        return [mark_no_show(actor, appointment, version) for appointment, version in items]
+
+
+# --- Reading -------------------------------------------------------------------------------
+
+
+def calendar_queryset(first_day: date, last_day: date, doctor_id: Any = None) -> QuerySet[Any]:
+    """Appointments starting between two local days, both included (D-48)."""
+    start, _ = day_bounds(first_day)
+    _, end = day_bounds(last_day)
+    queryset = Appointment.objects.filter(start__gte=start, start__lt=end)
+    if doctor_id is not None:
+        queryset = queryset.filter(doctor_id=doctor_id)
+    return queryset
+
+
+def busy_intervals(doctor_id: Any, start: datetime, end: datetime) -> list[tuple[Any, Any]]:
+    """Non-cancelled appointments of a doctor overlapping [start, end[ (EF-25)."""
+    return list(
+        Appointment.objects.filter(doctor_id=doctor_id, start__lt=end, end__gt=start)
+        .exclude(status=S.CANCELLED)
+        .order_by("start")
+        .values_list("start", "end")
+    )
