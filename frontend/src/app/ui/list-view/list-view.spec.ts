@@ -7,7 +7,7 @@ import { settle } from '../../core/auth/testing/auth-fakes';
 import { fr } from '../../i18n/fr';
 import { query } from '../../testing/dom';
 import { SKELETON_DELAY_MS } from '../states/loading';
-import { BulkAction, BulkActionEvent, ListView } from './list-view';
+import { BulkAction, BulkActionEvent, ListView, RowAction, RowActionEvent } from './list-view';
 import { ListColumn, ListGroup, SortState, groupRows } from './list-view.model';
 
 const text = fr.listView;
@@ -80,7 +80,9 @@ function row(
       emptyActionLabel="Créer le premier patient"
       [emptyActionLink]="emptyLink()"
       [bulkActions]="bulkActions()"
+      [rowActions]="rowActions()"
       (sortChange)="sorts.push($event)"
+      (rowAction)="rowEvents.push($event)"
       (bulkAction)="bulkEvents.push($event)"
       (retry)="retries = retries + 1"
       (create)="creates = creates + 1"
@@ -96,6 +98,8 @@ class HostPage {
   readonly error = signal(false);
   readonly emptyLink = signal<string | null>('/patients/new');
   readonly bulkActions = signal<readonly BulkAction[]>(BULK);
+  readonly rowActions = signal<readonly RowAction<Row>[]>([]);
+  readonly rowEvents: RowActionEvent<Row>[] = [];
   readonly rowId = (r: Row) => r.id;
   readonly rowLabel = (r: Row) => r.name;
   readonly sorts: (SortState | null)[] = [];
@@ -539,5 +543,21 @@ describe('ListView (cahier §9.3, §9.4, EF-15)', () => {
     expect(action.tagName).toBe('BUTTON');
     await click(action);
     expect(host.creates).toBe(1);
+  });
+  it('test_s9_3_row_actions_named_and_do_not_open_the_row', async () => {
+    const root = await open();
+    host.rowActions.set([
+      { id: 'preview', label: 'Aperçu', ariaLabel: (r: Row) => `Aperçu de ${r.name}` },
+    ]);
+    await stable();
+
+    const action = root.querySelector<HTMLButtonElement>('[data-testid="row-action"]');
+    expect(action?.getAttribute('aria-label')).toBe('Aperçu de Youssef Amrani');
+    expect(root.querySelector('th[data-column="actions"]')?.textContent).toContain('Actions');
+    action?.click();
+    await stable();
+
+    expect(host.rowEvents).toEqual([{ action: 'preview', row: ROWS[0] }]);
+    expect(TestBed.inject(Router).url).toBe('/patients');
   });
 });

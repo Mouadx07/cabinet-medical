@@ -19,13 +19,17 @@ import { from } from 'rxjs';
 
 import {
   Api,
+  appointmentsList,
   chatterPatientAddNote,
   chatterPatientFeed,
   patientsArchive,
   patientsCounts,
   patientsCreate,
   patientsDuplicateCheck,
+  patientsExportRecord,
+  patientsExportRecordPdf,
   patientsPartialUpdate,
+  patientsRecord,
   patientsRestore,
   patientsRetrieve,
 } from '../../core/api';
@@ -33,11 +37,13 @@ import { ApiFnRequired } from '../../core/api/api';
 import { COVERAGE_ORGANISM_ENUM } from '../../core/api/models/coverage-organism-enum-array';
 import { CoverageOrganismEnum } from '../../core/api/models/coverage-organism-enum';
 import { DuplicateCandidate } from '../../core/api/models/duplicate-candidate';
+import { MedicalRecord } from '../../core/api/models/medical-record';
 import { Patient } from '../../core/api/models/patient';
 import { PatientCounts } from '../../core/api/models/patient-counts';
 import { PatientCreateRequest } from '../../core/api/models/patient-create-request';
 import { SexEnum } from '../../core/api/models/sex-enum';
 import { VersionRequest } from '../../core/api/models/version-request';
+import { AuthService } from '../../core/auth/auth.service';
 import { asApiError } from '../../core/http/api-error';
 import { silentErrors } from '../../core/http/http-context';
 import { NotificationService } from '../../core/notifications/notification.service';
@@ -53,7 +59,7 @@ import { Chatter, FORM_WITH_CHATTER_CLASS } from '../../ui/chatter/chatter';
 import { ChatterSource } from '../../ui/chatter/chatter.model';
 import { ModalDialog } from '../../ui/dialog/modal-dialog';
 import { FormField, INPUT_CLASS, controlError, describedBy } from '../../ui/forms/form-field';
-import { formatDate, formatPhone } from '../../ui/format/format';
+import { formatDate, formatPhone, formatTime } from '../../ui/format/format';
 import {
   FORM_COLUMNS_CLASS,
   FormLatest,
@@ -65,6 +71,8 @@ import { SmartCounter, SmartCounters } from '../../ui/form-view/smart-counter';
 import { StatusControl } from '../../ui/form-view/status-control';
 import { HasUnsavedChanges } from '../../ui/form-view/unsaved-changes.guard';
 import { initials } from '../../ui/list-view/list-view.model';
+import { Notebook, NotebookPage } from '../../ui/form-view/notebook';
+import { PatientIdentityBar } from '../../ui/patient-identity-bar/patient-identity-bar';
 import { StatusBadge } from '../../ui/status-badge/status-badge';
 import {
   MERGE_PATIENTS_URL,
@@ -85,7 +93,14 @@ import {
   patientUrl,
   phoneValidator,
   sexLabel,
+  todayIso,
 } from './patients.model';
+import { AppointmentsTab } from './record/appointments-tab';
+import { ConsultationsTab } from './record/consultations-tab';
+import { DocumentsTab } from './record/documents-tab';
+import { allergyChips, saveBlob, withEntry } from './record/patient-record.model';
+import { EntryKind, RecordEntry } from './record/record-entry-dialog';
+import { RecordTab } from './record/record-tab';
 
 const NAME_MAX_LENGTH = 100;
 const JUSTIFICATION_MAX_LENGTH = 500;
@@ -196,12 +211,19 @@ function isCandidateList(value: unknown): value is DuplicateCandidate[] {
 @Component({
   selector: 'mc-patient-form-page',
   imports: [
+    AppointmentsTab,
     Chatter,
+    ConsultationsTab,
+    DocumentsTab,
     FormField,
     FormView,
     ModalDialog,
     NgTemplateOutlet,
+    Notebook,
+    NotebookPage,
+    PatientIdentityBar,
     ReactiveFormsModule,
+    RecordTab,
     RouterLink,
     SmartCounter,
     SmartCounters,
@@ -226,51 +248,52 @@ function isCandidateList(value: unknown): value is DuplicateCandidate[] {
     <div [class]="record() ? withChatterClass : ''">
       <div class="flex min-w-0 flex-col gap-4">
         @if (record(); as patient) {
-          <header
-            data-testid="patient-header"
-            class="flex flex-wrap items-center gap-4 rounded-panel border border-border bg-surface px-5 py-4"
+          <mc-patient-identity-bar
+            [name]="recordName()"
+            [initials]="avatar()"
+            [identityLine]="identityLine()"
+            [cin]="patient.cin ? text.cinLine(patient.cin) : ''"
+            [fileNumber]="patient.file_number"
+            [phone]="phone(patient.phone)"
+            [coverageChips]="coverageChips()"
+            [allergies]="allergyChips()"
+            [allergiesUnavailable]="isDoctor() && medicalError()"
+            [nextAppointment]="nextAppointment()"
           >
-            <span
-              aria-hidden="true"
-              class="grid size-14 shrink-0 place-items-center rounded-card bg-primary-tint font-display text-20 font-extrabold text-primary"
-              >{{ avatar() }}</span
-            >
-            <div class="flex min-w-0 flex-col gap-1">
-              <h1
-                class="font-display text-24 font-extrabold tracking-tight"
-                data-testid="patient-heading"
+            <!-- D-42: the status control and the file's main actions live in the bar. -->
+            @if (patient.status === 'merged') {
+              <mc-status-badge [label]="mergedLabel" tone="info" />
+            }
+            @if (statusRecord(); as current) {
+              <mc-status-control
+                [label]="text.statusLabel"
+                [options]="statusOptions"
+                [value]="current.status"
+                [allowed]="allowed()"
+                [pending]="actionPending()"
+                (statusChange)="onStatusChange($event)"
+              />
+            }
+            @if (activeRecord(); as current) {
+              <a
+                data-testid="merge-action"
+                [routerLink]="mergeUrl"
+                [queryParams]="{ keep: current.id }"
+                [class]="secondaryClass"
+                >{{ text.mergeAction }}</a
               >
-                {{ recordName() }}
-              </h1>
-              <p
-                class="flex flex-wrap gap-x-4 gap-y-1 text-13 text-text-muted"
-                data-testid="patient-identity"
+            }
+            @if (isDoctor()) {
+              <button
+                type="button"
+                data-testid="export-record"
+                [class]="secondaryClass"
+                (click)="exportOpen.set(true)"
               >
-                <span>{{ identityLine() }}</span>
-                @if (patient.cin) {
-                  <span>{{ text.cinLine(patient.cin) }}</span>
-                }
-                <span class="tabular-nums" data-testid="patient-file-number">{{
-                  patient.file_number
-                }}</span>
-                <span class="tabular-nums">{{ phone(patient.phone) }}</span>
-              </p>
-            </div>
-            <ul class="flex flex-wrap gap-2" [attr.aria-label]="text.sections.coverage">
-              <li
-                class="rounded-pill bg-primary-tint px-2.5 py-1 text-12 font-semibold text-primary"
-              >
-                {{ coverageName(patient.coverage_organism) }}
-              </li>
-              @if (patient.is_ald) {
-                <li
-                  class="rounded-pill bg-warning-tint px-2.5 py-1 text-12 font-semibold text-warning"
-                >
-                  {{ text.ald }}
-                </li>
-              }
-            </ul>
-          </header>
+                {{ exportText.action }}
+              </button>
+            }
+          </mc-patient-identity-bar>
 
           @if (patient.status === 'archived') {
             <p
@@ -313,31 +336,6 @@ function isCandidateList(value: unknown): value is DuplicateCandidate[] {
           (reload)="load(true)"
           (retry)="load(true)"
         >
-          @if (activeRecord(); as patient) {
-            <a
-              formActions
-              data-testid="merge-action"
-              [routerLink]="mergeUrl"
-              [queryParams]="{ keep: patient.id }"
-              [class]="secondaryClass"
-              >{{ text.mergeAction }}</a
-            >
-          }
-          @if (record()?.status === 'merged') {
-            <mc-status-badge formStatus [label]="mergedLabel" tone="info" />
-          }
-          @if (statusRecord(); as patient) {
-            <mc-status-control
-              formStatus
-              [label]="text.statusLabel"
-              [options]="statusOptions"
-              [value]="patient.status"
-              [allowed]="allowed()"
-              [pending]="actionPending()"
-              (statusChange)="onStatusChange($event)"
-            />
-          }
-
           @if (counters().length > 0) {
             <mc-smart-counters formCounters [label]="text.countersLabel">
               @for (counter of counters(); track counter.key) {
@@ -429,6 +427,41 @@ function isCandidateList(value: unknown): value is DuplicateCandidate[] {
             </label>
           </div>
         </mc-form-view>
+
+        @if (record(); as patient) {
+          <section
+            class="rounded-panel border border-border bg-surface px-5 py-4"
+            data-testid="patient-notebook"
+          >
+            <mc-notebook [label]="recordText.notebookLabel">
+              @if (isDoctor()) {
+                <mc-notebook-page pageId="dossier" [label]="recordText.tabs.record">
+                  <mc-record-tab
+                    [patientId]="patient.id"
+                    [record]="medicalRecord()"
+                    [error]="medicalError()"
+                    [editable]="patient.status === 'active'"
+                    (reload)="loadMedicalRecord()"
+                    (entryChanged)="onEntryChanged($event)"
+                  />
+                </mc-notebook-page>
+                <mc-notebook-page pageId="consultations" [label]="recordText.tabs.consultations">
+                  <mc-consultations-tab [patientId]="patient.id" />
+                </mc-notebook-page>
+                <mc-notebook-page pageId="documents" [label]="recordText.tabs.documents">
+                  <mc-documents-tab
+                    [patientId]="patient.id"
+                    [editable]="patient.status === 'active'"
+                    (changed)="refreshCounts()"
+                  />
+                </mc-notebook-page>
+              }
+              <mc-notebook-page pageId="rendez-vous" [label]="recordText.tabs.appointments">
+                <mc-appointments-tab [patientId]="patient.id" />
+              </mc-notebook-page>
+            </mc-notebook>
+          </section>
+        }
       </div>
 
       @if (record(); as patient) {
@@ -456,6 +489,52 @@ function isCandidateList(value: unknown): value is DuplicateCandidate[] {
         />
       </mc-form-field>
     </ng-template>
+
+    <mc-modal-dialog
+      [open]="exportOpen()"
+      [heading]="exportText.heading(recordName())"
+      [dismissible]="exportPending() === null"
+      (dismissed)="closeExport()"
+    >
+      <p body>{{ exportText.body }}</p>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          [class]="secondaryClass"
+          [disabled]="exportPending() !== null"
+          (click)="closeExport()"
+        >
+          {{ exportText.close }}
+        </button>
+        <button
+          type="button"
+          data-testid="export-json"
+          [class]="secondaryClass"
+          [disabled]="exportPending() !== null"
+          (click)="exportRecord('json')"
+        >
+          @if (exportPending() === 'json') {
+            <span [class]="spinnerClass" aria-hidden="true"></span>{{ text.pending }}
+          } @else {
+            {{ exportText.json }}
+          }
+        </button>
+        <button
+          type="button"
+          cdkFocusInitial
+          data-testid="export-pdf"
+          [class]="primaryClass"
+          [disabled]="exportPending() !== null"
+          (click)="exportRecord('pdf')"
+        >
+          @if (exportPending() === 'pdf') {
+            <span [class]="spinnerClass" aria-hidden="true"></span>{{ text.pending }}
+          } @else {
+            {{ exportText.pdf }}
+          }
+        </button>
+      </div>
+    </mc-modal-dialog>
 
     <mc-modal-dialog
       [open]="pendingAction() !== null"
@@ -621,11 +700,14 @@ export class PatientFormPage implements HasUnsavedChanges {
   protected readonly phone = formatPhone;
   protected readonly coverageName = coverageLabel;
   protected readonly keptUrl = (id: string): string => patientUrl({ id });
+  protected readonly recordText = fr.pages.patients.record;
+  protected readonly exportText = fr.pages.patients.record.export;
 
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
   private readonly injector = inject(Injector);
+  private readonly auth = inject(AuthService);
   private readonly view = viewChild.required(FormView);
   private readonly justificationInput =
     viewChild<ElementRef<HTMLTextAreaElement>>('justificationInput');
@@ -686,6 +768,28 @@ export class PatientFormPage implements HasUnsavedChanges {
     return patient ? patientName(patient) : this.text.newPatientTitle;
   });
   protected readonly avatar = computed(() => initials(this.recordName()));
+  /** Clinical tabs, allergies and export are the doctor's (RG-30, D-11, D-15). */
+  protected readonly isDoctor = computed(() => this.auth.user()?.role === 'MEDECIN');
+  protected readonly coverageChips = computed(() => {
+    const patient = this.record();
+    if (!patient) return [];
+    const chips = [{ label: coverageLabel(patient.coverage_organism), warning: false }];
+    if (patient.is_ald) chips.push({ label: this.text.ald, warning: true });
+    return chips;
+  });
+
+  /** Medical record of the file (doctor only): lists of the Dossier tab, allergy chips. */
+  protected readonly medicalRecord = signal<MedicalRecord | null>(null);
+  protected readonly medicalError = signal(false);
+  private medicalFor: string | null = null;
+  protected readonly allergyChips = computed(() => {
+    const medical = this.medicalRecord();
+    return this.isDoctor() && medical ? allergyChips(medical.allergies) : null;
+  });
+  /** EF-18 next appointment; undefined while unknown (not shown). */
+  protected readonly nextAppointment = signal<string | null | undefined>(undefined);
+  protected readonly exportOpen = signal(false);
+  protected readonly exportPending = signal<'pdf' | 'json' | null>(null);
   protected readonly identityLine = computed(() => {
     const patient = this.record();
     return patient ? this.text.identityLine(sexLabel(patient.sex), ageLabel(patient.age)) : '';
@@ -818,6 +922,10 @@ export class PatientFormPage implements HasUnsavedChanges {
         this.setRecord(patient, resetForm || !this.form.dirty);
         void this.loadCounts(patient, token);
         void this.loadKept(patient, token);
+        void this.loadNextAppointment(patient, token);
+        if (this.isDoctor() && this.medicalFor !== patient.id) {
+          void this.loadMedicalRecord();
+        }
       }
     } catch (error: unknown) {
       if (token !== this.loadToken) {
@@ -845,6 +953,94 @@ export class PatientFormPage implements HasUnsavedChanges {
       if (token === this.loadToken) this.counts.set(counts);
     } catch {
       if (token === this.loadToken) this.counts.set(null);
+    }
+  }
+
+  /** Refreshes the smart counters (a document was added). */
+  protected refreshCounts(): void {
+    const patient = this.record();
+    if (patient) void this.loadCounts(patient, this.loadToken);
+  }
+
+  /**
+   * Medical record (EF-19 → EF-21; doctor only, RG-30). Opening it is audited by the API, so
+   * it is read once per file; saves and archives update this copy.
+   */
+  async loadMedicalRecord(): Promise<void> {
+    const id = this.id();
+    if (!id) return;
+    this.medicalFor = id;
+    this.medicalRecord.set(null);
+    this.medicalError.set(false);
+    try {
+      const medical = await this.api.invoke(patientsRecord, { patient_id: id }, silentErrors());
+      if (this.medicalFor === id) this.medicalRecord.set(medical);
+    } catch (error: unknown) {
+      if (this.medicalFor === id && asApiError(error).status !== 401) {
+        this.medicalError.set(true);
+      }
+    }
+  }
+
+  protected onEntryChanged(change: { kind: EntryKind; entry: RecordEntry }): void {
+    const medical = this.medicalRecord();
+    if (medical) this.medicalRecord.set(withEntry(medical, change.kind, change.entry));
+  }
+
+  /** EF-18: the next planned or confirmed appointment; a failure leaves the line out. */
+  private async loadNextAppointment(patient: Patient, token: number): Promise<void> {
+    try {
+      const page = await this.api.invoke(
+        appointmentsList,
+        { patient: patient.id, date_from: todayIso(), status: ['scheduled', 'confirmed'] },
+        silentErrors(),
+      );
+      if (token !== this.loadToken) return;
+      const now = Date.now();
+      const next = page.results
+        .filter((appointment) => new Date(appointment.start).getTime() >= now)
+        .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())[0];
+      this.nextAppointment.set(
+        next ? this.text.nextAppointmentAt(formatDate(next.start), formatTime(next.start)) : null,
+      );
+    } catch {
+      if (token === this.loadToken) this.nextAppointment.set(undefined);
+    }
+  }
+
+  protected closeExport(): void {
+    if (this.exportPending() === null) this.exportOpen.set(false);
+  }
+
+  /** Record export (D-15, loi 09-08): PDF summary or JSON data, audited by the API. */
+  protected async exportRecord(format: 'pdf' | 'json'): Promise<void> {
+    const patient = this.record();
+    if (!patient || this.exportPending() !== null) return;
+    this.exportPending.set(format);
+    const name = `dossier-${patient.file_number}.${format}`;
+    try {
+      if (format === 'pdf') {
+        const pdf = await this.api.invoke(
+          patientsExportRecordPdf,
+          { patient_id: patient.id, format: 'pdf' },
+          silentErrors(),
+        );
+        saveBlob(pdf, name);
+      } else {
+        const data = await this.api.invoke(
+          patientsExportRecord,
+          { patient_id: patient.id },
+          silentErrors(),
+        );
+        saveBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), name);
+      }
+      this.notifications.success(this.exportText.done(this.recordName()));
+      this.exportPending.set(null);
+      this.exportOpen.set(false);
+    } catch (error: unknown) {
+      this.exportPending.set(null);
+      const apiError = asApiError(error);
+      if (apiError.status !== 401) this.notifications.error(apiError.message);
     }
   }
 
