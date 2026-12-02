@@ -17,32 +17,35 @@ from dataclasses import dataclass
 from datetime import date
 
 import pytest
-from playwright.sync_api import Browser, BrowserContext, Locator, Page, expect
-from test_users import sign_in
+from playwright.sync_api import BrowserContext, Locator, Page, expect
 
-from conftest import (
-    COMPOSE,
-    REPO_ROOT,
-    Account,
-    _staff_account,
-    new_context,
-    record_console_errors,
-)
+from conftest import COMPOSE, REPO_ROOT, _staff_account, open_page
 
 #: Creates the run's patients, finds 4 open days (first interval ≥ 2 h, from J+7), books
 #: the appointments the tests start from, and prints them as JSON. Values come from the
-#: environment; nothing identifying is real.
+#: environment; nothing identifying is real. An unseeded database (CI) has every weekday
+#: closed (migration 0002): the clinic then gets the demo seed's hours, through the same
+#: service as the Paramètres screen. Hours already set (seed or Responsable) are kept.
 _SETUP = """
 import json, os
 from datetime import datetime, timedelta
 from django.utils import timezone
 from accounts.models import User
+from common.seed_data import OPENING_HOURS
 from patients.services import create_patient
 from scheduling.services import create_appointment
 from settings_app.availability import open_intervals
-from settings_app.models import AppointmentType
+from settings_app.models import AppointmentType, OpeningHours
+from settings_app.services import update_week, week
 
 doctor = User.objects.get(email=os.environ['E2E_DOCTOR'])
+if not OpeningHours.objects.filter(is_open=True).exists():
+    update_week(doctor, [
+        {'weekday': row.weekday, 'version': row.version, 'is_open': row.weekday in OPENING_HOURS,
+         **dict(zip(('start', 'end', 'break_start', 'break_end'),
+                    OPENING_HOURS.get(row.weekday, (None,) * 4)))}
+        for row in week()
+    ])
 kinds = AppointmentType.objects.filter(is_active=True, default_duration__lte=30)
 kind = kinds.order_by('label').first()
 tag = os.environ['E2E_TAG']
@@ -98,24 +101,29 @@ class Agenda:
 def agenda() -> Agenda:
     doctor = _staff_account("MEDECIN", "Karim", f"Agenda{secrets.token_hex(2)}")
     env = {"E2E_DOCTOR": doctor.email, "E2E_TAG": secrets.token_hex(3).upper()}
-    result = subprocess.run(  # noqa: S603 - fixed argv, no shell; the values are generated here
-        [
-            *COMPOSE,
-            "exec",
-            "-T",
-            *[arg for name, value in env.items() for arg in ("-e", f"{name}={value}")],
-            "backend",
-            "python",
-            "manage.py",
-            "shell",
-            "-c",
-            _SETUP,
-        ],
-        cwd=REPO_ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    try:
+        result = subprocess.run(  # noqa: S603 - fixed argv, no shell; values generated here
+            [
+                *COMPOSE,
+                "exec",
+                "-T",
+                *[arg for name, value in env.items() for arg in ("-e", f"{name}={value}")],
+                "backend",
+                "python",
+                "manage.py",
+                "shell",
+                "-c",
+                _SETUP,
+            ],
+            cwd=REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except subprocess.CalledProcessError as exc:
+        # The traceback of the setup script is in the container's stderr: show it.
+        print(exc.stderr)
+        raise
     return Agenda(**json.loads(result.stdout.strip().splitlines()[-1]))
 
 
@@ -129,28 +137,10 @@ def shift(time: str, minutes: int) -> str:
     return f"{total // 60:02d}:{total % 60:02d}"
 
 
-@pytest.fixture(scope="module")
-def secretary_context(browser: Browser, secretary_account: Account) -> Iterator[BrowserContext]:
-    """The secretary signs in once for the module: the login is limited per IP (10/min) and
-    the whole e2e suite signs in from one address. Each test opens its own page in this
-    context; the app restores the session from the httpOnly refresh cookie, as after a
-    reload (EF-07)."""
-    context = new_context(browser)
-    first = context.new_page()
-    sign_in(first, secretary_account)
-    expect(first).to_have_url(re.compile(r"/$"))
-    first.close()
-    yield context
-    context.close()
-
-
 @pytest.fixture
 def page(secretary_context: BrowserContext, console_errors: list[str]) -> Iterator[Page]:
     """A new tab of the signed-in secretary for each test (replaces the conftest one)."""
-    page = secretary_context.new_page()
-    record_console_errors(page, console_errors)
-    yield page
-    page.close()
+    yield from open_page(secretary_context, console_errors)
 
 
 def open_agenda(page: Page, agenda: Agenda, index: int, mode: str = "week") -> None:

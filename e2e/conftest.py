@@ -6,6 +6,7 @@ https://localhost. The certificate is self-signed or from mkcert (D-27), hence
 """
 
 import os
+import re
 import secrets
 import shlex
 import subprocess
@@ -20,6 +21,7 @@ from playwright.sync_api import (
     ConsoleMessage,
     Page,
     Playwright,
+    expect,
     sync_playwright,
 )
 
@@ -179,6 +181,41 @@ def record_console_errors(page: Page, console_errors: list[str]) -> None:
 
     page.on("console", record)
     page.on("pageerror", lambda error: console_errors.append(str(error)))
+
+
+def sign_in(page: Page, account: Account) -> None:
+    page.goto("/login")
+    page.get_by_label("Adresse e-mail").fill(account.email)
+    page.get_by_label("Mot de passe", exact=True).fill(account.password)
+    page.get_by_role("button", name="Se connecter").click()
+
+
+def signed_in_context(browser: Browser, account: Account) -> Iterator[BrowserContext]:
+    """A context where `account` signed in once. The login is limited per IP (10/min,
+    ENF-05) and the whole suite signs in from one address, so signed-in contexts are shared:
+    each test opens its own page, and the app restores the session from the httpOnly
+    refresh cookie, as after a reload (EF-07)."""
+    context = new_context(browser)
+    first = context.new_page()
+    sign_in(first, account)
+    expect(first).to_have_url(re.compile(r"/$"))
+    first.close()
+    yield context
+    context.close()
+
+
+def open_page(context: BrowserContext, console_errors: list[str]) -> Iterator[Page]:
+    """A new tab of `context` for one test, its console errors recorded."""
+    page = context.new_page()
+    record_console_errors(page, console_errors)
+    yield page
+    page.close()
+
+
+@pytest.fixture(scope="session")
+def secretary_context(browser: Browser, secretary_account: Account) -> Iterator[BrowserContext]:
+    """The secretary, signed in once for the whole run (see `signed_in_context`)."""
+    yield from signed_in_context(browser, secretary_account)
 
 
 @pytest.fixture
