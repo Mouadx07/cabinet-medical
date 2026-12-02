@@ -2,7 +2,13 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
-import { Router, TitleStrategy, provideRouter, withComponentInputBinding } from '@angular/router';
+import {
+  Router,
+  Routes,
+  TitleStrategy,
+  provideRouter,
+  withComponentInputBinding,
+} from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { MessageService } from 'primeng/api';
 
@@ -24,6 +30,22 @@ async function navigate(url: string): Promise<{ harness: RouterTestingHarness; t
   return { harness, text: (harness.routeNativeElement as HTMLElement).textContent ?? '' };
 }
 
+/** Loads every `loadComponent` / `loadChildren` of the tree (and of the loaded children). */
+async function preloadLazyRoutes(list: Routes): Promise<void> {
+  for (const route of list) {
+    await route.loadComponent?.();
+    const loaded: unknown = await route.loadChildren?.();
+    const children =
+      loaded && typeof loaded === 'object' && 'default' in loaded ? loaded.default : loaded;
+    if (Array.isArray(children)) {
+      await preloadLazyRoutes(children as Routes);
+    }
+    if (route.children) {
+      await preloadLazyRoutes(route.children);
+    }
+  }
+}
+
 /** Protected routes need a session (EF-07): log in through the API first. */
 async function signInAs(role: RoleEnum): Promise<void> {
   const done = TestBed.inject(AuthService).login(`${role}@medicab.test`, 'motdepasse-solide');
@@ -36,8 +58,14 @@ describe('app routes', () => {
   // Production builds tree-shake it (see `make bundle-size`). Load it once, up front.
   // Under coverage with every suite running in parallel this import alone can take over
   // a minute, hence the generous budget (a load time, not an assertion).
+  // The first navigation into a lazy route evaluates its whole chunk (shell, view kit,
+  // PrimeNG): seconds in jsdom, more on a busy CPU, which overran the 5 s budget of whichever
+  // test navigated there first. Every lazy route is loaded here once, under the same load-time
+  // budget; the routes stay lazy (`loadChildren` / `loadComponent`) and the tests still
+  // navigate through them.
   beforeAll(async () => {
     await import('@lucide/angular');
+    await preloadLazyRoutes(routes);
   }, 180_000);
 
   beforeEach(() => {

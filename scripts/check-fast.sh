@@ -119,9 +119,9 @@ if [ $ai_py = 1 ] || [ $ai_all = 1 ]; then
 fi
 
 if [ $be_all = 1 ]; then
-  bg pytest-backend sh -c "cd backend && $VENV_PY -m pytest -q --no-cov --reuse-db -n auto -m \"not slow\""
+  bg pytest-backend sh -c "cd backend && $VENV_PY -m pytest -q --no-cov --reuse-db -n ${PYTEST_WORKERS:-4} -m \"not slow\""
 elif [ -n "$be_apps" ]; then
-  bg pytest-backend sh -c "cd backend && $VENV_PY -m pytest -q --no-cov --reuse-db -n auto -m \"not slow\" $be_apps"
+  bg pytest-backend sh -c "cd backend && $VENV_PY -m pytest -q --no-cov --reuse-db -n ${PYTEST_WORKERS:-4} -m \"not slow\" $be_apps"
 fi
 
 if [ $ai_all = 1 ]; then
