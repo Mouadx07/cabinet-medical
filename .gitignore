@@ -42,6 +42,11 @@ backups/
 *.sql.gz
 *.gpg
 
+# --- Local quality-gate stamps (make check, make e2e) ---
+.make-check.ok
+.make-check.pending
+.make-e2e.ok
+
 # --- AI evaluation outputs ---
 ai-service/eval/out/
 

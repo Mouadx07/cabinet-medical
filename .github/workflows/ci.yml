@@ -25,6 +25,8 @@ env:
   TRIVY_IMAGE: aquasec/trivy:0.76.2
   # Interpreter the Makefile uses to create the virtualenvs: the one from setup-python.
   PY312: python
+  # Test databases are always created from scratch in CI (local runs reuse them: Makefile).
+  PYTEST_DB: --create-db
   # Compose with the CI override (GitHub Actions layer cache).
   COMPOSE_CI: docker compose -f compose.yaml -f infra/compose/ci.yml
 

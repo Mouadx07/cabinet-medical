@@ -5,6 +5,8 @@
 # T-05: Docker Compose stack (up, dev, down, logs) and infra tests.
 # T-06/T-07: generated API client + drift check, Playwright smoke (make e2e, completed in T-47).
 # seed (T-25), eval-ai, backup and restore are completed in later tasks.
+# Faster quality gates: check runs its steps in parallel (pytest-xdist, reused test databases)
+# and writes a stamp; check-fast checks only what changed; CI still runs everything from scratch.
 
 PYTHON ?= python
 PRE_COMMIT := $(PYTHON) -m pre_commit
@@ -23,12 +25,16 @@ endif
 TEST_DB := medicab-test-db
 TEST_DB_PORT := 55432
 
+# pytest-xdist workers, and test databases kept between local runs (CI: PYTEST_DB=--create-db).
+PYTEST_XDIST ?= -n auto
+PYTEST_DB ?= --reuse-db
+
 # Compose stack (compose.yaml) and its development override with hot reload.
 COMPOSE := docker compose
 COMPOSE_DEV := $(COMPOSE) -f compose.yaml -f infra/compose/dev.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help env up dev down logs seed test test-db venv fe-install bundle-size e2e e2e-venv lint api-client api-client-check check eval-ai backup restore hooks
+.PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-stamp eval-ai backup restore hooks
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -49,17 +55,48 @@ $(FE_STAMP): frontend/package-lock.json
 
 fe-install: $(FE_STAMP) ## Install frontend dependencies (npm ci)
 
-lint: $(FE_STAMP) ## Lint, format check, types and missing migrations
+lint: lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend ## Lint, format check, types and missing migrations
+
+# The lint steps, separate so `make -j` runs them in parallel. mypy keeps its incremental cache
+# (.mypy_cache) between runs.
+lint-hooks:
 	$(PRE_COMMIT) run --all-files
+lint-types-backend:
 	cd backend && $(VENV_PY) -m mypy .
+lint-types-ai:
 	cd ai-service && $(VENV_PY) -m mypy .
+lint-migrations: test-db
 	cd backend && $(VENV_PY) manage.py makemigrations --check --dry-run --settings=config.settings.test
+lint-frontend: $(FE_STAMP)
 	cd frontend && npm run lint
 
 bundle-size: $(FE_STAMP) ## Production build + initial bundle <= 500 KB gzip (ENF-15)
 	cd frontend && npm run build && npm run check:bundle
 
-check: lint test bundle-size api-client-check ## Run before every commit: lint + test + bundle size + API client drift
+# Run before every commit. Same gates as before (lint, tests with coverage gates, bundle size,
+# API drift), faster: the API drift check first (it rewrites the generated client the other
+# steps read), then everything else in parallel with the output grouped per step, then the
+# timing tests alone (they measure response times, which a busy CPU would distort). On success
+# the stamp .make-check.ok records the code that was checked (scripts/check-stamp.sh).
+CHECK_JOBS ?= 8
+
+.NOTPARALLEL: check
+check: check-begin api-client-check ## Run before every commit: lint + test + bundle size + API drift, in parallel, then stamp
+	@$(MAKE) --no-print-directory -j$(CHECK_JOBS) --output-sync=target check-all
+	@$(MAKE) --no-print-directory test-backend-slow
+	@sh scripts/check-stamp.sh commit
+	@sh scripts/check-stamp.sh status
+
+check-begin:
+	@sh scripts/check-stamp.sh begin
+
+check-all: lint test-backend test-ai test-infra test-frontend bundle-size
+
+check-fast: test-db $(FE_STAMP) ## Quick check of what changed since origin/v2 (no coverage gates, no stamp)
+	@sh scripts/check-fast.sh "$(VENV_PY)" "$(PRE_COMMIT)"
+
+check-stamp: ## Is the last green make check still valid? (STAMP VALID / STAMP STALE / NO STAMP)
+	@sh scripts/check-stamp.sh status
 
 env: ## Create .env from .env.example and generate its empty secrets (never overwrites)
 	@sh scripts/init-env.sh .env.example .env
@@ -81,14 +118,22 @@ logs: ## Follow the logs of the stack
 seed: ## Load deterministic fictitious data
 	@echo "make seed : à venir (T-25)"
 
-test-db: ## Start the throwaway test PostgreSQL 16 on 127.0.0.1:55432 (separate from the stack)
-	@docker start $(TEST_DB) >/dev/null 2>&1 || docker run -d --name $(TEST_DB) 		-p 127.0.0.1:$(TEST_DB_PORT):5432 		-e POSTGRES_USER=medicab -e POSTGRES_PASSWORD=medicab_test -e POSTGRES_DB=medicab 		postgres:16-alpine >/dev/null
-	@until docker exec $(TEST_DB) pg_isready -U medicab -q; do sleep 1; done
+test-db: ## Start the test PostgreSQL 16 on 127.0.0.1:55432 (separate from the stack; left running)
+	@sh scripts/test-db.sh $(TEST_DB) $(TEST_DB_PORT)
 
-test: test-db $(FE_STAMP) ## Unit and API tests with coverage (backend, AI service, frontend)
-	cd backend && $(VENV_PY) -m pytest
-	cd ai-service && $(VENV_PY) -m pytest
+test: test-backend test-backend-slow test-ai test-infra test-frontend ## Unit and API tests with coverage (backend, AI service, frontend)
+
+# Backend: the suite in parallel with its coverage gate, then the `slow` timing tests (EF-14
+# search < 300 ms on 10 000 patients) on their own, so other workers do not skew the timings.
+test-backend: test-db
+	cd backend && $(VENV_PY) -m pytest $(PYTEST_XDIST) $(PYTEST_DB) -m "not slow"
+test-backend-slow: test-db
+	cd backend && $(VENV_PY) -m pytest $(PYTEST_DB) -m slow --no-cov
+test-ai:
+	cd ai-service && $(VENV_PY) -m pytest $(PYTEST_XDIST)
+test-infra:
 	cd infra && ../backend/$(VENV_PY) -m pytest
+test-frontend: $(FE_STAMP)
 	cd frontend && npm run test:ci
 
 # Playwright (Python) tests against the running stack (`make up` first). E2E_BASE_URL overrides
@@ -101,6 +146,7 @@ e2e-venv: ## Create e2e/.venv with Playwright and its Chromium
 
 e2e: ## Playwright end-to-end (+ axe from T-47) against the running stack
 	cd e2e && E2E_BASE_URL=$(E2E_BASE_URL) $(VENV_PY) -m pytest
+	@sh scripts/check-stamp.sh e2e
 
 # ENF-29: OpenAPI schema exported from Django, Angular client generated from it (ng-openapi-gen).
 # Both are committed; `api-client-check` (in `make check` and CI) fails if they are stale.
