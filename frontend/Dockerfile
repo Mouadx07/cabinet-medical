@@ -13,7 +13,7 @@ RUN npm run build
 FROM nginx:1.30-alpine
 # openssl: self-signed certificate at first start when infra/certs has no mkcert cert (D-27).
 # apk upgrade: OS security fixes released after the base image was published (ENF-09).
-RUN apk upgrade --no-cache \
+RUN apk update && apk upgrade --no-cache \
     && apk add --no-cache openssl \
     && rm -f /etc/nginx/conf.d/default.conf
 COPY --from=nginx default.conf /etc/nginx/conf.d/medicab.conf
