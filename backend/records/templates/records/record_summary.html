@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dossier médical — {{ patient.file_number }}</title>
+    <style>
+      @page { size: A4; margin: 18mm 16mm; @bottom-right { content: "Page " counter(page) " / " counter(pages); font-size: 8pt; } }
+      body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; color: black; }
+      h1 { font-size: 15pt; margin: 0 0 2mm; }
+      h2 { font-size: 11pt; margin: 6mm 0 2mm; border-bottom: 0.6pt solid gray; padding-bottom: 1mm; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; vertical-align: top; padding: 1.2mm 1.5mm; border-bottom: 0.4pt solid silver; }
+      th { font-size: 8.5pt; }
+      .meta { color: dimgray; font-size: 8.5pt; }
+      .empty { color: dimgray; font-style: italic; }
+      .identity td { border: none; padding: 0.6mm 1.5mm 0.6mm 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Résumé du dossier médical</h1>
+    <p class="meta">
+      Exporté le {{ exported_at|date:"d/m/Y à H:i" }} par {{ exported_by }} — document confidentiel
+      (droit d’accès, loi 09-08).
+    </p>
+
+    <h2>Patient</h2>
+    <table class="identity">
+      <tr><td>N° de dossier</td><td>{{ patient.file_number }}</td></tr>
+      <tr><td>Nom et prénom</td><td>{{ patient.last_name }} {{ patient.first_name }}</td></tr>
+      <tr><td>Sexe</td><td>{{ patient.get_sex_display }}</td></tr>
+      <tr><td>Date de naissance</td><td>{{ patient.birth_date|date:"d/m/Y" }}</td></tr>
+      {% if patient.cin %}<tr><td>CIN</td><td>{{ patient.cin }}</td></tr>{% endif %}
+      <tr><td>Téléphone</td><td>{{ patient.phone }}</td></tr>
+    </table>
+
+    <h2>Allergies</h2>
+    {% if active_allergies %}
+      <table>
+        <tr><th>Substance</th><th>DCI ou classe</th><th>Type</th><th>Réaction</th><th>Sévérité</th></tr>
+        {% for allergy in active_allergies %}
+          <tr>
+            <td>{{ allergy.substance }}</td>
+            <td>{{ allergy.dci_or_class|default:"—" }}</td>
+            <td>{{ allergy.get_type_display }}</td>
+            <td>{{ allergy.reaction|default:"—" }}</td>
+            <td>{{ allergy.get_severity_display }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}<p class="empty">Aucune allergie connue.</p>{% endif %}
+
+    <h2>Antécédents</h2>
+    {% if active_antecedents %}
+      <table>
+        <tr><th>Type</th><th>Libellé</th><th>Date</th><th>Remarque</th></tr>
+        {% for antecedent in active_antecedents %}
+          <tr>
+            <td>{{ antecedent.get_type_display }}</td>
+            <td>{{ antecedent.label }}</td>
+            <td>{{ antecedent.date|date:"d/m/Y"|default:"—" }}</td>
+            <td>{{ antecedent.remark|default:"—" }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}<p class="empty">Aucun antécédent renseigné.</p>{% endif %}
+
+    <h2>Traitements en cours</h2>
+    {% if active_treatments %}
+      <table>
+        <tr><th>Médicament</th><th>Posologie</th><th>Début</th><th>Fin</th></tr>
+        {% for treatment in active_treatments %}
+          <tr>
+            <td>{{ treatment.medication }}</td>
+            <td>{{ treatment.dosage|default:"—" }}</td>
+            <td>{{ treatment.start_date|date:"d/m/Y" }}</td>
+            <td>{{ treatment.end_date|date:"d/m/Y"|default:"—" }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}<p class="empty">Aucun traitement en cours.</p>{% endif %}
+
+    <h2>Chronologie</h2>
+    {% if timeline %}
+      <table>
+        <tr><th>Date</th><th>Élément</th><th>Détail</th></tr>
+        {% for entry in timeline %}
+          <tr>
+            <td>{{ entry.date|date:"d/m/Y" }}</td>
+            <td>{{ entry.title }}</td>
+            <td>{{ entry.detail|default:"—" }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}<p class="empty">Aucun élément dans la chronologie.</p>{% endif %}
+
+    <h2>Pièces jointes</h2>
+    {% if active_attachments %}
+      <table>
+        <tr><th>Titre</th><th>Fichier</th><th>Ajoutée le</th></tr>
+        {% for document in active_attachments %}
+          <tr>
+            <td>{{ document.title }}</td>
+            <td>{{ document.file_name }}</td>
+            <td>{{ document.created_at|date:"d/m/Y" }}</td>
+          </tr>
+        {% endfor %}
+      </table>
+    {% else %}<p class="empty">Aucune pièce jointe.</p>{% endif %}
+  </body>
+</html>

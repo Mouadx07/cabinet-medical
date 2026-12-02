@@ -34,6 +34,8 @@ class RoleFilteredFieldsMixin(serializers.Serializer):
         return getattr(user, "role", None) if getattr(user, "is_authenticated", False) else None
 
     def _sees_clinical(self) -> bool:
+        if getattr(self, "schema_full_view", False):
+            return True  # OpenAPI export only (common.schema_extensions), never a request
         # The rule lives in the matrix (§3.2 "Lire le dossier clinique"), not here.
         return permission_for(self._user(), CLINICAL_ACTION) == Perm.YES
 

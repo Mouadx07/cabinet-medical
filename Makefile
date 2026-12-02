@@ -15,6 +15,9 @@ PRE_COMMIT := $(PYTHON) -m pre_commit
 ifeq ($(OS),Windows_NT)
   PY312 ?= py -3.12
   VENV_PY := .venv/Scripts/python
+  # WeasyPrint (PDF) loads Pango from MSYS2 on Windows (README: prerequisites).
+  WEASYPRINT_DLL_DIRECTORIES ?= C:/msys64/ucrt64/bin
+  export WEASYPRINT_DLL_DIRECTORIES
 else
   PY312 ?= python3.12
   VENV_PY := .venv/bin/python

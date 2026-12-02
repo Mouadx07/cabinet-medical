@@ -10,8 +10,8 @@ Same result at every run:
 
 Demo passwords come from the environment (`DEMO_PASSWORD`, Annexe B: never in the code).
 Appointments (`common.seed_agenda`, T-26) are relative to `SEED_TODAY` (D-49); everything else
-uses fixed dates. Clinical data (antecedents, allergies, consultations) is added by the tasks
-that build those models.
+uses fixed dates. Antecedents and allergies come from `common.seed_records` (T-29); the other
+clinical data (consultations…) is added by the tasks that build those models.
 """
 
 import importlib
@@ -413,6 +413,7 @@ def run_seed(password: str | None, today: date | None = None) -> SeedReport:
     `today` is the agenda's reference day (D-49, `SEED_TODAY`); default: today in
     Africa/Casablanca."""
     from common.seed_agenda import seed_appointments
+    from common.seed_records import seed_records
 
     password = check_demo_password(password)
     report = SeedReport()
@@ -420,6 +421,7 @@ def run_seed(password: str | None, today: date | None = None) -> SeedReport:
         users = seed_staff(password, report)
         seed_settings(users, report)
         seed_patients(report)
+        seed_records(report)
         seed_appointments(users, today or timezone.localdate(), report)
     return report
 

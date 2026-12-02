@@ -184,7 +184,7 @@ def create_patient(actor: Any, *, duplicate_justification: str = "", **fields: A
 # --- Update, archive, restore (EF-17, RG-26, RG-27) -----------------------------------------
 
 
-def _ensure_editable(patient: Patient) -> None:
+def ensure_editable(patient: Patient) -> None:
     if patient.status == PatientStatus.ARCHIVED:
         raise BusinessRuleError("patient_archived", PATIENT_ARCHIVED)
     if patient.status == PatientStatus.MERGED:
@@ -208,7 +208,7 @@ def update_patient(actor: Any, patient: Patient, version: int, **fields: Any) ->
         current = _locked(patient)
         if current.version != version:
             raise StaleVersionError(current)
-        _ensure_editable(current)
+        ensure_editable(current)
         _ensure_cin_free(changes.get("cin"), exclude=current)
         try:
             with transaction.atomic():
@@ -227,7 +227,7 @@ def archive_patient(actor: Any, patient: Patient, version: int) -> Patient:
             raise StaleVersionError(current)
         if current.status == PatientStatus.ARCHIVED:
             raise BusinessRuleError("already_archived", ALREADY_ARCHIVED)
-        _ensure_editable(current)
+        ensure_editable(current)
         return update_with_version(
             current,
             version,
