@@ -14,7 +14,13 @@ serializer of such a model must use `common.serializers.RoleFilteredFieldsMixin`
 (`test_rg30_every_serializer_of_a_clinical_model_uses_the_mixin` enforces it).
 """
 
-CLINICAL_FIELDS: dict[str, tuple[str, ...]] = {}
+CLINICAL_FIELDS: dict[str, tuple[str, ...]] = {
+    # T-29 (EF-19 → EF-21, EF-24): the medical record lists and the attachments.
+    "records.antecedent": ("type", "label", "date", "remark"),
+    "records.allergy": ("substance", "dci_or_class", "type", "reaction", "severity"),
+    "records.currenttreatment": ("medication", "dosage", "start_date", "end_date"),
+    "documents.document": ("type", "title", "file_name", "media_type", "size", "sha256"),
+}
 
 # D-11 "not clinical" fields, **per model** (the same name can be clinical elsewhere: a
 # consultation's reason and a prescription's lines ARE clinical). Labels and names follow the

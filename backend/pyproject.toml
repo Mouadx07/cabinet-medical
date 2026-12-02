@@ -44,6 +44,11 @@ strict_equality = true
 module = ["django_filters", "django_filters.*"]
 ignore_missing_imports = true
 
+# WeasyPrint (stack, cahier §8) ships no type hints.
+[[tool.mypy.overrides]]
+module = ["weasyprint", "weasyprint.*"]
+ignore_missing_imports = true
+
 [[tool.mypy.overrides]]
 module = ["*.tests.*", "conftest", "tests_support.*"]
 disallow_untyped_defs = false

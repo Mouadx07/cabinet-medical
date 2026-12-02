@@ -135,3 +135,40 @@ CONFIRMED_SHARE = 0.7
 # SEED_TODAY: share of the day's appointments already seen, then 1 in consultation, 2 arrived.
 TODAY_DONE_SHARE = 0.4
 TODAY_ARRIVED = 2
+
+# --- Medical record (T-29, Annexe B « antécédents et allergies ») ---------------------------
+# (type, label) — EF-19 lists. `ANTECEDENT_COUNTS` weighs how many lines a patient gets.
+ANTECEDENTS = [
+    ("medical", "Hypertension artérielle"),
+    ("medical", "Diabète de type 2"),
+    ("medical", "Asthme"),
+    ("medical", "Hypothyroïdie"),
+    ("medical", "Dyslipidémie"),
+    ("medical", "Migraine"),
+    ("surgical", "Appendicectomie"),
+    ("surgical", "Cholécystectomie"),
+    ("surgical", "Césarienne"),
+    ("surgical", "Amygdalectomie"),
+    ("family", "Diabète chez la mère"),
+    ("family", "Hypertension chez le père"),
+    ("family", "Cardiopathie ischémique chez le père"),
+    ("habit", "Tabagisme actif"),
+    ("habit", "Ancien fumeur"),
+    ("habit", "Activité physique régulière"),
+    ("habit", "Sédentarité"),
+]
+ANTECEDENT_COUNTS = [(0, 30), (1, 30), (2, 25), (3, 15)]
+# (substance, DCI or class, type, reaction, severity) — EF-20, matched by RG-18 (T-37).
+ALLERGIES = [
+    ("Pénicilline", "Pénicillines", "drug", "Urticaire généralisée", "severe"),
+    ("Amoxicilline", "Pénicillines", "drug", "Éruption cutanée", "moderate"),
+    ("Aspirine", "Acide acétylsalicylique", "drug", "Bronchospasme", "severe"),
+    ("Ibuprofène", "AINS", "drug", "Œdème des lèvres", "moderate"),
+    ("Sulfamides", "Sulfamides antibactériens", "drug", "Éruption cutanée", "moderate"),
+    ("Arachide", "", "food", "Œdème de Quincke", "severe"),
+    ("Fruits de mer", "", "food", "Urticaire", "moderate"),
+    ("Pollens", "", "environment", "Rhinite", "mild"),
+    ("Acariens", "", "environment", "Rhinite, conjonctivite", "mild"),
+    ("Latex", "", "other", "Eczéma de contact", "mild"),
+]
+ALLERGY_COUNTS = [(0, 75), (1, 20), (2, 5)]

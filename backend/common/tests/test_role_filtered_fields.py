@@ -54,6 +54,18 @@ def test_rg30_without_request_clinical_fields_are_absent():
 
 
 @pytest.mark.django_db
+def test_enf29_schema_documents_the_doctor_view_and_runtime_still_trims():
+    from drf_spectacular.generators import SchemaGenerator
+
+    schema = SchemaGenerator().get_schema(request=None, public=True)
+    allergy = schema["components"]["schemas"]["Allergy"]["properties"]
+
+    assert {"substance", "dci_or_class", "type", "reaction", "severity"} <= set(allergy)
+    secretary = _context(UserFactory.create(role=Role.SECRETAIRE))
+    assert "diagnosis" not in MemoSerializer(MemoFactory.create(), context=secretary).data
+
+
+@pytest.mark.django_db
 def test_rg30_secretary_api_response_has_no_clinical_key():
     secretary = UserFactory.create(role=Role.SECRETAIRE)
     memo = MemoFactory.create()

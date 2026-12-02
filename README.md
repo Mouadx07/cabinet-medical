@@ -18,6 +18,7 @@ Système d’information intégré pour un cabinet de médecine générale au Ma
 
 - **Docker** (Docker Desktop sous Windows) et **make** — sous Windows : `winget install ezwinports.make` (D-26). C’est tout ce qu’il faut pour lancer l’application.
 - Pour développer et lancer les tests sur l’hôte : **Git** (avec Git Bash sous Windows) et fins de ligne LF (`git config core.autocrlf input`), **Python 3.12+**, **Node.js 24** (≥ 24.0, Angular 21 — D-37).
+- Pour les PDF générés par WeasyPrint (tests backend sur l’hôte) : **Pango**. Sous Windows : `winget install MSYS2.MSYS2`, puis `C:\msys64\usr\bin\bash.exe -lc "pacman -S --noconfirm mingw-w64-ucrt-x86_64-pango"` ; le Makefile indique à WeasyPrint le dossier `C:/msys64/ucrt64/bin` (variable `WEASYPRINT_DLL_DIRECTORIES`, modifiable). Sous Linux : paquets `libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0`. L’image Docker les contient déjà.
 
 ## Lancer l’application
 

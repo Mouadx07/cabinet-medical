@@ -16,6 +16,7 @@ from common.models import YearlyCounter
 from common.seed import PATIENT_COUNT, patient_rows, run_seed, stable_id
 from patients.models import Patient, PatientStatus
 from patients.services import find_duplicates, merge_patients
+from records.models import Allergy, Antecedent
 from scheduling.models import Appointment, AppointmentStatusHistory
 from settings_app.models import (
     Act,
@@ -51,6 +52,8 @@ SEEDED_MODELS: list[type[Model]] = [
     YearlyCounter,
     Appointment,
     AppointmentStatusHistory,
+    Antecedent,
+    Allergy,
 ]
 # Fingerprint of the 200 generated patients: changes only if the generator or its lists change.
 PATIENTS_SHA256 = "d82c078335c7be500cc4d6d67152a7ba26fbea2a66e38f4b65e062f05c081985"
@@ -271,3 +274,71 @@ def test_ef60_seed_fills_a_year_without_holidays_and_keeps_corrected_ones(
     assert holidays.filter(start_date=date(2026, 11, 18), reason="Fête de l’Indépendance").exists()
     assert holidays.filter(start_date__year=2027).count() == 15
     assert not holidays.filter(start_date=date(2027, 3, 10)).exists()  # correction kept
+
+
+# --- T-29: antecedents and allergies (Annexe B) ---------------------------------------------
+
+
+def test_annexe_b_seed_gives_patients_antecedents_and_allergies(demo_password: str) -> None:
+    from common.seed_records import record_rows
+
+    seed()
+
+    antecedents, allergies = record_rows()
+    assert record_rows() == (antecedents, allergies)  # deterministic
+    assert Antecedent.objects.count() == len(antecedents) > PATIENT_COUNT // 2
+    assert Allergy.objects.count() == len(allergies) > 20
+    assert set(Antecedent.objects.values_list("type", flat=True)) == {
+        "medical",
+        "surgical",
+        "family",
+        "habit",
+    }
+    first = Patient.objects.get(file_number="P-2025-00001")
+    assert {a.pk for a in Antecedent.objects.filter(patient=first)} == {
+        row["id"] for row in antecedents if row["patient_id"] == first.pk
+    }
+
+
+def test_rg26_seed_restores_an_edited_demo_allergy_and_keeps_user_lines(
+    demo_password: str,
+) -> None:
+    from records.tests.factories import AllergyFactory
+
+    seed()
+    allergy = Allergy.objects.order_by("id").first()
+    assert allergy is not None
+    Allergy.objects.filter(pk=allergy.pk).update(severity="mild", is_archived=True)
+    mine = AllergyFactory.create(patient=allergy.patient, substance="Kiwi")
+
+    report = run_seed(demo_password, SEED_TODAY)
+
+    allergy.refresh_from_db()
+    assert (allergy.is_archived, allergy.version) == (False, 2)
+    assert report.updated == {"allergies": 1}
+    assert Allergy.objects.filter(pk=mine.pk, substance="Kiwi").exists()
+
+
+def test_ef16_seed_does_not_move_record_lines_back_after_a_merge(demo_password: str) -> None:
+    from records.tests.factories import AntecedentFactory
+
+    seed()
+    source = Patient.objects.get(file_number="P-2025-00200")
+    target = Patient.objects.get(file_number="P-2025-00023")
+    line = AntecedentFactory.create(patient=source, label="Ligne de la fiche fusionnée")
+    demo_lines = list(Antecedent.objects.filter(patient=source).exclude(pk=line.pk))
+    merge_patients(
+        UserFactory.create(role=Role.MEDECIN),
+        target,
+        source,
+        target_version=target.version,
+        source_version=source.version,
+        confirm=True,
+    )
+
+    run_seed(demo_password, SEED_TODAY)
+
+    assert not Antecedent.objects.filter(patient=source).exists()
+    for demo in demo_lines:
+        demo.refresh_from_db()
+        assert demo.patient_id == target.pk

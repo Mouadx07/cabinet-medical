@@ -231,6 +231,85 @@ AVAILABILITY = f"/api/agenda/availability?doctor={ANY_DOCTOR}&{AGENDA_DAYS}"
 WAITING = "waiting_room.manage"
 
 
+# --- T-29 medical record (doctor only, §3.2, RG-30) -----------------------------------------
+
+
+def _record_patient(owner: User) -> Any:
+    from patients.tests.factories import PatientFactory
+
+    return PatientFactory.create()
+
+
+def _antecedent(owner: User) -> Any:
+    from records.tests.factories import AntecedentFactory
+
+    return AntecedentFactory.create()
+
+
+def _allergy(owner: User) -> Any:
+    from records.tests.factories import AllergyFactory
+
+    return AllergyFactory.create()
+
+
+def _treatment(owner: User) -> Any:
+    from records.tests.factories import CurrentTreatmentFactory
+
+    return CurrentTreatmentFactory.create()
+
+
+def _attachment(owner: User) -> Any:
+    from documents.tests.factories import AttachmentFactory
+
+    return AttachmentFactory.create()
+
+
+def _signed_download(owner: User) -> Any:
+    """`{obj}` becomes `<id>/download?token=…`: a link issued to the caller (EF-24)."""
+    from types import SimpleNamespace
+
+    from documents import links
+    from documents.tests.factories import AttachmentFactory
+
+    document = AttachmentFactory.create()
+    token, _expires = links.make_token(document.pk, owner.pk)
+    return SimpleNamespace(pk=f"{document.pk}/download?token={token}")
+
+
+def _upload_payload(owner: User) -> dict[str, Any]:
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from documents.tests.factories import PDF_BYTES
+
+    return {"file": SimpleUploadedFile("bilan.pdf", PDF_BYTES, "application/pdf")}
+
+
+RECORD_VIEW = "records.view_clinical"
+RECORD_EDIT = "records.edit_history"
+RECORD_LISTS = [
+    ("antecedents", _antecedent, {"type": "medical", "label": "Asthme"}),
+    ("allergies", _allergy, {"substance": "Latex", "type": "other", "severity": "mild"}),
+    ("treatments", _treatment, {"medication": "Ventoline", "start_date": "2026-01-05"}),
+]
+
+
+def _record_list_cases() -> list[EndpointCase]:
+    cases: list[EndpointCase] = []
+    for kind, make, payload in RECORD_LISTS:
+        cases += [
+            EndpointCase(
+                RECORD_VIEW, "get", f"/api/patients/{{obj}}/{kind}", None, _record_patient
+            ),
+            EndpointCase(
+                RECORD_EDIT, "post", f"/api/patients/{{obj}}/{kind}", payload, _record_patient
+            ),
+            EndpointCase(RECORD_VIEW, "get", f"/api/{kind}/{{obj}}", make_object=make),
+            EndpointCase(RECORD_EDIT, "patch", f"/api/{kind}/{{obj}}", {"version": 1}, make),
+            EndpointCase(RECORD_EDIT, "post", f"/api/{kind}/{{obj}}/archive", {"version": 1}, make),
+        ]
+    return cases
+
+
 ENDPOINT_CASES: list[EndpointCase] = [
     # T-08: account administration, Admin only (EF-08 → EF-11, D-40).
     EndpointCase("accounts.manage", "get", "/api/users"),
@@ -422,4 +501,32 @@ ENDPOINT_CASES: list[EndpointCase] = [
     ),
     EndpointCase(WAITING, "get", "/api/appointments/day-closing"),
     EndpointCase(WAITING, "post", "/api/appointments/day-closing", make_payload=_day_closing),
+    # T-29: medical record, attachments, chronology, vitals, export (EF-19 → EF-24, D-15).
+    EndpointCase(RECORD_VIEW, "get", "/api/patients/{obj}/record", make_object=_record_patient),
+    EndpointCase(RECORD_VIEW, "get", "/api/patients/{obj}/timeline", make_object=_record_patient),
+    EndpointCase(RECORD_VIEW, "get", "/api/patients/{obj}/vitals", make_object=_record_patient),
+    *_record_list_cases(),
+    EndpointCase(
+        RECORD_VIEW, "get", "/api/patients/{obj}/attachments", make_object=_record_patient
+    ),
+    EndpointCase(
+        RECORD_EDIT,
+        "post",
+        "/api/patients/{obj}/attachments",
+        make_object=_record_patient,
+        format="multipart",
+        make_payload=_upload_payload,
+    ),
+    EndpointCase(RECORD_VIEW, "post", "/api/documents/{obj}/download-link", None, _attachment),
+    EndpointCase(RECORD_VIEW, "get", "/api/documents/{obj}", make_object=_signed_download),
+    EndpointCase(RECORD_EDIT, "post", "/api/documents/{obj}/archive", {"version": 1}, _attachment),
+    EndpointCase(
+        "patients.export_record", "get", "/api/patients/{obj}/export", make_object=_record_patient
+    ),
+    EndpointCase(
+        "patients.export_record",
+        "get",
+        "/api/patients/{obj}/export/pdf",
+        make_object=_record_patient,
+    ),
 ]

@@ -99,6 +99,318 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/allergies/{id}:
+    get:
+      operationId: allergies_retrieve
+      summary: Consulter une ligne « allergie »
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - allergies
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Allergy'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: allergies_partial_update
+      description: '`version` obligatoire (RG-26). Une ligne archivée n’est plus modifiable.'
+      summary: Modifier une ligne « allergie »
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - allergies
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAllergyRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Allergy'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/allergies/{id}/archive:
+    post:
+      operationId: allergies_archive
+      description: 'Aucune suppression : la ligne reste dans l’export du dossier.'
+      summary: Archiver une ligne « allergie » (RG-27)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - allergies
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Allergy'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/antecedents/{id}:
+    get:
+      operationId: antecedents_retrieve
+      summary: Consulter une ligne « antécédent »
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - antecedents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Antecedent'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: antecedents_partial_update
+      description: '`version` obligatoire (RG-26). Une ligne archivée n’est plus modifiable.'
+      summary: Modifier une ligne « antécédent »
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - antecedents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAntecedentRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Antecedent'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/antecedents/{id}/archive:
+    post:
+      operationId: antecedents_archive
+      description: 'Aucune suppression : la ligne reste dans l’export du dossier.'
+      summary: Archiver une ligne « antécédent » (RG-27)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - antecedents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Antecedent'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
   /api/appointment-types:
     get:
       operationId: appointment_types_list
@@ -1445,6 +1757,187 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/documents/{document_id}/archive:
+    post:
+      operationId: documents_archive
+      description: 'Aucune suppression : le document reste dans la base et dans l’export.'
+      summary: Archiver une pièce jointe (RG-27)
+      parameters:
+      - in: path
+        name: document_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - documents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/documents/{document_id}/download:
+    get:
+      operationId: documents_download
+      description: Lien expiré (`link_expired`), modifié ou émis pour un autre utilisateur
+        (`link_invalid`) → 403. Document archivé → 400 `document_archived`.
+      summary: Télécharger une pièce jointe par son lien signé (EF-24)
+      parameters:
+      - in: path
+        name: document_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - file
+          - json
+      - in: query
+        name: token
+        schema:
+          type: string
+          minLength: 1
+        description: Jeton du lien signé.
+        required: true
+      tags:
+      - documents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/documents/{document_id}/download-link:
+    post:
+      operationId: documents_download_link
+      description: Le lien vaut 5 minutes, pour l’utilisateur qui l’a demandé uniquement.
+      summary: Obtenir un lien de téléchargement signé (EF-24)
+      parameters:
+      - in: path
+        name: document_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - documents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadLink'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/health:
     get:
       operationId: health
@@ -1657,6 +2150,688 @@ paths:
                 $ref: '#/components/schemas/Error'
           description: ''
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients/{patient_id}/allergies:
+    get:
+      operationId: allergies_list
+      summary: Lister les lignes « allergie » d’un patient (EF-20)
+      parameters:
+      - in: query
+        name: include_archived
+        schema:
+          type: boolean
+        description: Inclure les lignes archivées (RG-27).
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAllergyList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: allergies_create
+      description: Refusé sur une fiche archivée ou fusionnée. Audité sans contenu
+        (D-13).
+      summary: Ajouter une ligne « allergie » (EF-20)
+      parameters:
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - patients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllergyRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Allergy'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients/{patient_id}/antecedents:
+    get:
+      operationId: antecedents_list
+      summary: Lister les lignes « antécédent » d’un patient (EF-19)
+      parameters:
+      - in: query
+        name: include_archived
+        schema:
+          type: boolean
+        description: Inclure les lignes archivées (RG-27).
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAntecedentList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: antecedents_create
+      description: Refusé sur une fiche archivée ou fusionnée. Audité sans contenu
+        (D-13).
+      summary: Ajouter une ligne « antécédent » (EF-19)
+      parameters:
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - patients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AntecedentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Antecedent'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients/{patient_id}/attachments:
+    get:
+      operationId: attachments_list
+      summary: Lister les pièces jointes d’un patient (EF-24)
+      parameters:
+      - in: query
+        name: include_archived
+        schema:
+          type: boolean
+        description: Inclure les archivées.
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDocumentList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: attachments_create
+      description: 'PDF, JPG ou PNG de 10 Mo au plus. Le type réel est lu dans le
+        contenu du fichier : une extension trompeuse est refusée. Le fichier n’est
+        jamais servi par le serveur web ; il se télécharge par un lien signé valable
+        5 minutes.'
+      summary: Ajouter une pièce jointe (EF-24)
+      parameters:
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - patients
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttachmentUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients/{patient_id}/export:
+    get:
+      operationId: patients_export_record
+      description: Dossier complet, lignes archivées incluses. Export journalisé (EF-57).
+      summary: Exporter le dossier d’un patient en JSON (D-15)
+      parameters:
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordExport'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients/{patient_id}/export/pdf:
+    get:
+      operationId: patients_export_record_pdf
+      description: Résumé imprimable du dossier en cours. Export journalisé (EF-57).
+      summary: Exporter le résumé du dossier en PDF (D-15)
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients/{patient_id}/record:
+    get:
+      operationId: patients_record
+      description: Allergies, antécédents par type et traitements en cours (lignes
+        actives). L’ouverture est journalisée (EF-57), sans contenu clinique.
+      summary: Ouvrir le dossier médical d’un patient (EF-19 → EF-21)
+      parameters:
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MedicalRecord'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients/{patient_id}/timeline:
+    get:
+      operationId: patients_timeline
+      description: Consultations, documents et constantes, du plus récent au plus
+        ancien.
+      summary: Chronologie du dossier (EF-22)
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: type
+        schema:
+          enum:
+          - consultation
+          - document
+          - vitals
+          type: string
+          minLength: 1
+        description: |-
+          Ne garder qu’un type d’entrée (EF-22).
+
+          * `consultation` - consultation
+          * `document` - document
+          * `vitals` - vitals
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTimelineEntryList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients/{patient_id}/treatments:
+    get:
+      operationId: treatments_list
+      summary: Lister les lignes « traitement » d’un patient (EF-21)
+      parameters:
+      - in: query
+        name: include_archived
+        schema:
+          type: boolean
+        description: Inclure les lignes archivées (RG-27).
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCurrentTreatmentList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: treatments_create
+      description: Refusé sur une fiche archivée ou fusionnée. Audité sans contenu
+        (D-13).
+      summary: Ajouter une ligne « traitement » (EF-21)
+      parameters:
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - patients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CurrentTreatmentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentTreatment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/patients/{patient_id}/vitals:
+    get:
+      operationId: patients_vitals
+      description: Poids, IMC, tension et glycémie dans le temps, de la plus ancienne
+        mesure.
+      summary: Courbes des constantes (EF-23)
+      parameters:
+      - in: path
+        name: patient_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: since
+        schema:
+          type: string
+          format: date
+        description: Mesures à partir de cette date.
+      tags:
+      - patients
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VitalsSeries'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
           content:
             application/json:
               schema:
@@ -3034,6 +4209,162 @@ paths:
               schema:
                 $ref: '#/components/schemas/StaleVersionError'
           description: ''
+  /api/treatments/{id}:
+    get:
+      operationId: treatments_retrieve
+      summary: Consulter une ligne « traitement »
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - treatments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentTreatment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: treatments_partial_update
+      description: '`version` obligatoire (RG-26). Une ligne archivée n’est plus modifiable.'
+      summary: Modifier une ligne « traitement »
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - treatments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCurrentTreatmentRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentTreatment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/treatments/{id}/archive:
+    post:
+      operationId: treatments_archive
+      description: 'Aucune suppression : la ligne reste dans l’export du dossier.'
+      summary: Archiver une ligne « traitement » (RG-27)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - treatments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentTreatment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
   /api/users:
     get:
       operationId: users_list
@@ -3584,6 +4915,225 @@ components:
       required:
       - full_name
       - id
+    Allergy:
+      type: object
+      description: 'A structured allergy (EF-20). Clinical: doctor only (RG-30).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          type: string
+          format: uuid
+          readOnly: true
+        is_archived:
+          type: boolean
+          readOnly: true
+          title: Archivé
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        substance:
+          type: string
+          maxLength: 120
+        dci_or_class:
+          type: string
+          title: DCI ou classe
+          maxLength: 120
+        type:
+          $ref: '#/components/schemas/AllergyTypeEnum'
+        reaction:
+          type: string
+          title: Réaction
+          maxLength: 200
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/AllergySeverityEnum'
+          title: Sévérité
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - created_at
+      - id
+      - is_archived
+      - patient
+      - severity
+      - substance
+      - type
+      - updated_at
+    AllergyRequest:
+      type: object
+      description: 'A structured allergy (EF-20). Clinical: doctor only (RG-30).'
+      properties:
+        substance:
+          type: string
+          minLength: 1
+          maxLength: 120
+        dci_or_class:
+          type: string
+          title: DCI ou classe
+          maxLength: 120
+        type:
+          $ref: '#/components/schemas/AllergyTypeEnum'
+        reaction:
+          type: string
+          title: Réaction
+          maxLength: 200
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/AllergySeverityEnum'
+          title: Sévérité
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - severity
+      - substance
+      - type
+    AllergySeverityEnum:
+      enum:
+      - mild
+      - moderate
+      - severe
+      type: string
+      description: |-
+        * `mild` - Légère
+        * `moderate` - Modérée
+        * `severe` - Sévère
+    AllergyTypeEnum:
+      enum:
+      - drug
+      - food
+      - environment
+      - other
+      type: string
+      description: |-
+        * `drug` - Médicamenteuse
+        * `food` - Alimentaire
+        * `environment` - Environnementale
+        * `other` - Autre
+    Antecedent:
+      type: object
+      description: 'An antecedent (EF-19). Clinical: doctor only (RG-30).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          type: string
+          format: uuid
+          readOnly: true
+        is_archived:
+          type: boolean
+          readOnly: true
+          title: Archivé
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        type:
+          $ref: '#/components/schemas/AntecedentTypeEnum'
+        label:
+          type: string
+          title: Libellé
+          maxLength: 200
+        date:
+          type: string
+          format: date
+          nullable: true
+        remark:
+          type: string
+          title: Remarque
+          maxLength: 1000
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - created_at
+      - id
+      - is_archived
+      - label
+      - patient
+      - type
+      - updated_at
+    AntecedentRequest:
+      type: object
+      description: 'An antecedent (EF-19). Clinical: doctor only (RG-30).'
+      properties:
+        type:
+          $ref: '#/components/schemas/AntecedentTypeEnum'
+        label:
+          type: string
+          minLength: 1
+          title: Libellé
+          maxLength: 200
+        date:
+          type: string
+          format: date
+          nullable: true
+        remark:
+          type: string
+          title: Remarque
+          maxLength: 1000
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - label
+      - type
+    AntecedentTypeEnum:
+      enum:
+      - medical
+      - surgical
+      - family
+      - habit
+      type: string
+      description: |-
+        * `medical` - Médical
+        * `surgical` - Chirurgical
+        * `family` - Familial
+        * `habit` - Habitude de vie
+    AntecedentsByType:
+      type: object
+      description: 'EF-19: the four structured lists.'
+      properties:
+        medical:
+          type: array
+          items:
+            $ref: '#/components/schemas/Antecedent'
+          readOnly: true
+        surgical:
+          type: array
+          items:
+            $ref: '#/components/schemas/Antecedent'
+          readOnly: true
+        family:
+          type: array
+          items:
+            $ref: '#/components/schemas/Antecedent'
+          readOnly: true
+        habit:
+          type: array
+          items:
+            $ref: '#/components/schemas/Antecedent'
+          readOnly: true
+      required:
+      - family
+      - habit
+      - medical
+      - surgical
     AppIdEnum:
       enum:
       - patients
@@ -4000,6 +5550,29 @@ components:
       required:
       - default_duration
       - label
+    AttachmentMediaTypeEnum:
+      enum:
+      - application/pdf
+      - image/jpeg
+      - image/png
+      type: string
+      description: |-
+        * `application/pdf` - PDF
+        * `image/jpeg` - JPEG
+        * `image/png` - PNG
+    AttachmentUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: PDF, JPG ou PNG, 10 Mo au plus ; le type réel est vérifié (EF-24).
+        title:
+          type: string
+          description: 'Par défaut : nom du fichier.'
+          maxLength: 150
+      required:
+      - file
     AuditActionEnum:
       enum:
       - login.success
@@ -4168,6 +5741,23 @@ components:
       - closed_reason
       - date
       - open
+    BloodPressure:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date-time
+          readOnly: true
+        systolic:
+          type: integer
+          readOnly: true
+        diastolic:
+          type: integer
+          readOnly: true
+      required:
+      - date
+      - diastolic
+      - systolic
     CancelRequest:
       type: object
       properties:
@@ -4410,6 +6000,86 @@ components:
         * `CNOPS` - CNOPS
         * `AMO_TADAMON` - AMO Tadamon
         * `OTHER` - Autre organisme
+    CurrentTreatment:
+      type: object
+      description: 'A current treatment (EF-21). Clinical: doctor only (RG-30).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          type: string
+          format: uuid
+          readOnly: true
+        is_archived:
+          type: boolean
+          readOnly: true
+          title: Archivé
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        medication:
+          type: string
+          title: Médicament
+          maxLength: 200
+        dosage:
+          type: string
+          title: Posologie
+          maxLength: 200
+        start_date:
+          type: string
+          format: date
+          title: Début
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          title: Fin
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - created_at
+      - id
+      - is_archived
+      - medication
+      - patient
+      - start_date
+      - updated_at
+    CurrentTreatmentRequest:
+      type: object
+      description: 'A current treatment (EF-21). Clinical: doctor only (RG-30).'
+      properties:
+        medication:
+          type: string
+          minLength: 1
+          title: Médicament
+          maxLength: 200
+        dosage:
+          type: string
+          title: Posologie
+          maxLength: 200
+        start_date:
+          type: string
+          format: date
+          title: Début
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          title: Fin
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - medication
+      - start_date
     DayClosingItemRequest:
       type: object
       properties:
@@ -4531,6 +6201,100 @@ components:
       - signature
       - stamp
       - version
+    Document:
+      type: object
+      description: 'A patient document, without its bytes (EF-24). Clinical: doctor
+        only (RG-30).'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          type: string
+          format: uuid
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/DocumentTypeEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+          title: Titre
+        file_name:
+          type: string
+          readOnly: true
+          title: Nom du fichier
+        media_type:
+          allOf:
+          - $ref: '#/components/schemas/AttachmentMediaTypeEnum'
+          readOnly: true
+          title: Type de fichier
+        size:
+          type: integer
+          readOnly: true
+          title: Taille (octets)
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DocumentStatusEnum'
+          readOnly: true
+          title: Statut
+        author:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Auteur
+        author_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - author
+      - author_name
+      - created_at
+      - file_name
+      - id
+      - media_type
+      - patient
+      - size
+      - status
+      - title
+      - type
+      - version
+    DocumentStatusEnum:
+      enum:
+      - active
+      - archived
+      type: string
+      description: |-
+        * `active` - Actif
+        * `archived` - Archivé
+    DocumentTypeEnum:
+      enum:
+      - attachment
+      type: string
+      description: '* `attachment` - Pièce jointe'
+    DownloadLink:
+      type: object
+      properties:
+        url:
+          type: string
+          readOnly: true
+          description: Chemin relatif de l’API.
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - expires_at
+      - url
     DuplicateCandidate:
       type: object
       properties:
@@ -4777,6 +6541,32 @@ components:
       - last_name
       - must_change_password
       - role
+    MedicalRecord:
+      type: object
+      properties:
+        patient_id:
+          type: string
+          format: uuid
+          readOnly: true
+        allergies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Allergy'
+          readOnly: true
+        antecedents:
+          allOf:
+          - $ref: '#/components/schemas/AntecedentsByType'
+          readOnly: true
+        treatments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrentTreatment'
+          readOnly: true
+      required:
+      - allergies
+      - antecedents
+      - patient_id
+      - treatments
     MergeRequest:
       type: object
       description: 'EF-16: the kept file is the one in the URL; both versions are
@@ -5001,6 +6791,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AgendaDoctor'
+    PaginatedAllergyList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Allergy'
+    PaginatedAntecedentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Antecedent'
     PaginatedAppointmentList:
       type: object
       required:
@@ -5093,6 +6929,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Closure'
+    PaginatedCurrentTreatmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrentTreatment'
     PaginatedDoctorList:
       type: object
       required:
@@ -5116,6 +6975,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Doctor'
+    PaginatedDocumentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
     PaginatedPatientList:
       type: object
       required:
@@ -5139,6 +7021,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Patient'
+    PaginatedTimelineEntryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEntry'
     PaginatedUserList:
       type: object
       required:
@@ -5212,6 +7117,53 @@ components:
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
         is_active:
           type: boolean
+        version:
+          type: integer
+          minimum: 1
+    PatchedAllergyRequest:
+      type: object
+      description: 'A structured allergy (EF-20). Clinical: doctor only (RG-30).'
+      properties:
+        substance:
+          type: string
+          minLength: 1
+          maxLength: 120
+        dci_or_class:
+          type: string
+          title: DCI ou classe
+          maxLength: 120
+        type:
+          $ref: '#/components/schemas/AllergyTypeEnum'
+        reaction:
+          type: string
+          title: Réaction
+          maxLength: 200
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/AllergySeverityEnum'
+          title: Sévérité
+        version:
+          type: integer
+          minimum: 1
+    PatchedAntecedentRequest:
+      type: object
+      description: 'An antecedent (EF-19). Clinical: doctor only (RG-30).'
+      properties:
+        type:
+          $ref: '#/components/schemas/AntecedentTypeEnum'
+        label:
+          type: string
+          minLength: 1
+          title: Libellé
+          maxLength: 200
+        date:
+          type: string
+          format: date
+          nullable: true
+        remark:
+          type: string
+          title: Remarque
+          maxLength: 1000
         version:
           type: integer
           minimum: 1
@@ -5316,6 +7268,31 @@ components:
           type: string
           format: uuid
           nullable: true
+        version:
+          type: integer
+          minimum: 1
+    PatchedCurrentTreatmentRequest:
+      type: object
+      description: 'A current treatment (EF-21). Clinical: doctor only (RG-30).'
+      properties:
+        medication:
+          type: string
+          minLength: 1
+          title: Médicament
+          maxLength: 200
+        dosage:
+          type: string
+          title: Posologie
+          maxLength: 200
+        start_date:
+          type: string
+          format: date
+          title: Début
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          title: Fin
         version:
           type: integer
           minimum: 1
@@ -5742,6 +7719,55 @@ components:
       - id
       - last_name
       - status
+    RecordExport:
+      type: object
+      properties:
+        exported_at:
+          type: string
+          format: date-time
+          readOnly: true
+        patient:
+          allOf:
+          - $ref: '#/components/schemas/Patient'
+          readOnly: true
+        allergies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Allergy'
+          readOnly: true
+        antecedents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Antecedent'
+          readOnly: true
+        treatments:
+          type: array
+          items:
+            $ref: '#/components/schemas/CurrentTreatment'
+          readOnly: true
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+          readOnly: true
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEntry'
+          readOnly: true
+        vitals:
+          allOf:
+          - $ref: '#/components/schemas/VitalsSeries'
+          readOnly: true
+      required:
+      - allergies
+      - antecedents
+      - attachments
+      - exported_at
+      - patient
+      - timeline
+      - treatments
+      - vitals
     RoleChangeRequest:
       type: object
       description: 'Body of the status actions: the version the client read (RG-26).'
@@ -5882,6 +7908,42 @@ components:
       - changed_by_name
       - from_status
       - to_status
+    TimelineEntry:
+      type: object
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/TimelineEntryKindEnum'
+          readOnly: true
+        id:
+          type: string
+          readOnly: true
+        date:
+          type: string
+          format: date-time
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        detail:
+          type: string
+          readOnly: true
+      required:
+      - date
+      - detail
+      - id
+      - kind
+      - title
+    TimelineEntryKindEnum:
+      enum:
+      - consultation
+      - document
+      - vitals
+      type: string
+      description: |-
+        * `consultation` - consultation
+        * `document` - document
+        * `vitals` - vitals
     User:
       type: object
       description: An account as the administrator sees it. No password hash, no lockout
@@ -6015,6 +8077,51 @@ components:
           minimum: 1
       required:
       - version
+    VitalValue:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date-time
+          readOnly: true
+        value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - date
+      - value
+    VitalsSeries:
+      type: object
+      description: 'EF-23: weight (kg), BMI, blood pressure (mmHg) and glycemia (g/L),
+        oldest first.'
+      properties:
+        weight:
+          type: array
+          items:
+            $ref: '#/components/schemas/VitalValue'
+          readOnly: true
+        bmi:
+          type: array
+          items:
+            $ref: '#/components/schemas/VitalValue'
+          readOnly: true
+        blood_pressure:
+          type: array
+          items:
+            $ref: '#/components/schemas/BloodPressure'
+          readOnly: true
+        glycemia:
+          type: array
+          items:
+            $ref: '#/components/schemas/VitalValue'
+          readOnly: true
+      required:
+      - blood_pressure
+      - bmi
+      - glycemia
+      - weight
     WeekdayEnum:
       enum:
       - 0

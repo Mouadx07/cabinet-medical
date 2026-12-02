@@ -221,6 +221,12 @@ SPECTACULAR_SETTINGS = {
         "SexEnum": "patients.models.Sex",
         "CoverageOrganismEnum": "patients.models.CoverageOrganism",
         "DuplicateMatchEnum": "patients.services.Match.CHOICES",
+        "AntecedentTypeEnum": "records.models.AntecedentType",
+        "AllergyTypeEnum": "records.models.AllergyType",
+        "AllergySeverityEnum": "records.models.AllergySeverity",
+        "DocumentTypeEnum": "documents.models.DocumentType",
+        "DocumentStatusEnum": "documents.models.DocumentStatus",
+        "AttachmentMediaTypeEnum": "documents.models.AttachmentMediaType",
     },
 }
 
