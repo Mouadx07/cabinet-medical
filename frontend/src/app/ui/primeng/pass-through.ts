@@ -57,6 +57,18 @@ export const TOAST_PASS_THROUGH: ToastPassThrough = {
   closeIcon: { class: 'h-3 w-3' },
 };
 
+/**
+ * Undo toast (EF-28): same look, but at the bottom centre of the screen so it never hides
+ * the other notifications; its message template adds « Annuler l’action » (App).
+ */
+export const UNDO_TOAST_PASS_THROUGH: ToastPassThrough = {
+  ...TOAST_PASS_THROUGH,
+  root: {
+    class:
+      'fixed bottom-4 left-1/2 z-50 flex w-[28rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-col gap-2',
+  },
+};
+
 export const MEDICAB_PASS_THROUGH: GlobalPassThrough = {
   toast: TOAST_PASS_THROUGH,
 };

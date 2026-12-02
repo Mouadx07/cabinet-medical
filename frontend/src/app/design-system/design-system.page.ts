@@ -14,6 +14,7 @@ import { Observable, map, of, switchMap, throwError, timer } from 'rxjs';
 
 import { AppTone } from '../core/apps/app-registry';
 import { ApiError } from '../core/http/api-error';
+import { NotificationService } from '../core/notifications/notification.service';
 import { fr } from '../i18n/fr';
 import {
   PRIMARY_BUTTON_CLASS,
@@ -43,6 +44,7 @@ import {
   groupRows,
   listQueryParams,
 } from '../ui/list-view/list-view.model';
+import { CalendarViewDemo } from './calendar-view-demo';
 import { FormViewDemo } from './form-view-demo';
 import { KitGallery } from './kit-gallery';
 
@@ -150,6 +152,7 @@ interface ColorToken {
     KanbanCardTemplate,
     KanbanCard,
     FormViewDemo,
+    CalendarViewDemo,
     KitGallery,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -322,6 +325,14 @@ interface ColorToken {
             {{ text.showToast(severity.label) }}
           </button>
         }
+        <button
+          type="button"
+          data-testid="undo-toast-demo"
+          [class]="secondaryClass"
+          (click)="showUndo()"
+        >
+          {{ text.undoToast }}
+        </button>
       </div>
 
       <h2 class="mt-8 text-lg font-bold">{{ text.forms }}</h2>
@@ -543,6 +554,10 @@ interface ColorToken {
       <p class="mt-1 text-sm text-text-muted">{{ text.chatterBody }}</p>
       <mc-form-view-demo class="mt-4" />
 
+      <h2 class="mt-8 text-lg font-bold">{{ text.calendarView }}</h2>
+      <p class="mt-2 text-sm text-text-muted">{{ text.calendarViewBody }}</p>
+      <mc-calendar-view-demo class="mt-4" />
+
       <mc-kit-gallery />
     </main>
   `,
@@ -556,6 +571,7 @@ export class DesignSystemPage implements HasUnsavedChanges {
   }
 
   private readonly messages = inject(MessageService);
+  private readonly notifications = inject(NotificationService);
   protected readonly text = fr.pages.designSystem;
   protected readonly inputClass = INPUT_CLASS;
   protected readonly primaryClass = PRIMARY_BUTTON_CLASS;
@@ -880,5 +896,12 @@ export class DesignSystemPage implements HasUnsavedChanges {
 
   protected showToast(severity: 'success' | 'info' | 'warn' | 'error'): void {
     this.messages.add({ severity, summary: this.text.toastSummary, detail: this.text.toastDetail });
+  }
+
+  /** EF-28: the undo toast of the agenda (5 s, bottom centre). */
+  protected showUndo(): void {
+    this.notifications.undoable(this.text.undoToastDetail, () =>
+      this.notifications.success(this.text.undoToastDone),
+    );
   }
 }

@@ -6,6 +6,7 @@ import { MessageService } from 'primeng/api';
 
 import { settle } from '../core/auth/testing/auth-fakes';
 import { APPS } from '../core/apps/app-registry';
+import { NotificationService } from '../core/notifications/notification.service';
 import { fr } from '../i18n/fr';
 import { query } from '../testing/dom';
 import { DesignSystemPage } from './design-system.page';
@@ -91,6 +92,17 @@ describe('DesignSystemPage (cahier §9.6, L-04)', () => {
     for (const state of ['data', 'loading', 'empty', 'error', 'readonly']) {
       expect(demo.querySelector(`[data-chatter-state="${state}"]`)).not.toBeNull();
     }
+  });
+
+  it('test_ef25_shows_the_calendar_view_with_its_states_and_the_undo_toast', () => {
+    const demo = query(el(), '[data-testid="calendar-view-demo"]');
+    expect(demo.querySelector('[data-testid="calendar-title"]')).not.toBeNull();
+    for (const state of ['data', 'loading', 'empty', 'error']) {
+      expect(el().querySelector(`[data-calendar-state="${state}"]`)).not.toBeNull();
+    }
+    const undoable = vi.spyOn(TestBed.inject(NotificationService), 'undoable');
+    query<HTMLButtonElement>(el(), '[data-testid="undo-toast-demo"]').click();
+    expect(undoable).toHaveBeenCalledWith(text.undoToastDetail, expect.any(Function));
   });
 
   it('D-06 the dark preview applies the dark tokens to this page only', () => {

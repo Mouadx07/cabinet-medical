@@ -4,6 +4,7 @@
 export type { Act } from './models/act';
 export type { ActWriteRequest } from './models/act-write-request';
 export type { AgendaAppointmentType } from './models/agenda-appointment-type';
+export type { AgendaDoctor } from './models/agenda-doctor';
 export type { AppIdEnum } from './models/app-id-enum';
 export type { Appointment } from './models/appointment';
 export type { AppointmentColorEnum } from './models/appointment-color-enum';
@@ -57,6 +58,7 @@ export type { OpeningHours } from './models/opening-hours';
 export type { OpeningWeekWriteRequest } from './models/opening-week-write-request';
 export type { PaginatedActList } from './models/paginated-act-list';
 export type { PaginatedAgendaAppointmentTypeList } from './models/paginated-agenda-appointment-type-list';
+export type { PaginatedAgendaDoctorList } from './models/paginated-agenda-doctor-list';
 export type { PaginatedAppointmentList } from './models/paginated-appointment-list';
 export type { PaginatedAppointmentTypeList } from './models/paginated-appointment-type-list';
 export type { PaginatedAuditEventList } from './models/paginated-audit-event-list';

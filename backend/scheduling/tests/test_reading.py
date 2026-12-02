@@ -7,7 +7,8 @@ import pytest
 from django.utils.dateparse import parse_datetime
 from rest_framework.test import APIClient
 
-from accounts.models import User
+from accounts.models import Role, User
+from accounts.tests.factories import UserFactory
 from patients.models import Patient
 from patients.tests.factories import PatientFactory
 from scheduling import services
@@ -261,3 +262,20 @@ def test_d46_patient_without_upcoming_appointment_has_null(
     body = client_for(secretary).get(f"/api/patients/{patient.pk}").json()
 
     assert body["next_appointment_at"] is None
+
+
+def test_ef25_agenda_doctors_lists_only_active_doctors(
+    client_for: Client, secretary: User, doctor: User, other_doctor: User, manager: User
+) -> None:
+    UserFactory.create(role=Role.MEDECIN, first_name="Ancien", last_name="Médecin", is_active=False)
+    UserFactory.create(role=Role.ADMIN, first_name="Admin", last_name="Technique")
+
+    response = client_for(secretary).get("/api/agenda/doctors")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["count"] == 2
+    assert body["results"] == [
+        {"id": str(doctor.pk), "full_name": "Karim Benali"},
+        {"id": str(other_doctor.pk), "full_name": "Nadia Tazi"},
+    ]

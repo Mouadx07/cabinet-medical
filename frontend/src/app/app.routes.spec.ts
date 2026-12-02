@@ -110,6 +110,16 @@ describe('app routes', () => {
           version: 1,
         }),
       );
+    // T-27: the agenda loads its doctors, types and calendar.
+    backend
+      .match((req) => ['/api/agenda/doctors', '/api/appointment-types'].includes(req.url))
+      .forEach((req) => req.flush({ count: 0, next: null, previous: null, results: [] }));
+    backend
+      .match((req) => req.url === '/api/appointments/calendar')
+      .forEach((req) => req.flush([]));
+    backend
+      .match((req) => req.url === '/api/agenda/availability')
+      .forEach((req) => req.flush({ days: [] }));
     backend.verify();
   });
 
@@ -152,11 +162,34 @@ describe('app routes', () => {
   });
 
   it('ENF-27 an app still to build renders the app placeholder', async () => {
+    // Agenda was the example until T-27 built it; billing is still to build (T-41).
     await signInAs('SECRETAIRE');
-    const { text } = await navigate('/apps/agenda');
+    const { text } = await navigate('/apps/billing');
 
-    expect(text).toContain(fr.apps.agenda);
+    expect(text).toContain(fr.apps.billing);
     expect(text).toContain(fr.pages.appPlaceholder.pending);
+  });
+
+  it('test_ef25_agenda_is_lazy_loaded_for_its_roles_and_forbidden_to_admin', async () => {
+    await signInAs('ADMIN');
+    const { harness } = await navigate('/apps/agenda');
+    expect(TestBed.inject(Router).url).toBe('/403');
+
+    await signInAs('SECRETAIRE');
+    await harness.navigateByUrl('/apps/agenda');
+    harness.detectChanges();
+    expect((harness.routeNativeElement as HTMLElement).textContent).toContain(
+      fr.pages.agenda.doctorFilter,
+    );
+    expect(TestBed.inject(Title).getTitle()).toBe('Agenda · MediCAB');
+  });
+
+  it('test_s9_4_agenda_route_has_unsaved_changes_guard', async () => {
+    const { default: agendaRoutes } = await import('./apps/agenda/agenda.routes');
+    const { unsavedChangesGuard } = await import('./ui/form-view/unsaved-changes.guard');
+    expect(
+      agendaRoutes.filter((route) => route.canDeactivate?.includes(unsavedChangesGuard)),
+    ).toHaveLength(1);
   });
 
   it('test_ef12_patients_routes_forbidden_to_responsable_and_admin', async () => {

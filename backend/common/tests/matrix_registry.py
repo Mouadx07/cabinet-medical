@@ -394,6 +394,7 @@ ENDPOINT_CASES: list[EndpointCase] = [
     EndpointCase("agenda.view", "get", f"/api/appointments/calendar?{AGENDA_DAYS}"),
     EndpointCase("agenda.view", "get", AVAILABILITY),
     EndpointCase("agenda.view", "get", "/api/appointment-types"),
+    EndpointCase("agenda.view", "get", "/api/agenda/doctors"),
     EndpointCase("agenda.view", "get", "/api/appointments/{obj}", make_object=_appointment),
     *_agenda_scoped("post", "/api/appointments", make_object=None, make_payload=_new_appointment),
     *_agenda_scoped("patch", "/api/appointments/{obj}", {"reason": "Contrôle", "version": 1}),

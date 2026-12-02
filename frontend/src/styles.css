@@ -4,6 +4,8 @@
 @import './styles/tokens.css';
 /* Positioning of CDK overlays (systray menus); the look comes from our tokens. */
 @import '@angular/cdk/overlay-prebuilt.css';
+/* Calendar view of the kit (FullCalendar dressed with the tokens). */
+@import './styles/calendar.css';
 
 /* Fonts served from our own bundle. unicode-range in these files means the browser
    only downloads the subsets a page actually uses. Inter 400/500/600 for text (700 kept

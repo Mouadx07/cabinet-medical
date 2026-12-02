@@ -6,6 +6,7 @@
     GET  /api/appointments/<id>                  one appointment and its history (EF-30)
     GET  /api/agenda/availability                opening hours and busy slots per day (EF-25)
     GET  /api/appointment-types                  active types for booking (EF-26)
+    GET  /api/agenda/doctors                     active doctors: filter and booking (EF-25)
 - `appointments.manage` (Secrétaire; Médecin on their own agenda — D-08):
     POST  /api/appointments                      book (EF-26, EF-27)
     PATCH /api/appointments/<id>                 move, resize, edit (EF-28)
@@ -34,6 +35,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.models import Role, User
 from accounts.serializers import VersionSerializer
 from common.errors import BusinessRuleError
 from common.permissions import HasAction
@@ -43,6 +45,7 @@ from scheduling.filters import AppointmentFilter
 from scheduling.models import Appointment
 from scheduling.serializers import (
     AgendaAppointmentTypeSerializer,
+    AgendaDoctorSerializer,
     AppointmentConflictErrorSerializer,
     AppointmentCreateSerializer,
     AppointmentDetailSerializer,
@@ -355,3 +358,25 @@ class AgendaAppointmentTypeListView(generics.ListAPIView[AppointmentType]):
 
     def get_queryset(self) -> QuerySet[AppointmentType]:
         return AppointmentType.objects.filter(is_active=True).order_by("label")
+
+
+@extend_schema_view(
+    get=extend_schema(
+        operation_id="agenda_doctors_list",
+        summary="Médecins de l’agenda (EF-25, EF-26)",
+        description=(
+            "Médecins actifs, triés par nom, 25 par page (D-05) : filtre de l’agenda et "
+            "champ « Médecin » de la prise de rendez-vous. Identifiant et nom seulement."
+        ),
+        responses={200: AgendaDoctorSerializer(many=True), **READ_ERRORS},
+    )
+)
+class AgendaDoctorListView(generics.ListAPIView[User]):
+    permission_classes = [HasAction(VIEW)]
+    serializer_class = AgendaDoctorSerializer
+    filterset_class = None
+
+    def get_queryset(self) -> QuerySet[User]:
+        return User.objects.filter(role=Role.MEDECIN, is_active=True).order_by(
+            "last_name", "first_name", "email"
+        )

@@ -197,6 +197,13 @@ class AgendaAppointmentTypeSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class AgendaDoctorSerializer(serializers.Serializer):
+    """An active doctor of the agenda: filter and booking field (EF-25, EF-26)."""
+
+    id = serializers.UUIDField(read_only=True)
+    full_name = serializers.CharField(source="get_full_name", read_only=True)
+
+
 class SlotSuggestionSerializer(serializers.Serializer):
     start = serializers.DateTimeField()
     end = serializers.DateTimeField()
