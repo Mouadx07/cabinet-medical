@@ -6,6 +6,7 @@ import { fr } from '../../i18n/fr';
 import { AppIcon } from '../../ui/app-icon/app-icon';
 import { FOCUS_SEARCH_STATE } from '../launcher/launcher.page';
 import { Systray } from '../systray/systray';
+import { FreshnessIndicator } from './freshness-indicator';
 
 /**
  * Top bar of every app (cahier §9.3, D-42): grid button back to the launcher, tinted app
@@ -14,7 +15,7 @@ import { Systray } from '../systray/systray';
  */
 @Component({
   selector: 'mc-app-navbar',
-  imports: [RouterLink, RouterLinkActive, AppIcon, Systray],
+  imports: [RouterLink, RouterLinkActive, AppIcon, FreshnessIndicator, Systray],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown)': 'onDocumentKeydown($event)' },
   template: `
@@ -61,6 +62,7 @@ import { Systray } from '../systray/systray';
         </nav>
       }
       <div class="ml-auto flex items-center gap-2.5">
+        <mc-freshness-indicator />
         <button
           type="button"
           class="grid size-9 place-items-center rounded-control border border-border bg-surface text-text-muted hover:bg-bg"

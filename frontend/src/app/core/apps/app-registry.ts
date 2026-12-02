@@ -77,7 +77,10 @@ export const APP_MENUS: Readonly<Record<AppId, readonly AppMenu[]>> = {
     { label: fr.pages.patients.menus.archived, path: '/apps/patients/archives' },
   ],
   agenda: [],
-  'waiting-room': [],
+  'waiting-room': [
+    { label: fr.pages.waitingRoom.menus.today, path: '/apps/waiting-room', exact: true },
+    { label: fr.pages.waitingRoom.menus.dayClosing, path: '/apps/waiting-room/cloture' },
+  ],
   consultations: [],
   prescriptions: [],
   billing: [],

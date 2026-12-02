@@ -120,6 +120,10 @@ describe('app routes', () => {
     backend
       .match((req) => req.url === '/api/agenda/availability')
       .forEach((req) => req.flush({ days: [] }));
+    // T-28: the day-closing wizard loads today's confirmed appointments.
+    backend
+      .match((req) => req.url === '/api/appointments/day-closing')
+      .forEach((req) => req.flush([]));
     backend.verify();
   });
 
@@ -182,6 +186,40 @@ describe('app routes', () => {
       fr.pages.agenda.doctorFilter,
     );
     expect(TestBed.inject(Title).getTitle()).toBe('Agenda · MediCAB');
+  });
+
+  it('test_ef31_ef32_waiting_room_routes_forbidden_to_responsable_and_admin', async () => {
+    const urls = ['/apps/waiting-room', '/apps/waiting-room/cloture'];
+    const harness = await RouterTestingHarness.create();
+    for (const role of ['RESPONSABLE', 'ADMIN'] as const) {
+      await signInAs(role);
+      for (const url of urls) {
+        await harness.navigateByUrl(url);
+        expect(TestBed.inject(Router).url).toBe('/403');
+      }
+    }
+    for (const role of ['SECRETAIRE', 'MEDECIN'] as const) {
+      await signInAs(role);
+      await harness.navigateByUrl('/apps/waiting-room');
+      harness.detectChanges();
+      expect(TestBed.inject(Router).url).toBe('/apps/waiting-room');
+      expect((harness.routeNativeElement as HTMLElement).textContent).toContain(
+        fr.pages.waitingRoom.title,
+      );
+      await harness.navigateByUrl('/apps/waiting-room/cloture');
+      harness.detectChanges();
+      expect(TestBed.inject(Router).url).toBe('/apps/waiting-room/cloture');
+      expect((harness.routeNativeElement as HTMLElement).textContent).toContain(
+        fr.pages.waitingRoom.dayClosing.title,
+      );
+      expect(TestBed.inject(Title).getTitle()).toBe('Clôture de journée · MediCAB');
+    }
+  });
+
+  it('test_ef31_consultation_route_opened_by_call_exists_for_doctor', async () => {
+    await signInAs('MEDECIN');
+    await navigate('/apps/consultations/nouvelle?rendez-vous=a-1');
+    expect(TestBed.inject(Router).url).toBe('/apps/consultations/nouvelle?rendez-vous=a-1');
   });
 
   it('test_s9_4_agenda_route_has_unsaved_changes_guard', async () => {
