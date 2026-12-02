@@ -27,6 +27,7 @@ class EndpointCase:
     payload: dict[str, Any] | None = None
     make_object: Callable[[User], Any] | None = None
     scope: Literal["self", "other"] = "self"
+    format: Literal["json", "multipart"] = "json"
 
     @property
     def id(self) -> str:
@@ -108,6 +109,35 @@ NEW_ACCOUNT = {
     "role": "SECRETAIRE",
     "password": "Cabinet-Provisoire-2026",
 }
+
+
+def _closure(owner: User) -> Any:
+    from settings_app.tests.factories import ClosureFactory
+
+    return ClosureFactory.create()
+
+
+def _act(owner: User) -> Any:
+    from settings_app.tests.factories import ActFactory
+
+    return ActFactory.create()
+
+
+def _appointment_type(owner: User) -> Any:
+    from settings_app.tests.factories import AppointmentTypeFactory
+
+    return AppointmentTypeFactory.create()
+
+
+NEW_CLOSURE = {
+    "kind": "closure",
+    "start_date": "2027-02-01",
+    "end_date": "2027-02-02",
+    "reason": "Travaux",
+}
+NEW_ACT = {"code": "ECG", "label": "Électrocardiogramme", "price": "150.00"}
+NEW_APPOINTMENT_TYPE = {"label": "Téléconsultation", "default_duration": 15, "color": "teal"}
+CLOSED_WEEK = {"days": [{"weekday": day, "is_open": False, "version": 1} for day in range(7)]}
 
 
 def _scoped(
@@ -215,4 +245,66 @@ ENDPOINT_CASES: list[EndpointCase] = [
     # T-13: launcher cards and systray bell, every role (D-04, D-42).
     EndpointCase("home.view", "get", "/api/home"),
     EndpointCase("home.view", "get", "/api/notifications"),
+    # T-24: clinic settings, Responsable only (§3.2, D-02, D-09).
+    EndpointCase("settings.manage", "get", "/api/settings/clinic"),
+    EndpointCase(
+        "settings.manage",
+        "patch",
+        "/api/settings/clinic",
+        {"name": "Cabinet Al Amal", "version": 1},
+        format="multipart",
+    ),
+    EndpointCase("settings.manage", "get", "/api/settings/opening-hours"),
+    EndpointCase("settings.manage", "put", "/api/settings/opening-hours", CLOSED_WEEK),
+    EndpointCase("settings.manage", "get", "/api/settings/closures"),
+    EndpointCase("settings.manage", "post", "/api/settings/closures", NEW_CLOSURE),
+    EndpointCase("settings.manage", "get", "/api/settings/closures/{obj}", make_object=_closure),
+    EndpointCase(
+        "settings.manage",
+        "patch",
+        "/api/settings/closures/{obj}",
+        {"reason": "Inventaire", "version": 1},
+        make_object=_closure,
+    ),
+    EndpointCase(
+        "settings.manage", "post", "/api/settings/closures/{obj}/cancel", {"version": 1}, _closure
+    ),
+    EndpointCase("settings.manage", "get", "/api/settings/appointment-types"),
+    EndpointCase(
+        "settings.manage", "post", "/api/settings/appointment-types", NEW_APPOINTMENT_TYPE
+    ),
+    EndpointCase(
+        "settings.manage",
+        "get",
+        "/api/settings/appointment-types/{obj}",
+        make_object=_appointment_type,
+    ),
+    EndpointCase(
+        "settings.manage",
+        "patch",
+        "/api/settings/appointment-types/{obj}",
+        {"default_duration": 25, "version": 1},
+        make_object=_appointment_type,
+    ),
+    EndpointCase("settings.manage", "get", "/api/settings/acts"),
+    EndpointCase("settings.manage", "post", "/api/settings/acts", NEW_ACT),
+    EndpointCase("settings.manage", "get", "/api/settings/acts/{obj}", make_object=_act),
+    EndpointCase(
+        "settings.manage",
+        "patch",
+        "/api/settings/acts/{obj}",
+        {"price": "220.00", "version": 1},
+        make_object=_act,
+    ),
+    EndpointCase("settings.manage", "delete", "/api/settings/acts/{obj}", make_object=_act),
+    EndpointCase("settings.manage", "get", "/api/settings/doctors"),
+    EndpointCase("settings.manage", "get", "/api/settings/doctors/{obj}", make_object=_account),
+    EndpointCase(
+        "settings.manage",
+        "patch",
+        "/api/settings/doctors/{obj}",
+        {"inpe": "123456789"},
+        make_object=_account,
+        format="multipart",
+    ),
 ]

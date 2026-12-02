@@ -67,6 +67,21 @@ describe('app routes', () => {
     backend
       .match((req) => req.url === '/api/patients')
       .forEach((req) => req.flush({ count: 0, results: [] }));
+    // T-24: the Paramètres app opens on the clinic header.
+    backend
+      .match((req) => req.url === '/api/settings/clinic')
+      .forEach((req) =>
+        req.flush({
+          id: 'clinic-1',
+          name: 'Cabinet médical',
+          address: '',
+          phone: '',
+          document_mentions: '',
+          logo: null,
+          updated_at: '2026-12-01T09:00:00Z',
+          version: 1,
+        }),
+      );
     backend.verify();
   });
 

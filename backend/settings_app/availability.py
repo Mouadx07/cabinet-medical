@@ -1,0 +1,61 @@
+"""RG-09: an appointment is inside the opening hours, outside the break, outside public
+holidays and clinic closures, and outside the leave of its doctor.
+
+`unavailability_reason` is the single check used by scheduling (T-26). Datetimes are
+compared in Africa/Casablanca (the clinic's time zone), whatever zone they come in.
+"""
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Any
+
+from django.db.models import Q
+from django.utils import timezone
+
+from settings_app.models import Closure, OpeningHours
+
+
+class Unavailable(StrEnum):
+    OUTSIDE_OPENING_HOURS = "outside_opening_hours"
+    DURING_BREAK = "during_break"
+    CLINIC_CLOSED = "clinic_closed"
+    DOCTOR_ON_LEAVE = "doctor_on_leave"
+
+
+MESSAGES = {
+    Unavailable.OUTSIDE_OPENING_HOURS: "Ce créneau est en dehors des horaires d’ouverture.",
+    Unavailable.DURING_BREAK: "Ce créneau tombe pendant la pause du cabinet.",
+    Unavailable.CLINIC_CLOSED: "Le cabinet est fermé ce jour-là (jour férié ou fermeture).",
+    Unavailable.DOCTOR_ON_LEAVE: "Le médecin est absent ce jour-là (congé).",
+}
+
+
+def unavailability_reason(doctor_id: Any, start: datetime, end: datetime) -> Unavailable | None:
+    """Why `[start, end)` cannot be booked for `doctor_id`, or None when it can."""
+    local_start = timezone.localtime(start)
+    local_end = timezone.localtime(end)
+    day = local_start.date()
+    # It must fit in one day's opening hours (a day closes before midnight).
+    if local_end <= local_start or local_end.date() != day:
+        return Unavailable.OUTSIDE_OPENING_HOURS
+
+    closures = Closure.objects.filter(is_active=True, start_date__lte=day, end_date__gte=day)
+    if closures.filter(doctor__isnull=True).exists():
+        return Unavailable.CLINIC_CLOSED
+    if doctor_id is not None and closures.filter(Q(doctor_id=doctor_id)).exists():
+        return Unavailable.DOCTOR_ON_LEAVE
+
+    hours = OpeningHours.objects.filter(weekday=day.weekday(), is_open=True).first()
+    if hours is None or hours.start is None or hours.end is None:
+        return Unavailable.OUTSIDE_OPENING_HOURS
+    start_time, end_time = local_start.time(), local_end.time()
+    if start_time < hours.start or end_time > hours.end:
+        return Unavailable.OUTSIDE_OPENING_HOURS
+    if (
+        hours.break_start is not None
+        and hours.break_end is not None
+        and start_time < hours.break_end
+        and end_time > hours.break_start
+    ):
+        return Unavailable.DURING_BREAK
+    return None

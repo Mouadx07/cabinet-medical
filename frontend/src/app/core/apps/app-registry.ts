@@ -84,7 +84,14 @@ export const APP_MENUS: Readonly<Record<AppId, readonly AppMenu[]>> = {
   dashboards: [],
   audit: [],
   users: [],
-  settings: [],
+  settings: [
+    { label: fr.pages.settings.menus.clinic, path: '/apps/settings', exact: true },
+    { label: fr.pages.settings.menus.hours, path: '/apps/settings/horaires' },
+    { label: fr.pages.settings.menus.closures, path: '/apps/settings/fermetures' },
+    { label: fr.pages.settings.menus.types, path: '/apps/settings/types-rendez-vous' },
+    { label: fr.pages.settings.menus.acts, path: '/apps/settings/actes' },
+    { label: fr.pages.settings.menus.doctors, path: '/apps/settings/medecins' },
+  ],
 };
 
 export interface AppEntry {
