@@ -1,0 +1,163 @@
+"""Consultation API (M-06: EF-33 → EF-37, RG-14 → RG-16, D-47). Doctor only (§3.2, RG-30).
+
+GET   /api/consultations                     list, 25 per page (filters patient, doctor, status)
+POST  /api/consultations                     start a draft: from an appointment or the record
+GET   /api/consultations/<id>                one consultation, its amendments, abnormal vitals
+PATCH /api/consultations/<id>                draft autosave, `version` required (author only)
+POST  /api/consultations/<id>/finalize       lock and timestamp (author only)
+POST  /api/consultations/<id>/amendments     append an amendment to a finalized one (author)
+
+No DELETE (RG-27).
+"""
+
+from typing import Any, ClassVar
+
+from django.db.models import QuerySet
+from drf_spectacular.utils import extend_schema, extend_schema_view
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+from common.schemas import ErrorSerializer
+from consultations import services
+from consultations.filters import ConsultationFilter
+from consultations.models import Consultation
+from consultations.serializers import (
+    AmendmentCreateSerializer,
+    AmendmentSerializer,
+    ConsultationConflictErrorSerializer,
+    ConsultationCreateSerializer,
+    ConsultationSerializer,
+    ConsultationUpdateSerializer,
+    FinalizeSerializer,
+)
+
+READ_ERRORS = {401: ErrorSerializer, 403: ErrorSerializer}
+QUERY_ERRORS = {**READ_ERRORS, 400: ErrorSerializer}
+OBJECT_ERRORS = {**READ_ERRORS, 404: ErrorSerializer}
+WRITE_ERRORS = {
+    **OBJECT_ERRORS,
+    400: ErrorSerializer,
+    409: ConsultationConflictErrorSerializer,
+}
+
+
+@extend_schema_view(
+    list=extend_schema(
+        operation_id="consultations_list",
+        summary="Lister les consultations",
+        description="25 par page, les plus récentes d’abord. Filtres : patient, médecin, statut.",
+        responses={200: ConsultationSerializer(many=True), **QUERY_ERRORS},
+    ),
+    retrieve=extend_schema(
+        operation_id="consultations_retrieve",
+        summary="Consulter une consultation et ses avenants (RG-16)",
+        description="`abnormal` liste les constantes à surligner (RG-15).",
+        responses={200: ConsultationSerializer, **OBJECT_ERRORS},
+    ),
+)
+class ConsultationViewSet(
+    mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet[Consultation]
+):
+    serializer_class = ConsultationSerializer
+    filterset_class = ConsultationFilter
+    permission_actions: ClassVar[dict[str, str]] = {
+        "list": "records.view_clinical",
+        "retrieve": "records.view_clinical",
+        "create": "consultations.create",
+        "partial_update": "clinical_drafts.edit",
+        "finalize": "clinical_documents.finalize",
+        "amendments": "clinical_documents.amend",
+    }
+
+    def get_queryset(self) -> QuerySet[Consultation]:
+        return (
+            Consultation.objects.select_related("doctor")
+            .prefetch_related("amendments__author")
+            .order_by("-date", "-created_at")
+        )
+
+    def _payload(self, serializer_class: Any) -> dict[str, Any]:
+        serializer = serializer_class(data=self.request.data, context=self.get_serializer_context())
+        serializer.is_valid(raise_exception=True)
+        return dict(serializer.validated_data)
+
+    def _respond(self, consultation: Consultation, code: int = status.HTTP_200_OK) -> Response:
+        fresh = self.get_queryset().get(pk=consultation.pk)
+        return Response(self.get_serializer(fresh).data, status=code)
+
+    @extend_schema(
+        operation_id="consultations_create",
+        summary="Démarrer une consultation (EF-33)",
+        description=(
+            "Depuis la salle d’attente (`appointment`, rendez-vous « En consultation » : "
+            "sinon 409 `appointment_not_in_consultation`) ou depuis le dossier (`patient`, sans "
+            "rendez-vous). Un rendez-vous donne au plus une consultation (RG-14) : 409 "
+            "`consultation_exists` avec `consultation_id`. Le médecin appelant en est l’auteur."
+        ),
+        request=ConsultationCreateSerializer,
+        responses={201: ConsultationSerializer, **WRITE_ERRORS},
+    )
+    def create(self, request: Request) -> Response:
+        data = self._payload(ConsultationCreateSerializer)
+        consultation = services.create_consultation(
+            request.user, patient=data.get("patient"), appointment=data.get("appointment")
+        )
+        return self._respond(consultation, status.HTTP_201_CREATED)
+
+    @extend_schema(
+        operation_id="consultations_partial_update",
+        summary="Enregistrer le brouillon (EF-34 → EF-36)",
+        description=(
+            "Auteur seulement. `version` obligatoire (RG-26). Constantes hors plage refusées "
+            "(RG-15, systolique > diastolique) ; IMC calculé par le serveur. Consultation "
+            "finalisée : 409 `consultation_finalized` (RG-16)."
+        ),
+        request=ConsultationUpdateSerializer,
+        responses={200: ConsultationSerializer, **WRITE_ERRORS},
+    )
+    def partial_update(self, request: Request, pk: Any = None) -> Response:
+        consultation = self.get_object()
+        data = self._payload(ConsultationUpdateSerializer)
+        version = data.pop("version")
+        updated = services.update_draft(request.user, consultation, version, **data)
+        return self._respond(updated)
+
+    @extend_schema(
+        operation_id="consultations_finalize",
+        summary="Finaliser la consultation (EF-37)",
+        description=(
+            "Auteur seulement. Verrouille et horodate la consultation ; son rendez-vous passe "
+            "« En consultation → Terminé » (D-47). Déjà finalisée : 409 "
+            "`consultation_already_finalized`."
+        ),
+        request=FinalizeSerializer,
+        responses={200: ConsultationSerializer, **WRITE_ERRORS},
+    )
+    @action(detail=True, methods=["post"])
+    def finalize(self, request: Request, pk: Any = None) -> Response:
+        consultation = self.get_object()
+        version = self._payload(FinalizeSerializer)["version"]
+        return self._respond(services.finalize(request.user, consultation, version))
+
+    @extend_schema(
+        operation_id="consultations_amendments_create",
+        summary="Ajouter un avenant (RG-16)",
+        description=(
+            "Auteur seulement, sur une consultation finalisée (sinon 409 "
+            "`consultation_not_finalized`). L’original reste intact ; l’avenant ne se modifie "
+            "ni ne se supprime."
+        ),
+        request=AmendmentCreateSerializer,
+        responses={201: AmendmentSerializer, **WRITE_ERRORS},
+    )
+    @action(detail=True, methods=["post"])
+    def amendments(self, request: Request, pk: Any = None) -> Response:
+        consultation = self.get_object()
+        data = self._payload(AmendmentCreateSerializer)
+        amendment = services.add_amendment(request.user, consultation, **data)
+        return Response(
+            AmendmentSerializer(amendment, context=self.get_serializer_context()).data,
+            status=status.HTTP_201_CREATED,
+        )

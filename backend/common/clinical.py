@@ -20,6 +20,28 @@ CLINICAL_FIELDS: dict[str, tuple[str, ...]] = {
     "records.allergy": ("substance", "dci_or_class", "type", "reaction", "severity"),
     "records.currenttreatment": ("medication", "dosage", "start_date", "end_date"),
     "documents.document": ("type", "title", "file_name", "media_type", "size", "sha256"),
+    # T-30 (EF-33 → EF-37, RG-16): every field of a consultation and of its amendments.
+    "consultations.consultation": (
+        "visit_reason",
+        "anamnesis",
+        "examination",
+        "diagnosis",
+        "icd10_code",
+        "plan",
+        "systolic",
+        "diastolic",
+        "heart_rate",
+        "temperature",
+        "weight",
+        "height",
+        "bmi",
+        "spo2",
+        "glycemia",
+        "abnormal",
+        "ai_sections",
+        "amendments",
+    ),
+    "consultations.amendment": ("text", "motive"),
 }
 
 # D-11 "not clinical" fields, **per model** (the same name can be clinical elsewhere: a

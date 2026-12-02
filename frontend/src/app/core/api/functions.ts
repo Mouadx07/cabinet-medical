@@ -67,6 +67,18 @@ export type { ChatterPatientFeed$Params as ChatterPatientFeed$Params } from './f
 export { chatterPatientFeed as chatterPatientFeed } from './fn/chatter/chatter-patient-feed';
 export type { ChatterPatientAddNote$Params as ChatterPatientAddNote$Params } from './fn/chatter/chatter-patient-add-note';
 export { chatterPatientAddNote as chatterPatientAddNote } from './fn/chatter/chatter-patient-add-note';
+export type { ConsultationsList$Params as ConsultationsList$Params } from './fn/consultations/consultations-list';
+export { consultationsList as consultationsList } from './fn/consultations/consultations-list';
+export type { ConsultationsCreate$Params as ConsultationsCreate$Params } from './fn/consultations/consultations-create';
+export { consultationsCreate as consultationsCreate } from './fn/consultations/consultations-create';
+export type { ConsultationsRetrieve$Params as ConsultationsRetrieve$Params } from './fn/consultations/consultations-retrieve';
+export { consultationsRetrieve as consultationsRetrieve } from './fn/consultations/consultations-retrieve';
+export type { ConsultationsPartialUpdate$Params as ConsultationsPartialUpdate$Params } from './fn/consultations/consultations-partial-update';
+export { consultationsPartialUpdate as consultationsPartialUpdate } from './fn/consultations/consultations-partial-update';
+export type { ConsultationsAmendmentsCreate$Params as ConsultationsAmendmentsCreate$Params } from './fn/consultations/consultations-amendments-create';
+export { consultationsAmendmentsCreate as consultationsAmendmentsCreate } from './fn/consultations/consultations-amendments-create';
+export type { ConsultationsFinalize$Params as ConsultationsFinalize$Params } from './fn/consultations/consultations-finalize';
+export { consultationsFinalize as consultationsFinalize } from './fn/consultations/consultations-finalize';
 export type { DocumentsArchive$Params as DocumentsArchive$Params } from './fn/documents/documents-archive';
 export { documentsArchive as documentsArchive } from './fn/documents/documents-archive';
 export type { DocumentsDownload$Params as DocumentsDownload$Params } from './fn/documents/documents-download';

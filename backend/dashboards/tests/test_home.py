@@ -102,12 +102,12 @@ def test_d42_admin_accounts_card_without_locked_account():
 
 
 def test_d42_card_without_source_yet_has_null_value():
-    # appointments_today has its source since T-26; drafts come with T-30.
-    card = _cards(UserFactory.create(role=Role.MEDECIN))["drafts_to_finalize"]
+    # appointments_today has its source since T-26, drafts since T-30; not the waiting room yet.
+    card = _cards(UserFactory.create(role=Role.MEDECIN))["waiting_room"]
 
     assert card == {
-        "key": "drafts_to_finalize",
-        "app": "consultations",
+        "key": "waiting_room",
+        "app": "waiting-room",
         "value": None,
         "detail": None,
     }

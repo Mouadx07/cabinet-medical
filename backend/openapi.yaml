@@ -1757,6 +1757,348 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/consultations:
+    get:
+      operationId: consultations_list
+      description: '25 par page, les plus récentes d’abord. Filtres : patient, médecin,
+        statut.'
+      summary: Lister les consultations
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: patient
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+          title: Statut
+          enum:
+          - draft
+          - finalized
+        description: |-
+          * `draft` - Brouillon
+          * `finalized` - Finalisée
+      tags:
+      - consultations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedConsultationList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: consultations_create
+      description: 'Depuis la salle d’attente (`appointment`, rendez-vous « En consultation
+        » : sinon 409 `appointment_not_in_consultation`) ou depuis le dossier (`patient`,
+        sans rendez-vous). Un rendez-vous donne au plus une consultation (RG-14) :
+        409 `consultation_exists` avec `consultation_id`. Le médecin appelant en est
+        l’auteur.'
+      summary: Démarrer une consultation (EF-33)
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsultationCreateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsultationConflictError'
+          description: ''
+  /api/consultations/{id}:
+    get:
+      operationId: consultations_retrieve
+      description: '`abnormal` liste les constantes à surligner (RG-15).'
+      summary: Consulter une consultation et ses avenants (RG-16)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) consultation.
+        required: true
+      tags:
+      - consultations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: consultations_partial_update
+      description: 'Auteur seulement. `version` obligatoire (RG-26). Constantes hors
+        plage refusées (RG-15, systolique > diastolique) ; IMC calculé par le serveur.
+        Consultation finalisée : 409 `consultation_finalized` (RG-16).'
+      summary: Enregistrer le brouillon (EF-34 → EF-36)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) consultation.
+        required: true
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedConsultationUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsultationConflictError'
+          description: ''
+  /api/consultations/{id}/amendments:
+    post:
+      operationId: consultations_amendments_create
+      description: Auteur seulement, sur une consultation finalisée (sinon 409 `consultation_not_finalized`).
+        L’original reste intact ; l’avenant ne se modifie ni ne se supprime.
+      summary: Ajouter un avenant (RG-16)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) consultation.
+        required: true
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AmendmentCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Amendment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsultationConflictError'
+          description: ''
+  /api/consultations/{id}/finalize:
+    post:
+      operationId: consultations_finalize
+      description: 'Auteur seulement. Verrouille et horodate la consultation ; son
+        rendez-vous passe « En consultation → Terminé » (D-47). Déjà finalisée : 409
+        `consultation_already_finalized`.'
+      summary: Finaliser la consultation (EF-37)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) consultation.
+        required: true
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalizeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consultation'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsultationConflictError'
+          description: ''
   /api/documents/{document_id}/archive:
     post:
       operationId: documents_archive
@@ -4815,6 +5157,26 @@ paths:
           description: ''
 components:
   schemas:
+    AbnormalEnum:
+      enum:
+      - systolic
+      - diastolic
+      - heart_rate
+      - temperature
+      - weight
+      - height
+      - spo2
+      - glycemia
+      type: string
+      description: |-
+        * `systolic` - systolic
+        * `diastolic` - diastolic
+        * `heart_rate` - heart_rate
+        * `temperature` - temperature
+        * `weight` - weight
+        * `height` - height
+        * `spo2` - spo2
+        * `glycemia` - glycemia
     Act:
       type: object
       properties:
@@ -4915,6 +5277,20 @@ components:
       required:
       - full_name
       - id
+    AiSectionsEnum:
+      enum:
+      - visit_reason
+      - anamnesis
+      - examination
+      - diagnosis
+      - plan
+      type: string
+      description: |-
+        * `visit_reason` - visit_reason
+        * `anamnesis` - anamnesis
+        * `examination` - examination
+        * `diagnosis` - diagnosis
+        * `plan` - plan
     Allergy:
       type: object
       description: 'A structured allergy (EF-20). Clinical: doctor only (RG-30).'
@@ -5019,6 +5395,72 @@ components:
         * `food` - Alimentaire
         * `environment` - Environnementale
         * `other` - Autre
+    Amendment:
+      type: object
+      description: 'An amendment (RG-16): text, motive (« motif »), author, date.
+        Never edited.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        consultation:
+          type: string
+          format: uuid
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+          title: Texte
+        motive:
+          type: string
+          readOnly: true
+          title: Motif
+        author:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Auteur
+        author_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - author_name
+      - consultation
+      - created_at
+      - id
+      - motive
+      - text
+    AmendmentCreateRequest:
+      type: object
+      description: |-
+        Removes fields the requesting role may not see — they are absent, not null.
+
+        - Clinical fields (registered in `common.clinical.CLINICAL_FIELDS` for `Meta.model`) are
+          only for roles allowed `records.view_clinical` in the matrix — the doctor (RG-30).
+          Anyone else who *sends* one gets 403: per §3.2 they have no
+          right to write clinical data, so the request is refused rather than silently trimmed.
+        - `Meta.role_field_whitelist = {Role.RESPONSABLE: [...]}` keeps only the listed fields for
+          that role, e.g. a patient embedded in the agenda or an invoice (D-10).
+
+        Without a request in the context the serializer fails closed (treated as a non-doctor).
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        motive:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - motive
+      - text
     Antecedent:
       type: object
       description: 'An antecedent (EF-19). Clinical: doctor only (RG-30).'
@@ -5986,6 +6428,209 @@ components:
       - kind
       - reason
       - start_date
+    Consultation:
+      type: object
+      description: A consultation with its amendments and the vitals to highlight
+        (RG-15).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          type: string
+          format: uuid
+          readOnly: true
+        doctor:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Médecin
+        doctor_name:
+          type: string
+          readOnly: true
+        appointment:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Rendez-vous
+        date:
+          type: string
+          format: date-time
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ConsultationStatusEnum'
+          readOnly: true
+          title: Statut
+        finalized_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Finalisée à
+        visit_reason:
+          type: string
+          title: Motif
+        anamnesis:
+          type: string
+          title: Anamnèse
+        examination:
+          type: string
+          title: Examen
+        diagnosis:
+          type: string
+          title: Diagnostic
+        plan:
+          type: string
+          title: Conduite à tenir
+        icd10_code:
+          type: string
+          title: Code CIM-10
+          maxLength: 10
+        systolic:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          title: TA systolique (mmHg)
+        diastolic:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          title: TA diastolique (mmHg)
+        heart_rate:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          title: FC (bpm)
+        temperature:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,1})?$
+          nullable: true
+          title: Température (°C)
+        weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          title: Poids (kg)
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+          nullable: true
+          title: Taille (cm)
+        spo2:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          title: SpO2 (%)
+        glycemia:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          nullable: true
+          title: Glycémie (g/L)
+        bmi:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: IMC
+        abnormal:
+          type: array
+          items:
+            $ref: '#/components/schemas/AbnormalEnum'
+          readOnly: true
+          description: 'Constantes à surligner (RG-15) : TA ≥ 140/90, température
+            ≥ 38 °C, SpO2 < 94 %.'
+        ai_sections:
+          title: Sections issues de l’IA
+        amendments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Amendment'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - abnormal
+      - amendments
+      - appointment
+      - bmi
+      - created_at
+      - date
+      - doctor
+      - doctor_name
+      - finalized_at
+      - id
+      - patient
+      - status
+      - updated_at
+    ConsultationConflictError:
+      type: object
+      description: |-
+        HTTP 409 of the consultation endpoints: the standard error, plus `consultation_id` when
+        the appointment already has one (RG-14), or `modified_by`/`modified_at` on a stale version
+        (RG-26, D-23).
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        consultation_id:
+          type: string
+          format: uuid
+        modified_by:
+          type: string
+        modified_at:
+          type: string
+          format: date-time
+      required:
+      - code
+      - fields
+      - message
+    ConsultationCreateRequest:
+      type: object
+      description: 'EF-33: from an appointment « En consultation », or from the record
+        (patient only).'
+      properties:
+        patient:
+          type: string
+          format: uuid
+        appointment:
+          type: string
+          format: uuid
+    ConsultationStatusEnum:
+      enum:
+      - draft
+      - finalized
+      type: string
+      description: |-
+        * `draft` - Brouillon
+        * `finalized` - Finalisée
     CoverageOrganismEnum:
       enum:
       - NONE
@@ -6374,6 +7019,14 @@ components:
       - code
       - fields
       - message
+    FinalizeRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - version
     Health:
       type: object
       properties:
@@ -6929,6 +7582,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Closure'
+    PaginatedConsultationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consultation'
     PaginatedCurrentTreatmentList:
       type: object
       required:
@@ -7268,6 +7944,77 @@ components:
           type: string
           format: uuid
           nullable: true
+        version:
+          type: integer
+          minimum: 1
+    PatchedConsultationUpdateRequest:
+      type: object
+      description: 'Draft autosave (EF-36): any subset of the note, `version` required
+        (RG-26).'
+      properties:
+        visit_reason:
+          type: string
+          maxLength: 10000
+        anamnesis:
+          type: string
+          maxLength: 10000
+        examination:
+          type: string
+          maxLength: 10000
+        diagnosis:
+          type: string
+          maxLength: 10000
+        plan:
+          type: string
+          maxLength: 10000
+        icd10_code:
+          type: string
+          maxLength: 10
+        systolic:
+          type: integer
+          maximum: 260
+          minimum: 50
+          nullable: true
+        diastolic:
+          type: integer
+          maximum: 160
+          minimum: 30
+          nullable: true
+        heart_rate:
+          type: integer
+          maximum: 250
+          minimum: 20
+          nullable: true
+        temperature:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,1})?$
+          nullable: true
+        weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+          nullable: true
+        height:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,1})?$
+          nullable: true
+        spo2:
+          type: integer
+          maximum: 100
+          minimum: 50
+          nullable: true
+        glycemia:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,4}(?:\.\d{0,2})?$
+          nullable: true
+        ai_sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/AiSectionsEnum'
+          maxItems: 5
         version:
           type: integer
           minimum: 1

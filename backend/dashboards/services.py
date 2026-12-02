@@ -10,7 +10,7 @@ fills the provider of the data it builds:
 
 - appointments_today, no_show_rate, appointments_to_confirm: scheduling (T-26, done)
 - waiting_room, arrived_patients: waiting room (T-28)
-- drafts_to_finalize, stale_drafts: consultations (T-30)
+- drafts_to_finalize, stale_drafts: consultations (T-30, done)
 - to_invoice, collected_month, unpaid: billing (T-40)
 - services (AI, Ollama, mail): system health (T-42); last_backup: backups (T-49)
 
@@ -28,6 +28,7 @@ from django.utils import timezone
 from accounts.models import Role, User
 from common.permissions_matrix import Perm, permission_for
 from common.views import cache_ok, database_ok
+from consultations.models import Consultation, ConsultationStatus
 from scheduling.models import Appointment, AppointmentStatus
 from scheduling.services import UPCOMING_STATUSES, day_bounds
 
@@ -122,6 +123,34 @@ def appointments_to_confirm_count(user: User) -> int:
     ).count()
 
 
+# --- Consultations (T-30) --------------------------------------------------------------------
+
+STALE_DRAFT_AGE = timedelta(hours=24)  # D-04
+
+
+def _own_drafts(user: User) -> Any:
+    return Consultation.objects.filter(doctor=user, status=ConsultationStatus.DRAFT)
+
+
+def drafts_to_finalize_card(user: User) -> CardValue:
+    """The doctor's drafts; detail: the oldest one (mockup Lanceur, D-42)."""
+    drafts = _own_drafts(user)
+    oldest = drafts.select_related("patient").order_by("date", "created_at").first()
+    if oldest is None:
+        return CardValue("0", "Aucun brouillon en attente")
+    count = drafts.count()
+    patient = oldest.patient
+    day = timezone.localtime(oldest.date)
+    return CardValue(
+        str(count), f"Consultation du {day:%d/%m} · {patient.first_name} {patient.last_name}"
+    )
+
+
+def stale_drafts_count(user: User) -> int:
+    """D-04: the doctor's drafts not finalised for more than 24 h."""
+    return _own_drafts(user).filter(created_at__lt=timezone.now() - STALE_DRAFT_AGE).count()
+
+
 # Dependencies the backend can check today; T-42 adds AI, Ollama and mail.
 SERVICE_CHECKS: dict[str, Callable[[], bool]] = {
     "database": database_ok,
@@ -154,7 +183,9 @@ CARDS: dict[str, Card] = {
     for card in (
         Card("appointments_today", "agenda", "agenda.view", appointments_today_card),
         Card("waiting_room", "waiting-room", "waiting_room.manage", _not_built_yet),
-        Card("drafts_to_finalize", "consultations", "clinical_drafts.edit", _not_built_yet),
+        Card(
+            "drafts_to_finalize", "consultations", "clinical_drafts.edit", drafts_to_finalize_card
+        ),
         Card("to_invoice", "billing", "billing.manage", _not_built_yet),
         Card("collected_month", "dashboards", "dashboard.financial", _not_built_yet),
         Card("unpaid", "billing", "billing.view", _not_built_yet),
@@ -188,7 +219,7 @@ NOTICES: tuple[Notice, ...] = (
         "consultations",
         frozenset({Role.MEDECIN}),
         "clinical_drafts.edit",
-        _not_built_yet,
+        stale_drafts_count,
     ),
     Notice(
         "appointments_to_confirm",
