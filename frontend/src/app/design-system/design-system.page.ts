@@ -7,9 +7,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { Observable, of, switchMap, throwError, timer } from 'rxjs';
+import { Observable, map, of, switchMap, throwError, timer } from 'rxjs';
 
 import { AppTone } from '../core/apps/app-registry';
 import { ApiError } from '../core/http/api-error';
@@ -28,6 +29,7 @@ import {
 } from '../ui/control-panel/control-panel.state';
 import { ModalDialog } from '../ui/dialog/modal-dialog';
 import { FormField, INPUT_CLASS, controlError, describedBy } from '../ui/forms/form-field';
+import { ImageChange, ImageUpload, imageFileValidator } from '../ui/forms/image-upload';
 import { PasswordInput } from '../ui/forms/password-input';
 import { KanbanCard, KanbanStatus, KanbanTag } from '../ui/kanban-view/kanban-card';
 import { KanbanCardTemplate, KanbanView } from '../ui/kanban-view/kanban-view';
@@ -140,6 +142,7 @@ interface ColorToken {
     RouterLink,
     FormField,
     PasswordInput,
+    ImageUpload,
     ModalDialog,
     ControlPanel,
     ListView,
@@ -341,6 +344,21 @@ interface ColorToken {
         </mc-form-field>
         <mc-form-field fieldId="ds-password" [label]="text.passwordLabel">
           <mc-password-input inputId="ds-password" [control]="password" />
+        </mc-form-field>
+        <mc-form-field
+          fieldId="ds-image"
+          data-testid="image-upload-demo"
+          [label]="text.imageLabel"
+          [hint]="text.imageHint"
+          [error]="imageError()"
+        >
+          <mc-image-upload
+            inputId="ds-image"
+            [control]="image"
+            [alt]="text.imageAlt"
+            [invalid]="!!imageError()"
+            [describedBy]="describedBy('ds-image', true, imageError())"
+          />
         </mc-form-field>
         <div class="flex flex-wrap gap-2">
           <button type="button" [class]="primaryClass">{{ text.primaryButton }}</button>
@@ -549,6 +567,14 @@ export class DesignSystemPage implements HasUnsavedChanges {
     validators: [Validators.required, Validators.email],
   });
   protected readonly password = new FormControl('', { nonNullable: true });
+  /** Image field of the kit (T-24): PNG or JPEG, 1 Mo at most. */
+  protected readonly image = new FormControl<ImageChange>(null, {
+    validators: imageFileValidator,
+  });
+  protected readonly imageError = toSignal(
+    this.image.events.pipe(map(() => controlError(this.image))),
+    { initialValue: null },
+  );
   protected readonly modalOpen = signal(false);
   /** Page-local dark preview (D-06: the user's theme toggle arrives with T-55). */
   protected readonly darkPreview = signal(false);

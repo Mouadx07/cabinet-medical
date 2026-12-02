@@ -55,8 +55,12 @@ class ChatterChangeSerializer(serializers.Serializer):
     clinical = serializers.BooleanField(required=False)
 
 
+# Kinds of chatter entry; named `KindEnum` in the OpenAPI schema (ENUM_NAME_OVERRIDES).
+CHATTER_KINDS = [("change", "change"), ("note", "note")]
+
+
 class ChatterEntrySerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=[("change", "change"), ("note", "note")])
+    kind = serializers.ChoiceField(choices=CHATTER_KINDS)
     id = serializers.CharField()
     created_at = serializers.DateTimeField()
     author = AuditActorSerializer(allow_null=True)

@@ -32,21 +32,29 @@ import { Systray } from '../systray/systray';
           <rect x="9" y="9" width="6" height="6" rx="2" />
         </svg>
       </a>
-      <span class="flex min-w-0 items-center gap-2.5">
+      <span class="flex shrink-0 items-center gap-2.5">
         <mc-app-icon [app]="app()" size="small" />
-        <span class="truncate font-display text-base font-bold text-text" data-testid="app-name">{{
-          app().label
-        }}</span>
+        <span
+          class="font-display text-base font-bold whitespace-nowrap text-text"
+          data-testid="app-name"
+          >{{ app().label }}</span
+        >
       </span>
       @if (app().menus.length > 0) {
-        <nav [attr.aria-label]="menuLabel()" class="flex gap-1 text-sm text-text-muted">
+        <!-- Many menus on a narrow screen (Paramètres at 768 px): the row scrolls sideways,
+             labels never wrap. -->
+        <nav
+          [attr.aria-label]="menuLabel()"
+          data-testid="app-menus"
+          class="flex min-w-0 gap-1 overflow-x-auto p-1 text-sm text-text-muted [scrollbar-width:none]"
+        >
           @for (menu of app().menus; track menu.path) {
             <a
               [routerLink]="menu.path"
               routerLinkActive="bg-primary-tint font-semibold text-primary"
               [routerLinkActiveOptions]="menu.exact ? exactMatch : subsetMatch"
               ariaCurrentWhenActive="page"
-              class="rounded-control px-3 py-[7px] hover:text-text"
+              class="shrink-0 rounded-control px-3 py-[7px] whitespace-nowrap hover:text-text"
               >{{ menu.label }}</a
             >
           }

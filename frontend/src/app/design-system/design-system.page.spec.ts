@@ -67,6 +67,13 @@ describe('DesignSystemPage (cahier §9.6, L-04)', () => {
     expect(states('pending')).toHaveLength(3);
   });
 
+  it('L-04 T-24 shows the image field of the kit, labelled, with its hint', () => {
+    const demo = query(el(), '[data-testid="image-upload-demo"]');
+    expect(query(demo, 'label').textContent).toContain(text.imageLabel);
+    expect(query(demo, '#ds-image').getAttribute('accept')).toBe('image/png,image/jpeg');
+    expect(query(demo, '#ds-image').getAttribute('aria-describedby')).toBe('ds-image-hint');
+  });
+
   it('L-04 tokens table lists every colour token with a light and a dark swatch', () => {
     const rows = query(el(), '[data-testid="tokens-table"]').querySelectorAll('tbody tr');
     expect(rows.length).toBeGreaterThanOrEqual(21);

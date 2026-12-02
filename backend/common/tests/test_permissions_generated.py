@@ -25,7 +25,7 @@ def _url(case: EndpointCase, caller) -> str:
 
 
 def _call(client: APIClient, case: EndpointCase, url: str):
-    return getattr(client, case.method)(url, case.payload, format="json")
+    return getattr(client, case.method)(url, case.payload, format=case.format)
 
 
 @pytest.mark.parametrize("role", Role.values)

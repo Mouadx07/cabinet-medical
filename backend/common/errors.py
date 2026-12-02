@@ -50,7 +50,7 @@ class BusinessRuleError(exceptions.APIException):
     refusal at form fields; `extra` adds keys to the body (e.g. RG-05 duplicate `candidates`).
     """
 
-    status_code = status.HTTP_400_BAD_REQUEST
+    status_code: int = status.HTTP_400_BAD_REQUEST
     default_code = "business_rule"
 
     def __init__(
@@ -64,6 +64,14 @@ class BusinessRuleError(exceptions.APIException):
         super().__init__(detail=message, code=code)
         self.fields = fields or {}
         self.extra = extra or {}
+
+
+class ConflictError(BusinessRuleError):
+    """The request conflicts with the current state of the data (e.g. EF-45: deleting an act
+    that is already used): HTTP 409 with a specific `code`."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "conflict"
 
 
 def error_body(code: str, message: str, fields: dict[str, Any] | None = None) -> dict[str, Any]:

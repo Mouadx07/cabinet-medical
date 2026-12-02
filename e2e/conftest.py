@@ -116,6 +116,11 @@ def secretary_account() -> Account:
 
 
 @pytest.fixture(scope="session")
+def manager_account() -> Account:
+    return _staff_account("RESPONSABLE", "Nadia", "Tazi")
+
+
+@pytest.fixture(scope="session")
 def base_url() -> str:
     return BASE_URL
 

@@ -1135,6 +1135,1005 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/settings/acts:
+    get:
+      operationId: settings_acts_list
+      description: Every action of the view is `settings.manage`.
+      summary: Lister le catalogue d’actes (EF-45)
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+        description: |-
+          * `active` - Actif
+          * `inactive` - Inactif
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedActList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: settings_acts_create
+      description: Code unique (mis en majuscules), tarif en MAD ≥ 0.
+      summary: Créer un acte (EF-45)
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Act'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/settings/acts/{id}:
+    get:
+      operationId: settings_acts_retrieve
+      description: Every action of the view is `settings.manage`.
+      summary: Consulter un acte
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) act.
+        required: true
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Act'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: settings_acts_partial_update
+      description: Every action of the view is `settings.manage`.
+      summary: Modifier, activer ou désactiver un acte (EF-45)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) act.
+        required: true
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedActWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Act'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+    delete:
+      operationId: settings_acts_destroy
+      description: 'Un acte déjà utilisé est refusé (409 `act_in_use`) : désactivez-le.'
+      summary: Supprimer un acte jamais utilisé (EF-45)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) act.
+        required: true
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/settings/appointment-types:
+    get:
+      operationId: settings_appointment_types_list
+      description: Every action of the view is `settings.manage`.
+      summary: Lister les types de rendez-vous (EF-61)
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+        description: |-
+          * `active` - Actif
+          * `inactive` - Inactif
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAppointmentTypeList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: settings_appointment_types_create
+      description: Durée par défaut de 5 à 120 min, par pas de 5 min (RG-10).
+      summary: Créer un type de rendez-vous (EF-61)
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentTypeWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentType'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/settings/appointment-types/{id}:
+    get:
+      operationId: settings_appointment_types_retrieve
+      description: Every action of the view is `settings.manage`.
+      summary: Consulter un type de rendez-vous
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appointment type.
+        required: true
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentType'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: settings_appointment_types_partial_update
+      description: Every action of the view is `settings.manage`.
+      summary: Modifier ou désactiver un type de rendez-vous
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appointment type.
+        required: true
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAppointmentTypeWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentType'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/settings/clinic:
+    get:
+      operationId: settings_clinic_retrieve
+      description: Every action of the view is `settings.manage`.
+      summary: Consulter l’en-tête du cabinet (EF-62)
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicSettings'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: settings_clinic_partial_update
+      description: Formulaire multipart. Logo PNG ou JPEG de 1 Mo au plus, reconnu
+        par son contenu ; `remove_logo` le retire. `version` est obligatoire (RG-26).
+      summary: Modifier l’en-tête du cabinet (EF-62)
+      tags:
+      - settings
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedClinicSettingsUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicSettings'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/settings/closures:
+    get:
+      operationId: settings_closures_list
+      description: Every action of the view is `settings.manage`.
+      summary: Lister les jours fériés, fermetures et congés (EF-60)
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: kind
+        schema:
+          type: string
+          enum:
+          - closure
+          - holiday
+          - leave
+        description: |-
+          * `holiday` - Jour férié
+          * `closure` - Fermeture du cabinet
+          * `leave` - Congé d’un médecin
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - cancelled
+        description: |-
+          Par défaut, toutes les fermetures.
+
+          * `active` - Active
+          * `cancelled` - Annulée
+      - in: query
+        name: upcoming
+        schema:
+          type: boolean
+        description: Fermetures qui ne sont pas encore terminées.
+      - in: query
+        name: year
+        schema: {}
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedClosureList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: settings_closures_create
+      description: 'Sans médecin : tout le cabinet. Un congé nomme toujours son médecin.'
+      summary: Ajouter un jour férié, une fermeture ou un congé (EF-60)
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClosureWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Closure'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/settings/closures/{id}:
+    get:
+      operationId: settings_closures_retrieve
+      description: Every action of the view is `settings.manage`.
+      summary: Consulter une fermeture
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) closure.
+        required: true
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Closure'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: settings_closures_partial_update
+      description: Every action of the view is `settings.manage`.
+      summary: Modifier une fermeture
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) closure.
+        required: true
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedClosureWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Closure'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/settings/closures/{id}/cancel:
+    post:
+      operationId: settings_closures_cancel
+      description: La fermeture reste dans l’historique, marquée annulée (RG-27).
+      summary: Annuler une fermeture
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) closure.
+        required: true
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Closure'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/settings/doctors:
+    get:
+      operationId: settings_doctors_list
+      description: Every action of the view is `settings.manage`.
+      summary: Lister les médecins et leur profil (D-09)
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDoctorList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/settings/doctors/{id}:
+    get:
+      operationId: settings_doctors_retrieve
+      description: Every action of the view is `settings.manage`.
+      summary: Consulter le profil d’un médecin (EF-62)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: settings_doctors_partial_update
+      description: Formulaire multipart. Crée le profil au premier enregistrement
+        ; ensuite `version` est obligatoire (RG-26). Images PNG ou JPEG de 1 Mo au
+        plus ; `remove_signature` et `remove_stamp` les retirent.
+      summary: Enregistrer l’INPE, la signature et le cachet d’un médecin (D-09, EF-62)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
+        required: true
+      tags:
+      - settings
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDoctorProfileWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoctorDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/settings/opening-hours:
+    get:
+      operationId: settings_opening_hours_list
+      description: Every action of the view is `settings.manage`.
+      summary: Consulter les horaires d’ouverture (EF-60)
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OpeningHours'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    put:
+      operationId: settings_opening_hours_update
+      description: 'Les 7 jours en une fois, tout ou rien. Un jour ouvert a une heure
+        de fin après l’heure de début ; la pause, facultative, se situe entre les
+        deux. Chaque jour porte sa `version` (RG-26). Erreurs de champ : `days.<index>.<champ>`.'
+      summary: Enregistrer les horaires de la semaine (EF-60)
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpeningWeekWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OpeningHours'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
   /api/users:
     get:
       operationId: users_list
@@ -1585,6 +2584,68 @@ paths:
           description: ''
 components:
   schemas:
+    Act:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - code
+      - id
+      - is_active
+      - label
+      - price
+      - updated_at
+      - version
+    ActWriteRequest:
+      type: object
+      description: '`version` is required when an existing record is updated (RG-26),
+        even in a PATCH.'
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        label:
+          type: string
+          minLength: 1
+          maxLength: 150
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        is_active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - code
+      - label
+      - price
     AppIdEnum:
       enum:
       - patients
@@ -1609,6 +2670,95 @@ components:
         * `audit` - audit
         * `users` - users
         * `settings` - settings
+    AppointmentColorEnum:
+      enum:
+      - teal
+      - coral
+      - indigo
+      - amber
+      - green
+      - slate
+      type: string
+      description: |-
+        * `teal` - Sarcelle
+        * `coral` - Corail
+        * `indigo` - Indigo
+        * `amber` - Ambre
+        * `green` - Vert
+        * `slate` - Ardoise
+    AppointmentType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        default_duration:
+          type: integer
+          readOnly: true
+        color:
+          allOf:
+          - $ref: '#/components/schemas/AppointmentColorEnum'
+          readOnly: true
+        default_act:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        default_act_label:
+          type: string
+          nullable: true
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - color
+      - default_act
+      - default_act_label
+      - default_duration
+      - id
+      - is_active
+      - label
+      - updated_at
+      - version
+    AppointmentTypeWriteRequest:
+      type: object
+      description: '`version` is required when an existing record is updated (RG-26),
+        even in a PATCH.'
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 80
+        default_duration:
+          type: integer
+          maximum: 120
+          minimum: 5
+        color:
+          $ref: '#/components/schemas/AppointmentColorEnum'
+        default_act:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - default_duration
+      - label
     AuditActionEnum:
       enum:
       - login.success
@@ -1820,6 +2970,142 @@ components:
       required:
       - next_cursor
       - results
+    ClinicSettings:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        document_mentions:
+          type: string
+          readOnly: true
+        logo:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Logo en URL `data:` ; null sans logo.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - address
+      - document_mentions
+      - id
+      - logo
+      - name
+      - phone
+      - updated_at
+      - version
+    Closure:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ClosureKindEnum'
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        end_date:
+          type: string
+          format: date
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        doctor:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        doctor_name:
+          type: string
+          nullable: true
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - created_at
+      - doctor
+      - doctor_name
+      - end_date
+      - id
+      - is_active
+      - kind
+      - reason
+      - start_date
+      - updated_at
+      - version
+    ClosureKindEnum:
+      enum:
+      - holiday
+      - closure
+      - leave
+      type: string
+      description: |-
+        * `holiday` - Jour férié
+        * `closure` - Fermeture du cabinet
+        * `leave` - Congé d’un médecin
+    ClosureWriteRequest:
+      type: object
+      description: '`version` is required when an existing record is updated (RG-26),
+        even in a PATCH.'
+      properties:
+        kind:
+          $ref: '#/components/schemas/ClosureKindEnum'
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 150
+        doctor:
+          type: string
+          format: uuid
+          nullable: true
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - end_date
+      - kind
+      - reason
+      - start_date
     CoverageOrganismEnum:
       enum:
       - NONE
@@ -1834,6 +3120,106 @@ components:
         * `CNOPS` - CNOPS
         * `AMO_TADAMON` - AMO Tadamon
         * `OTHER` - Autre organisme
+    Doctor:
+      type: object
+      description: |-
+        A doctor account with its profile; `version` is the profile's (null before the first
+        save).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Adresse e-mail
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Actif
+        inpe:
+          type: string
+          readOnly: true
+        has_signature:
+          type: boolean
+          readOnly: true
+        has_stamp:
+          type: boolean
+          readOnly: true
+        version:
+          type: integer
+          nullable: true
+          readOnly: true
+      required:
+      - email
+      - full_name
+      - has_signature
+      - has_stamp
+      - id
+      - inpe
+      - is_active
+      - version
+    DoctorDetail:
+      type: object
+      description: |-
+        A doctor account with its profile; `version` is the profile's (null before the first
+        save).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Adresse e-mail
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Actif
+        inpe:
+          type: string
+          readOnly: true
+        has_signature:
+          type: boolean
+          readOnly: true
+        has_stamp:
+          type: boolean
+          readOnly: true
+        version:
+          type: integer
+          nullable: true
+          readOnly: true
+        signature:
+          type: string
+          nullable: true
+          readOnly: true
+          description: URL `data:` ; null sans image.
+        stamp:
+          type: string
+          nullable: true
+          readOnly: true
+          description: URL `data:` ; null sans image.
+      required:
+      - email
+      - full_name
+      - has_signature
+      - has_stamp
+      - id
+      - inpe
+      - is_active
+      - signature
+      - stamp
+      - version
     DuplicateCandidate:
       type: object
       properties:
@@ -2129,6 +3515,146 @@ components:
       required:
       - items
       - total
+    OpeningDayWriteRequest:
+      type: object
+      properties:
+        weekday:
+          type: integer
+          maximum: 6
+          minimum: 0
+        is_open:
+          type: boolean
+        start:
+          type: string
+          format: time
+          nullable: true
+        end:
+          type: string
+          format: time
+          nullable: true
+        break_start:
+          type: string
+          format: time
+          nullable: true
+        break_end:
+          type: string
+          format: time
+          nullable: true
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - is_open
+      - version
+      - weekday
+    OpeningHours:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        weekday:
+          allOf:
+          - $ref: '#/components/schemas/WeekdayEnum'
+          readOnly: true
+        weekday_label:
+          type: string
+          readOnly: true
+        is_open:
+          type: boolean
+          readOnly: true
+        start:
+          type: string
+          format: time
+          readOnly: true
+          nullable: true
+        end:
+          type: string
+          format: time
+          readOnly: true
+          nullable: true
+        break_start:
+          type: string
+          format: time
+          readOnly: true
+          nullable: true
+        break_end:
+          type: string
+          format: time
+          readOnly: true
+          nullable: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - break_end
+      - break_start
+      - end
+      - id
+      - is_open
+      - start
+      - version
+      - weekday
+      - weekday_label
+    OpeningWeekWriteRequest:
+      type: object
+      description: |-
+        The 7 days at once. Field errors use dotted paths (`days.2.end`) so the form puts
+        each message under its field.
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpeningDayWriteRequest'
+      required:
+      - days
+    PaginatedActList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Act'
+    PaginatedAppointmentTypeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentType'
     PaginatedAuditEventList:
       type: object
       required:
@@ -2152,6 +3678,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditEvent'
+    PaginatedClosureList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Closure'
+    PaginatedDoctorList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Doctor'
     PaginatedPatientList:
       type: object
       required:
@@ -2229,6 +3801,134 @@ components:
           maxLength: 254
       required:
       - email
+    PatchedActWriteRequest:
+      type: object
+      description: '`version` is required when an existing record is updated (RG-26),
+        even in a PATCH.'
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 20
+        label:
+          type: string
+          minLength: 1
+          maxLength: 150
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        is_active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+    PatchedAppointmentTypeWriteRequest:
+      type: object
+      description: '`version` is required when an existing record is updated (RG-26),
+        even in a PATCH.'
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 80
+        default_duration:
+          type: integer
+          maximum: 120
+          minimum: 5
+        color:
+          $ref: '#/components/schemas/AppointmentColorEnum'
+        default_act:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+    PatchedClinicSettingsUpdateRequest:
+      type: object
+      description: 'Multipart: the text fields, an optional new logo (PNG/JPEG ≤ 1
+        Mo) or its removal.'
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        address:
+          type: string
+          maxLength: 255
+        phone:
+          oneOf:
+          - type: string
+            pattern: ^(?:\+212|0)[5-7]\d{8}$
+            maxLength: 13
+          - type: string
+            maxLength: 0
+        document_mentions:
+          type: string
+          maxLength: 1000
+        logo:
+          type: string
+          format: binary
+          description: PNG ou JPEG, 1 Mo au plus.
+        remove_logo:
+          type: boolean
+          default: false
+        version:
+          type: integer
+          minimum: 1
+    PatchedClosureWriteRequest:
+      type: object
+      description: '`version` is required when an existing record is updated (RG-26),
+        even in a PATCH.'
+      properties:
+        kind:
+          $ref: '#/components/schemas/ClosureKindEnum'
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 150
+        doctor:
+          type: string
+          format: uuid
+          nullable: true
+        version:
+          type: integer
+          minimum: 1
+    PatchedDoctorProfileWriteRequest:
+      type: object
+      description: Multipart. `version` is required once the profile exists (RG-26).
+      properties:
+        inpe:
+          type: string
+          minLength: 1
+          maxLength: 20
+        signature:
+          type: string
+          format: binary
+          description: PNG ou JPEG, 1 Mo au plus.
+        stamp:
+          type: string
+          format: binary
+          description: PNG ou JPEG, 1 Mo au plus.
+        remove_signature:
+          type: boolean
+          default: false
+        remove_stamp:
+          type: boolean
+          default: false
+        version:
+          type: integer
+          minimum: 1
+          nullable: true
     PatchedPatientUpdateRequest:
       type: object
       description: Partial update; `version` is required all the same (RG-26).
@@ -2849,6 +4549,24 @@ components:
           minimum: 1
       required:
       - version
+    WeekdayEnum:
+      enum:
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      type: integer
+      description: |-
+        * `0` - Lundi
+        * `1` - Mardi
+        * `2` - Mercredi
+        * `3` - Jeudi
+        * `4` - Vendredi
+        * `5` - Samedi
+        * `6` - Dimanche
   securitySchemes:
     jwtAuth:
       type: http
