@@ -63,6 +63,18 @@ export interface BulkActionEvent<T> {
   readonly rows: readonly T[];
 }
 
+/** A button at the end of each row; `ariaLabel` names the record (« Aperçu de « Bilan » »). */
+export interface RowAction<T> {
+  readonly id: string;
+  readonly label: string;
+  readonly ariaLabel: (row: T) => string;
+}
+
+export interface RowActionEvent<T> {
+  readonly action: string;
+  readonly row: T;
+}
+
 type DisplayItem<T> =
   | {
       readonly kind: 'group';
@@ -244,6 +256,11 @@ const STATE_ICON_CLASS =
                   }
                 </th>
               }
+              @if (rowActions().length > 0) {
+                <th scope="col" class="px-3.5 py-2.5" data-column="actions">
+                  <span class="sr-only">{{ text.actionsColumn }}</span>
+                </th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -260,6 +277,9 @@ const STATE_ICON_CLASS =
                         [class.ms-auto]="numeric(column)"
                       ></span>
                     </td>
+                  }
+                  @if (rowActions().length > 0) {
+                    <td class="px-3.5 py-3"></td>
                   }
                 </tr>
               }
@@ -297,6 +317,9 @@ const STATE_ICON_CLASS =
                           {{ formatTotal(column, item.totals[column.key]) }}
                         }
                       </td>
+                    }
+                    @if (rowActions().length > 0) {
+                      <td></td>
                     }
                   </tr>
                 } @else {
@@ -357,6 +380,24 @@ const STATE_ICON_CLASS =
                         }
                       </td>
                     }
+                    @if (rowActions().length > 0) {
+                      <td class="px-3.5 py-2 text-right whitespace-nowrap" data-select-cell>
+                        <span class="inline-flex gap-1">
+                          @for (action of rowActions(); track action.id) {
+                            <button
+                              type="button"
+                              data-testid="row-action"
+                              [attr.data-action]="action.id"
+                              [attr.aria-label]="action.ariaLabel(item.row)"
+                              class="inline-flex h-8 items-center rounded-control px-2 text-13 font-medium text-primary hover:bg-primary-tint"
+                              (click)="rowAction.emit({ action: action.id, row: item.row })"
+                            >
+                              {{ action.label }}
+                            </button>
+                          }
+                        </span>
+                      </td>
+                    }
                   </tr>
                 }
               }
@@ -411,10 +452,13 @@ export class ListView<T> {
   readonly emptyActionLink = input<string | null>(null);
   /** Shows the selection checkboxes when not empty. */
   readonly bulkActions = input<readonly BulkAction[]>([]);
+  /** Buttons at the end of each row (« Aperçu », « Télécharger »). */
+  readonly rowActions = input<readonly RowAction<T>[]>([]);
 
   /** Current sort, on load and after each change (the screen refetches with it). */
   readonly sortChange = output<SortState | null>();
   readonly bulkAction = output<BulkActionEvent<T>>();
+  readonly rowAction = output<RowActionEvent<T>>();
   readonly retry = output();
   readonly create = output();
 

@@ -9,6 +9,7 @@ import { APPS } from '../core/apps/app-registry';
 import { NotificationService } from '../core/notifications/notification.service';
 import { fr } from '../i18n/fr';
 import { query } from '../testing/dom';
+import { CHART_FACTORY } from '../ui/charts/chart-engine';
 import { DesignSystemPage } from './design-system.page';
 
 const text = fr.pages.designSystem;
@@ -23,6 +24,11 @@ describe('DesignSystemPage (cahier §9.6, L-04)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         MessageService,
+        {
+          provide: CHART_FACTORY,
+          useValue: () =>
+            Promise.resolve({ setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn() }),
+        },
       ],
     });
     fixture = TestBed.createComponent(DesignSystemPage);
@@ -120,5 +126,18 @@ describe('DesignSystemPage (cahier §9.6, L-04)', () => {
     toggle.click();
     fixture.detectChanges();
     expect(page.getAttribute('data-theme')).toBeNull();
+  });
+  it('D-42 shows the patient identity bar, the vital trend and the line chart', () => {
+    const demo = query(el(), '[data-testid="patient-kit-demo"]');
+    expect(demo.querySelectorAll('mc-patient-identity-bar')).toHaveLength(2);
+    expect(demo.querySelectorAll('[data-testid="allergy-chip"]')).toHaveLength(2);
+    expect(query(demo, '[data-testid="vital-trend-threshold"]')).toBeTruthy();
+    expect(demo.querySelector('mc-line-chart [data-testid="chart-data"]')).not.toBeNull();
+  });
+
+  it('L-04 list rows carry their actions, named for screen readers', () => {
+    const action = query(el(), '[data-testid="list-view-demo"] [data-testid="row-action"]');
+    expect(action.textContent?.trim()).toBe(text.rowOpen);
+    expect(action.getAttribute('aria-label')).toContain('Ouvrir la fiche de');
   });
 });

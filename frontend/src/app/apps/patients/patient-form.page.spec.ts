@@ -11,7 +11,8 @@ import { settle } from '../../core/auth/testing/auth-fakes';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { fr } from '../../i18n/fr';
 import { shellProviders, signIn } from '../../shell/testing/shell-testing';
-import { query } from '../../testing/dom';
+import { buttonByText, query } from '../../testing/dom';
+import { formatTime } from '../../ui/format/format';
 import { PatientFormPage } from './patient-form.page';
 import { aPatient } from './testing/patients-fixtures';
 
@@ -80,6 +81,7 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
     patient: Patient = aPatient(),
     counts: PatientCounts = { appointments: 3, invoices: 2 },
     role: RoleEnum = 'SECRETAIRE',
+    record: object = EMPTY_RECORD,
   ): Promise<void> {
     await setup(role);
     await render(patient.id);
@@ -89,6 +91,36 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
     await done();
     flushChatter();
     await done();
+    flushTabs(record);
+    await done();
+  }
+
+  const EMPTY_PAGE = { count: 0, next: null, previous: null, results: [] };
+  const EMPTY_RECORD = {
+    patient_id: 'p-1',
+    antecedents: { medical: [], surgical: [], family: [], habit: [] },
+    allergies: [],
+    treatments: [],
+  };
+  const EMPTY_VITALS = { weight: [], bmi: [], blood_pressure: [], glycemia: [] };
+
+  /**
+   * Requests of the identity bar (next appointment) and of the notebook tabs (their own
+   * specs cover them), answered empty. `record` answers the doctor's medical record.
+   */
+  function flushTabs(record: object = EMPTY_RECORD): void {
+    backend
+      .match((request) => /^\/api\/(appointments|consultations)$/.test(request.url))
+      .forEach((request) => request.flush(EMPTY_PAGE));
+    backend
+      .match((request) => /^\/api\/patients\/[^/]+\/(timeline|attachments)$/.test(request.url))
+      .forEach((request) => request.flush(EMPTY_PAGE));
+    backend
+      .match((request) => /^\/api\/patients\/[^/]+\/vitals$/.test(request.url))
+      .forEach((request) => request.flush(EMPTY_VITALS));
+    backend
+      .match((request) => /^\/api\/patients\/[^/]+\/record$/.test(request.url))
+      .forEach((request) => request.flush(record));
   }
 
   /** The chatter loads its first page (its own spec covers it). */
@@ -449,6 +481,8 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
     await done();
     flushChatter();
     await done();
+    flushTabs();
+    await done();
 
     expect(query(root, '[data-testid="merged-banner"]').textContent).toContain(text.mergedBanner);
     const link = query<HTMLAnchorElement>(root, '[data-testid="merged-link"]');
@@ -464,6 +498,16 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
     expect(query(root, '[data-testid="merge-action"]').getAttribute('href')).toBe(
       '/apps/patients/doublons?keep=p-1',
     );
+  });
+
+  it('test_d42_status_control_and_main_actions_live_in_the_identity_bar', async () => {
+    await openFile();
+    const bar = query(root, '[data-testid="patient-header"]');
+    expect(bar.querySelector('[data-testid="merge-action"]')).not.toBeNull();
+    expect(bar.querySelectorAll('[data-testid="status-option"]').length).toBeGreaterThan(0);
+    expect(
+      query(root, '[data-testid="form-view"]').querySelector('[data-testid="status-option"]'),
+    ).toBeNull();
   });
 
   it('test_s9_4_unknown_file_opens_the_404_page', async () => {
@@ -491,5 +535,121 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
     expect(root.textContent).toContain(fr.formView.leaveHeading);
     await click('[data-testid="leave-stay"]');
     await expect(answer).resolves.toBe(false);
+  });
+  function tabLabels(): string[] {
+    return [...root.querySelectorAll('[data-testid="notebook-tab"]')].map(
+      (tab) => tab.textContent?.trim() ?? '',
+    );
+  }
+
+  const ALLERGIC_RECORD = {
+    ...EMPTY_RECORD,
+    allergies: [
+      {
+        id: 'al-1',
+        patient: 'p-1',
+        substance: 'Pénicillines',
+        type: 'drug',
+        severity: 'severe',
+        is_archived: false,
+        created_at: '',
+        updated_at: '',
+        version: 1,
+      },
+    ],
+  };
+
+  it('test_d11_clinical_tabs_hidden_for_secretary', async () => {
+    await openFile(aPatient(), { appointments: 3, invoices: 2 }, 'SECRETAIRE');
+
+    expect(tabLabels()).toEqual([text.record.tabs.appointments]);
+    expect(root.querySelector('mc-record-tab')).toBeNull();
+    expect(root.querySelector('mc-documents-tab')).toBeNull();
+    expect(root.querySelector('[data-testid="allergy-chips"]')).toBeNull();
+    expect(root.querySelector('[data-testid="export-record"]')).toBeNull();
+    backend.expectNone((request) =>
+      /\/(record|vitals|timeline|attachments)$|\/api\/consultations$/.test(request.url),
+    );
+  });
+
+  it('test_d11_doctor_sees_the_record_tabs_and_allergy_chips', async () => {
+    await openFile(aPatient(), DOCTOR_COUNTS, 'MEDECIN', ALLERGIC_RECORD);
+
+    expect(tabLabels()).toEqual([
+      text.record.tabs.record,
+      text.record.tabs.consultations,
+      text.record.tabs.documents,
+      text.record.tabs.appointments,
+    ]);
+    expect(query(root, '[data-testid="allergy-chip"]').textContent).toContain(
+      'Pénicillines · sévère',
+    );
+    expect(root.querySelector('[data-testid="export-record"]')).not.toBeNull();
+  });
+
+  it('test_ef18_next_appointment_in_the_identity_bar', async () => {
+    await setup();
+    await render('p-1');
+    backend.expectOne({ method: 'GET', url: '/api/patients/p-1' }).flush(aPatient());
+    await done();
+    backend.expectOne({ method: 'GET', url: '/api/patients/p-1/counts' }).flush({});
+    const next = backend.expectOne(
+      (request) => request.url === '/api/appointments' && request.params.has('date_from'),
+    );
+    expect(next.request.params.getAll('status')).toEqual(['scheduled', 'confirmed']);
+    next.flush({
+      count: 1,
+      next: null,
+      previous: null,
+      results: [{ id: 'a-1', start: '2030-06-12T09:20:00Z' }],
+    });
+    await done();
+    flushChatter();
+    flushTabs();
+    await done();
+
+    expect(query(root, '[data-testid="patient-next-appointment"]').textContent).toContain(
+      `Prochain rendez-vous : 12/06/2030 à ${formatTime('2030-06-12T09:20:00Z')}`,
+    );
+  });
+
+  it('test_d15_export_downloads_the_pdf_summary', async () => {
+    const createUrl = vi.fn(() => 'blob:export');
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() }),
+    );
+    await openFile(aPatient(), DOCTOR_COUNTS, 'MEDECIN');
+    await click('[data-testid="export-record"]');
+    await click('[data-testid="export-pdf"]');
+
+    const pdf = backend.expectOne(
+      (request) =>
+        request.url === '/api/patients/p-1/export/pdf' && request.params.get('format') === 'pdf',
+    );
+    pdf.flush(new Blob(['%PDF'], { type: 'application/pdf' }));
+    await done();
+
+    expect(createUrl).toHaveBeenCalled();
+    expect(success).toHaveBeenCalledWith(text.record.export.done('Youssef Amrani'));
+    expect(root.querySelector('[data-testid="export-pdf"]')).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it('test_d15_failed_export_shows_the_error', async () => {
+    await openFile(aPatient(), DOCTOR_COUNTS, 'MEDECIN');
+    await click('[data-testid="export-record"]');
+    await click('[data-testid="export-json"]');
+
+    backend
+      .expectOne('/api/patients/p-1/export')
+      .flush(
+        { code: 'server_error', message: 'L’export n’a pas pu être produit.', fields: {} },
+        { status: 503, statusText: 'Unavailable' },
+      );
+    await done();
+
+    expect(failure).toHaveBeenCalledWith('L’export n’a pas pu être produit.');
+    expect(buttonByText(root, text.record.export.json).disabled).toBe(false);
   });
 });

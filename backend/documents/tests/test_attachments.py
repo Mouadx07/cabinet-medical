@@ -144,6 +144,18 @@ def test_ef24_accepts_exactly_10_mb_and_rejects_one_byte_more(
     assert Document.objects.count() == 1
 
 
+def test_ef24_upload_rejects_11_mb_file_server_side(
+    doctor_client: APIClient, patient: Patient
+) -> None:
+    eleven_mb = PDF_BYTES + b"0" * (11 * 1024 * 1024 - len(PDF_BYTES))
+
+    response = _upload(doctor_client, patient, "examen.pdf", eleven_mb)
+
+    assert response.status_code == 400
+    assert response.data["fields"]["file"][0].startswith("Le fichier dépasse 10 Mo.")
+    assert not Document.objects.exists()
+
+
 @pytest.mark.parametrize(
     ("name", "expected"),
     [

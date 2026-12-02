@@ -14,6 +14,7 @@ from accounts.models import PasswordHistory, Role, User
 from accounts.tests.factories import UserFactory
 from common.models import YearlyCounter
 from common.seed import PATIENT_COUNT, patient_rows, run_seed, stable_id
+from consultations.models import Consultation, ConsultationStatus
 from patients.models import Patient, PatientStatus
 from patients.services import find_duplicates, merge_patients
 from records.models import Allergy, Antecedent
@@ -52,6 +53,7 @@ SEEDED_MODELS: list[type[Model]] = [
     YearlyCounter,
     Appointment,
     AppointmentStatusHistory,
+    Consultation,
     Antecedent,
     Allergy,
 ]
@@ -342,3 +344,42 @@ def test_ef16_seed_does_not_move_record_lines_back_after_a_merge(demo_password: 
     for demo in demo_lines:
         demo.refresh_from_db()
         assert demo.patient_id == target.pk
+
+
+def test_t31_seed_gives_each_past_visit_a_finalized_consultation_with_vitals(
+    demo_password: str,
+) -> None:
+    from consultations.services import compute_bmi
+
+    seed()
+
+    done = Appointment.objects.filter(status="done", patient__file_number__startswith="P-2025-")
+    consultations = Consultation.objects.filter(appointment__in=done)
+    assert consultations.count() == done.count() > 100  # RG-14: one per visit
+    assert not consultations.exclude(status=ConsultationStatus.FINALIZED).exists()
+    sample = consultations.order_by("id").first()
+    assert sample is not None
+    assert sample.pk == stable_id("consultation", str(sample.appointment_id))
+    assert sample.systolic is not None and sample.diastolic is not None
+    assert sample.systolic > sample.diastolic  # RG-15
+    assert sample.bmi == compute_bmi(sample.weight, sample.height)
+    # Some demo patients are hypertensive, so the trend shows the RG-15 warning colour.
+    assert consultations.filter(systolic__gte=140).exists()
+    assert consultations.filter(systolic__lt=140, diastolic__lt=90).exists()
+
+
+def test_rg16_seed_never_changes_a_finalized_consultation_and_keeps_doctors_ones(
+    demo_password: str,
+) -> None:
+    seed()
+    consultation = Consultation.objects.order_by("id").first()
+    assert consultation is not None
+    count = Consultation.objects.count()
+
+    report = run_seed(demo_password, SEED_TODAY)
+
+    assert "consultations" not in report.created
+    assert Consultation.objects.count() == count
+    consultation_again = Consultation.objects.get(pk=consultation.pk)
+    assert consultation_again.version == consultation.version
+    assert consultation_again.systolic == consultation.systolic

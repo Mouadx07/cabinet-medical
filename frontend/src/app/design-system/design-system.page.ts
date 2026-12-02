@@ -36,7 +36,13 @@ import { KanbanCard, KanbanStatus, KanbanTag } from '../ui/kanban-view/kanban-ca
 import { KanbanCardTemplate, KanbanView } from '../ui/kanban-view/kanban-view';
 import { KanbanColumn, KanbanMove } from '../ui/kanban-view/kanban-view.model';
 import { HasUnsavedChanges } from '../ui/form-view/unsaved-changes.guard';
-import { BulkAction, BulkActionEvent, ListView } from '../ui/list-view/list-view';
+import {
+  BulkAction,
+  BulkActionEvent,
+  ListView,
+  RowAction,
+  RowActionEvent,
+} from '../ui/list-view/list-view';
 import {
   ListColumn,
   ListGroup,
@@ -45,6 +51,7 @@ import {
   listQueryParams,
 } from '../ui/list-view/list-view.model';
 import { CalendarViewDemo } from './calendar-view-demo';
+import { PatientKitDemo } from './patient-kit-demo';
 import { FormViewDemo } from './form-view-demo';
 import { KitGallery } from './kit-gallery';
 
@@ -153,6 +160,7 @@ interface ColorToken {
     KanbanCard,
     FormViewDemo,
     CalendarViewDemo,
+    PatientKitDemo,
     KitGallery,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -454,8 +462,10 @@ interface ColorToken {
           [emptyActionLabel]="text.emptyAction"
           emptyActionLink="/design-system"
           [bulkActions]="listBulkActions"
+          [rowActions]="listRowActions"
           (sortChange)="listSort.set($event)"
           (bulkAction)="onBulkAction($event)"
+          (rowAction)="onRowAction($event)"
           (retry)="listState.set('data')"
         />
       </div>
@@ -553,6 +563,10 @@ interface ColorToken {
       <h3 class="mt-4 text-base font-bold">{{ text.chatter }}</h3>
       <p class="mt-1 text-sm text-text-muted">{{ text.chatterBody }}</p>
       <mc-form-view-demo class="mt-4" />
+
+      <h2 class="mt-8 text-lg font-bold">{{ text.patientKit }}</h2>
+      <p class="mt-2 text-sm text-text-muted">{{ text.patientKitBody }}</p>
+      <mc-patient-kit-demo class="mt-4" />
 
       <h2 class="mt-8 text-lg font-bold">{{ text.calendarView }}</h2>
       <p class="mt-2 text-sm text-text-muted">{{ text.calendarViewBody }}</p>
@@ -714,6 +728,21 @@ export class DesignSystemPage implements HasUnsavedChanges {
       2,
     ),
   );
+
+  protected readonly listRowActions: readonly RowAction<DemoPatient>[] = [
+    {
+      id: 'open',
+      label: fr.pages.designSystem.rowOpen,
+      ariaLabel: (row) => fr.pages.designSystem.rowOpenNamed(row.name),
+    },
+  ];
+
+  protected onRowAction(event: RowActionEvent<DemoPatient>): void {
+    this.messages.add({
+      severity: 'info',
+      summary: fr.pages.designSystem.rowActionDone(event.row.name),
+    });
+  }
 
   protected onBulkAction(event: BulkActionEvent<DemoPatient>): void {
     const label =
