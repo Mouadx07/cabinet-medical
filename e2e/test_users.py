@@ -8,14 +8,7 @@ import re
 
 from playwright.sync_api import Page, expect
 
-from conftest import Account, random_password, unique_email
-
-
-def sign_in(page: Page, account: Account) -> None:
-    page.goto("/login")
-    page.get_by_label("Adresse e-mail").fill(account.email)
-    page.get_by_label("Mot de passe", exact=True).fill(account.password)
-    page.get_by_role("button", name="Se connecter").click()
+from conftest import Account, random_password, sign_in, unique_email
 
 
 def create_doctor(page: Page, admin: Account) -> Account:

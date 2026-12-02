@@ -7,15 +7,33 @@ holidays preloaded), EF-61 (appointment types), §3.2 / D-02 (Paramètres is Res
 
 import re
 import secrets
+from collections.abc import Iterator
 
-from playwright.sync_api import Page, expect
-from test_users import sign_in
+import pytest
+from playwright.sync_api import Browser, BrowserContext, Page, expect
 
-from conftest import Account
+from conftest import Account, open_page, signed_in_context
 
 
-def open_settings(page: Page, manager: Account, menu: str | None = None) -> None:
-    sign_in(page, manager)
+@pytest.fixture(scope="module")
+def manager_context(browser: Browser, manager_account: Account) -> Iterator[BrowserContext]:
+    """The Responsable, signed in once for the module: the login is limited per IP (10/min)."""
+    yield from signed_in_context(browser, manager_account)
+
+
+@pytest.fixture
+def manager_page(manager_context: BrowserContext, console_errors: list[str]) -> Iterator[Page]:
+    yield from open_page(manager_context, console_errors)
+
+
+@pytest.fixture
+def secretary_page(secretary_context: BrowserContext, console_errors: list[str]) -> Iterator[Page]:
+    yield from open_page(secretary_context, console_errors)
+
+
+def open_settings(page: Page, menu: str | None = None) -> None:
+    """From the launcher of the signed-in Responsable, opens Paramètres (and `menu`)."""
+    page.goto("/")
     expect(page).to_have_url(re.compile(r"/$"))
     page.get_by_role("link", name="Paramètres").click()
     expect(page).to_have_url(re.compile(r"/apps/settings$"))
@@ -23,10 +41,9 @@ def open_settings(page: Page, manager: Account, menu: str | None = None) -> None
         page.get_by_role("link", name=menu, exact=True).first.click()
 
 
-def test_ef60_manager_sets_opening_hours(
-    page: Page, manager_account: Account, console_errors: list[str]
-):
-    open_settings(page, manager_account, "Horaires")
+def test_ef60_manager_sets_opening_hours(manager_page: Page, console_errors: list[str]):
+    page = manager_page
+    open_settings(page, "Horaires")
     expect(page).to_have_url(re.compile(r"/apps/settings/horaires$"))
     expect(page.get_by_role("heading", name="Horaires d’ouverture")).to_be_visible()
 
@@ -55,10 +72,9 @@ def test_ef60_manager_sets_opening_hours(
     assert console_errors == []
 
 
-def test_ef60_holidays_are_preloaded(
-    page: Page, manager_account: Account, console_errors: list[str]
-):
-    open_settings(page, manager_account, "Fermetures")
+def test_ef60_holidays_are_preloaded(manager_page: Page, console_errors: list[str]):
+    page = manager_page
+    open_settings(page, "Fermetures")
     search = page.get_by_test_id("search-input")
     search.fill("Wahda")
     search.press("Enter")
@@ -71,11 +87,10 @@ def test_ef60_holidays_are_preloaded(
     assert console_errors == []
 
 
-def test_ef45_act_in_use_cannot_be_deleted(
-    page: Page, manager_account: Account, console_errors: list[str]
-):
+def test_ef45_act_in_use_cannot_be_deleted(manager_page: Page, console_errors: list[str]):
+    page = manager_page
     code = f"E2E{secrets.token_hex(2).upper()}"
-    open_settings(page, manager_account, "Actes")
+    open_settings(page, "Actes")
     page.get_by_role("link", name="Nouvel acte").first.click()
     page.get_by_label("Code").fill(code)
     page.get_by_label("Libellé").fill("Bilan de test")
@@ -104,10 +119,9 @@ def test_ef45_act_in_use_cannot_be_deleted(
     assert [error for error in console_errors if "status of 409" not in error] == []
 
 
-def test_d02_secretary_cannot_open_settings(
-    page: Page, secretary_account: Account, console_errors: list[str]
-):
-    sign_in(page, secretary_account)
+def test_d02_secretary_cannot_open_settings(secretary_page: Page, console_errors: list[str]):
+    page = secretary_page
+    page.goto("/")
     expect(page).to_have_url(re.compile(r"/$"))
     expect(page.get_by_role("link", name="Paramètres")).to_have_count(0)
     page.goto("/apps/settings/actes")

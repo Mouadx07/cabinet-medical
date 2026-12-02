@@ -18,16 +18,8 @@ from dataclasses import dataclass
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, expect
-from test_users import sign_in
 
-from conftest import (
-    COMPOSE,
-    REPO_ROOT,
-    Account,
-    _staff_account,
-    new_context,
-    record_console_errors,
-)
+from conftest import COMPOSE, REPO_ROOT, Account, _staff_account, open_page, signed_in_context
 
 #: Creates the run's patients and today's appointments of the new doctor: one confirmed and
 #: started (day closing), one confirmed (arrival), one already arrived (call). Values come
@@ -105,42 +97,21 @@ def room() -> Room:
     return Room(doctor=doctor, doctor_id=data["doctor_id"], patients=data["patients"])
 
 
-def _signed_in(browser: Browser, account: Account) -> Iterator[BrowserContext]:
-    context = new_context(browser)
-    first = context.new_page()
-    sign_in(first, account)
-    expect(first).to_have_url(re.compile(r"/$"))
-    first.close()
-    yield context
-    context.close()
-
-
-@pytest.fixture(scope="module")
-def secretary_context(browser: Browser, secretary_account: Account) -> Iterator[BrowserContext]:
-    """Signed in once per module: the login is limited per IP (10/min)."""
-    yield from _signed_in(browser, secretary_account)
-
-
 @pytest.fixture(scope="module")
 def doctor_context(browser: Browser, room: Room) -> Iterator[BrowserContext]:
-    yield from _signed_in(browser, room.doctor)
-
-
-def _page(context: BrowserContext, console_errors: list[str]) -> Iterator[Page]:
-    page = context.new_page()
-    record_console_errors(page, console_errors)
-    yield page
-    page.close()
+    """The doctor, signed in once for the module (the secretary's context is the shared one
+    of conftest: the login is limited per IP, 10/min)."""
+    yield from signed_in_context(browser, room.doctor)
 
 
 @pytest.fixture
 def secretary_page(secretary_context: BrowserContext, console_errors: list[str]) -> Iterator[Page]:
-    yield from _page(secretary_context, console_errors)
+    yield from open_page(secretary_context, console_errors)
 
 
 @pytest.fixture
 def doctor_page(doctor_context: BrowserContext, console_errors: list[str]) -> Iterator[Page]:
-    yield from _page(doctor_context, console_errors)
+    yield from open_page(doctor_context, console_errors)
 
 
 def card(page: Page, column: str, name: str):
