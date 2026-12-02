@@ -1,0 +1,114 @@
+"""Fixed demo data for `manage.py seed` (T-25, Annexe B). Entirely fictitious.
+
+Plain lists only (no sets, no dicts iterated for randomness): the generator draws from them with
+a fixed random seed, so the same lists always give the same patients.
+"""
+
+from datetime import time
+from decimal import Decimal
+
+# E-mail domain of the demo accounts and patients: `.test` is reserved (RFC 2606), it can never
+# reach a real mailbox.
+DEMO_DOMAIN = "medicab.test"
+PATIENT_EMAIL_DOMAIN = "exemple.test"
+
+# (key, e-mail, first name, last name, role, phone, INPE for doctors)
+STAFF = [
+    ("medecin-1", "dr.benali", "Karim", "Benali", "MEDECIN", "0661234501", "100245678"),
+    ("medecin-2", "dr.elidrissi", "Salma", "El Idrissi", "MEDECIN", "0661234502", "100245679"),
+    ("secretaire", "secretariat", "Nadia", "Ouazzani", "SECRETAIRE", "0661234503", ""),
+    ("responsable", "responsable", "Youssef", "Alaoui", "RESPONSABLE", "0661234504", ""),
+    ("admin", "admin", "Rachid", "Tahiri", "ADMIN", "0661234505", ""),
+]
+
+CLINIC = {
+    "name": "Cabinet médical Al Amal",
+    "address": "12, boulevard Zerktouni, 20250 Casablanca",
+    "phone": "0522471234",
+    "document_mentions": "Médecine générale — consultations sur rendez-vous.",
+}
+
+# weekday (0 = lundi) → (start, end, break start, break end); a missing day is closed.
+OPENING_HOURS = {
+    0: (time(9), time(18), time(12, 30), time(14)),
+    1: (time(9), time(18), time(12, 30), time(14)),
+    2: (time(9), time(18), time(12, 30), time(14)),
+    3: (time(9), time(18), time(12, 30), time(14)),
+    4: (time(9), time(18), time(12, 30), time(14, 30)),
+    5: (time(9), time(13), None, None),
+}
+
+# Annexe B: 10 acts (code, label, price in MAD).
+ACTS = [
+    ("CS", "Consultation de médecine générale", Decimal("200.00")),
+    ("PV", "Première visite", Decimal("250.00")),
+    ("CTRL", "Consultation de contrôle", Decimal("100.00")),
+    ("VD", "Visite à domicile", Decimal("400.00")),
+    ("ECG", "Électrocardiogramme", Decimal("200.00")),
+    ("PANS", "Pansement simple", Decimal("80.00")),
+    ("INJ", "Injection", Decimal("50.00")),
+    ("SUT", "Suture de plaie", Decimal("300.00")),
+    ("CERT", "Certificat médical", Decimal("100.00")),
+    ("GLY", "Glycémie capillaire", Decimal("40.00")),
+]
+
+# EF-61 types (preloaded by settings_app 0002) with their demo default act.
+APPOINTMENT_TYPES = [
+    ("Première visite", 30, "indigo", "PV"),
+    ("Consultation", 20, "teal", "CS"),
+    ("Contrôle", 15, "green", "CTRL"),
+]
+
+LAST_NAMES = [
+    "Alaoui", "Amrani", "Bennani", "Benjelloun", "Berrada", "Chraibi", "El Amrani", "El Fassi",
+    "Tazi", "Idrissi", "Lahlou", "Sqalli", "Kettani", "Benkirane", "Ouazzani", "Filali",
+    "Naciri", "Bouzidi", "Haddad", "Ziani", "Benali", "Cherkaoui", "Daoudi", "El Khattabi",
+    "Fikri", "Ghazali", "Hajji", "Jabri", "Kabbaj", "Lamrani", "Mansouri", "Nejjar", "Ouali",
+    "Raji", "Saidi", "Tahiri", "Wahbi", "Yacoubi", "Zouhair", "Belhaj", "Bouazza", "Chakir",
+    "El Mansouri", "Essaidi", "Guessous", "Hassani", "Iraqi", "Jaidi", "Karimi", "Lazrak",
+    "Mernissi", "Naji", "Rami", "Sebti", "Talbi", "Zemmouri", "Benmoussa", "Ait Ouahi",
+    "Boukhari", "Choukri", "Dahbi", "El Ouafi", "Fassi Fihri", "Hamdaoui", "Jamai", "Kadiri",
+    "Laraki", "Moutawakil", "Nouri", "Rhazi", "Slaoui", "Tounsi", "Zerouali", "Ait Lahcen",
+]  # fmt: skip
+
+FEMALE_FIRST_NAMES = [
+    "Fatima", "Khadija", "Aïcha", "Meryem", "Salma", "Nadia", "Imane", "Hanane", "Samira",
+    "Laila", "Zineb", "Sanaa", "Hajar", "Kawtar", "Siham", "Nora", "Asmae", "Ghita", "Houda",
+    "Wafae", "Latifa", "Malika", "Rachida", "Souad", "Hind", "Yasmine", "Sara", "Rim", "Douae",
+    "Chaïmae", "Amina", "Btissam", "Ikram", "Loubna", "Najat", "Fadoua", "Ilham", "Jamila",
+    "Khaoula", "Oumaïma",
+]  # fmt: skip
+
+MALE_FIRST_NAMES = [
+    "Mohammed", "Ahmed", "Youssef", "Hamza", "Omar", "Ali", "Hassan", "Karim", "Mehdi", "Amine",
+    "Rachid", "Saïd", "Mustapha", "Abdellah", "Driss", "Khalid", "Hicham", "Anas", "Ayoub",
+    "Ilyas", "Othmane", "Reda", "Soufiane", "Tarik", "Yassine", "Zakaria", "Abdelkader",
+    "Brahim", "Jamal", "Nabil", "Adil", "Badr", "Fouad", "Ismaïl", "Mourad", "Noureddine",
+    "Samir", "Taha", "Walid", "Younes",
+]  # fmt: skip
+
+# (city, CIN letter prefixes issued there, weight)
+CITIES = [
+    ("Casablanca", ["BE", "BK", "BH", "BJ", "BL"], 60),
+    ("Mohammédia", ["T", "TA"], 8),
+    ("Rabat", ["A", "AB"], 6),
+    ("Salé", ["AE"], 4),
+    ("Fès", ["C", "CD"], 4),
+    ("Marrakech", ["E", "EE"], 4),
+    ("Tanger", ["K", "KB"], 3),
+    ("Meknès", ["D", "DA"], 3),
+    ("Agadir", ["J", "JB"], 3),
+    ("Oujda", ["F", "FA"], 2),
+    ("Kénitra", ["G", "GA"], 2),
+    ("El Jadida", ["M", "MC"], 1),
+]
+
+STREETS = [
+    "rue Ibn Battouta", "boulevard d’Anfa", "avenue Hassan II", "rue Moulay Youssef",
+    "boulevard Mohammed V", "rue Abou Bakr Seddik", "avenue des FAR", "rue Allal Ben Abdellah",
+    "boulevard Ghandi", "rue Ahmed Touki", "rue Al Moutanabbi", "avenue Mohammed VI",
+    "rue Oued Sebou", "boulevard Al Massira", "rue Ibn Sina", "rue Tarik Ibn Ziad",
+]  # fmt: skip
+
+# (organism, weight). D-11: coverage and ALD are administrative data.
+COVERAGE = [("CNSS", 40), ("CNOPS", 20), ("AMO_TADAMON", 15), ("NONE", 22), ("OTHER", 3)]

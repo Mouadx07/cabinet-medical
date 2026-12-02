@@ -45,6 +45,7 @@ Rien d’autre n’est publié (D-28) : PostgreSQL, Redis et le service IA ne so
 | `make down` | Arrête la pile (les volumes de données sont conservés)                                   |
 | `make logs` | Suit les journaux                                                                        |
 | `make env`  | Crée ou complète `.env` seulement                                                        |
+| `make seed` | Charge les données de démonstration (voir plus bas)                                      |
 | `make help` | Liste toutes les commandes                                                               |
 
 **Certificat HTTPS (D-27).** Sans action de votre part, Nginx génère au premier démarrage un certificat auto-signé : le navigateur affiche un avertissement. Pour un certificat reconnu, installer [mkcert](https://github.com/FiloSottile/mkcert) puis :
@@ -54,6 +55,30 @@ mkcert -install
 mkcert -cert-file infra/certs/cert.pem -key-file infra/certs/key.pem localhost 127.0.0.1 ::1
 make up
 ```
+
+## Données de démonstration
+
+```bash
+make seed
+```
+
+`make seed` (pile démarrée) charge des données **entièrement fictives** et **déterministes** (Annexe B) : relancé, il redonne exactement les mêmes données (mêmes identifiants, rien n’est réécrit). Une donnée de démonstration modifiée à la main reprend sa valeur d’origine ; les données créées par les utilisateurs ne sont jamais touchées.
+
+- 5 comptes (tableau ci-dessous), profil des médecins avec leur INPE ;
+- le cabinet « Cabinet médical Al Amal » : horaires (lundi–vendredi 9 h–18 h avec pause, samedi 9 h–13 h), 10 actes, 3 types de rendez-vous reliés à leur acte, jours fériés marocains 2026–2027 ;
+- 200 patients (dossiers `P-2025-00001` à `P-2025-00200`), dont 2 archivés et 1 doublon suspecté (`P-2025-00200`, même identité que `P-2025-00023`).
+
+Les antécédents, allergies, médicaments et l’historique de rendez-vous, consultations, ordonnances et factures s’ajoutent au seed avec les tâches qui construisent ces données.
+
+Mot de passe de tous les comptes de démonstration : **`Cabinet-AlAmal-Demo-2026`** (variable `DEMO_PASSWORD` de `.env`, jamais dans le code ; à changer ou à ne pas utiliser hors démonstration).
+
+| Compte                      | Rôle                     |
+| --------------------------- | ------------------------ |
+| `dr.benali@medicab.test`    | Médecin                  |
+| `dr.elidrissi@medicab.test` | Médecin                  |
+| `secretariat@medicab.test`  | Secrétaire               |
+| `responsable@medicab.test`  | Responsable du cabinet   |
+| `admin@medicab.test`        | Administrateur technique |
 
 ## Développer et tester sur l’hôte
 

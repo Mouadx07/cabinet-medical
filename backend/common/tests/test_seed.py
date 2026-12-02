@@ -1,0 +1,268 @@
+"""T-25 — deterministic demo seed (Annexe B): `manage.py seed`."""
+
+import hashlib
+import json
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from django.core.management import CommandError, call_command
+from django.db.models import Model
+
+from accounts.models import PasswordHistory, Role, User
+from accounts.tests.factories import UserFactory
+from common.models import YearlyCounter
+from common.seed import PATIENT_COUNT, patient_rows, run_seed, stable_id
+from patients.models import Patient, PatientStatus
+from patients.services import find_duplicates, merge_patients
+from settings_app.models import (
+    Act,
+    AppointmentType,
+    ClinicSettings,
+    Closure,
+    ClosureKind,
+    DoctorProfile,
+    OpeningHours,
+)
+
+pytestmark = pytest.mark.django_db
+
+PASSWORD = "Cabinet-Demo-Seed-2026"  # noqa: S105 - fictitious test credential
+DEMO_EMAILS = [
+    "dr.benali@medicab.test",
+    "dr.elidrissi@medicab.test",
+    "secretariat@medicab.test",
+    "responsable@medicab.test",
+    "admin@medicab.test",
+]
+SEEDED_MODELS: list[type[Model]] = [
+    User,
+    PasswordHistory,
+    Patient,
+    ClinicSettings,
+    OpeningHours,
+    Closure,
+    Act,
+    AppointmentType,
+    DoctorProfile,
+    YearlyCounter,
+]
+# Fingerprint of the 200 generated patients: changes only if the generator or its lists change.
+PATIENTS_SHA256 = "d82c078335c7be500cc4d6d67152a7ba26fbea2a66e38f4b65e062f05c081985"
+
+
+@pytest.fixture
+def demo_password(monkeypatch: pytest.MonkeyPatch) -> str:
+    monkeypatch.setenv("DEMO_PASSWORD", PASSWORD)
+    return PASSWORD
+
+
+def seed() -> None:
+    call_command("seed", stdout=_Sink())
+
+
+class _Sink:
+    def write(self, *_args: Any, **_kwargs: Any) -> None:
+        pass
+
+    def flush(self) -> None:
+        pass
+
+
+def snapshot() -> dict[str, list[dict[str, Any]]]:
+    """Every row of every seeded table, every column (timestamps and versions included)."""
+    return {
+        model.__name__: sorted(
+            model._base_manager.values(), key=lambda row: str(row.get("id") or row.get("pk"))
+        )
+        for model in SEEDED_MODELS
+    }
+
+
+def test_annexe_b_seed_creates_staff_settings_and_200_patients(demo_password: str) -> None:
+    seed()
+
+    staff = User.objects.filter(email__in=DEMO_EMAILS)
+    assert sorted(staff.values_list("role", flat=True)) == sorted(
+        [Role.MEDECIN, Role.MEDECIN, Role.SECRETAIRE, Role.RESPONSABLE, Role.ADMIN]
+    )
+    assert all(user.is_active and not user.must_change_password for user in staff)
+    assert Patient.objects.filter(file_number__startswith="P-2025-").count() == PATIENT_COUNT
+    assert Patient.objects.filter(status=PatientStatus.ARCHIVED).count() == 2
+
+    assert ClinicSettings.objects.get().name == "Cabinet médical Al Amal"
+    open_days = OpeningHours.objects.filter(is_open=True).values_list("weekday", flat=True)
+    assert list(open_days) == [0, 1, 2, 3, 4, 5]
+    assert Act.objects.filter(is_active=True).count() == 10
+    assert Act.objects.get(code="CS").price == Decimal("200.00")
+    types = {t.label: t.default_act.code for t in AppointmentType.objects.all() if t.default_act}
+    assert types == {"Première visite": "PV", "Consultation": "CS", "Contrôle": "CTRL"}
+    profiles = DoctorProfile.objects.filter(user__email__in=DEMO_EMAILS)
+    assert sorted(profiles.values_list("inpe", flat=True)) == ["100245678", "100245679"]
+    holidays = Closure.objects.filter(kind=ClosureKind.HOLIDAY, is_active=True)
+    assert holidays.filter(start_date=date(2026, 11, 18)).exists()
+    assert holidays.filter(start_date__year=2027).exists()
+
+
+def test_t25_seed_twice_yields_identical_data(demo_password: str) -> None:
+    seed()
+    first = snapshot()
+
+    report = run_seed(demo_password)
+
+    assert not report.changed
+    assert snapshot() == first
+
+
+def test_t25_ids_are_stable_across_databases(demo_password: str) -> None:
+    seed()
+
+    patient = Patient.objects.get(file_number="P-2025-00001")
+    assert patient.pk == stable_id("patient", 1)
+    assert User.objects.get(email="dr.benali@medicab.test").pk == stable_id("user", "medecin-1")
+    assert Act.objects.get(code="ECG").pk == stable_id("act", "ECG")
+
+
+def test_t25_generated_patients_are_deterministic() -> None:
+    rows = patient_rows()
+
+    assert rows == patient_rows()
+    digest = hashlib.sha256(json.dumps(rows, default=str, sort_keys=True).encode()).hexdigest()
+    assert digest == PATIENTS_SHA256
+
+
+def test_rg06_rg05_seeded_patients_are_valid(demo_password: str) -> None:
+    seed()
+
+    patients = list(Patient.objects.filter(file_number__startswith="P-2025-"))
+    for patient in patients:
+        patient.clean_fields(exclude=["search_text"])  # RG-06 validators
+    cins = [p.cin for p in patients if p.cin]
+    phones = [p.phone for p in patients]
+    assert len(cins) == len(set(cins)) and len(cins) > 100
+    assert len(phones) == len(set(phones))
+    years = [p.birth_date.year for p in patients]
+    assert min(years) < 1950 and max(years) > 2015  # seniors and children
+    assert {p.sex for p in patients} == {"F", "M"}
+    assert any(p.is_ald for p in patients)
+    assert all(p.cin is None for p in patients if p.birth_date >= date(2008, 1, 1))
+    # RG-05: patient 200 is a suspected duplicate of patient 23 (same identity, no CIN).
+    twin = Patient.objects.get(file_number="P-2025-00200")
+    matches = find_duplicates(
+        last_name=twin.last_name,
+        first_name=twin.first_name,
+        birth_date=twin.birth_date,
+        exclude=twin,
+    )
+    assert [m.patient.file_number for m in matches] == ["P-2025-00023"]
+
+
+def test_rg07_seed_reserves_its_file_numbers(demo_password: str) -> None:
+    seed()
+
+    counter = YearlyCounter.objects.get(key="patient", year=2025)
+    assert counter.last_value == PATIENT_COUNT
+
+
+def test_rg26_seed_restores_edited_demo_rows_and_keeps_user_rows(demo_password: str) -> None:
+    seed()
+    patient = Patient.objects.get(file_number="P-2025-00010")
+    seeded_phone, version = patient.phone, patient.version
+    Patient.objects.filter(pk=patient.pk).update(phone="0600000000")
+    Act.objects.filter(code="CS").update(price=Decimal("999.00"))
+    own_act = Act.objects.create(code="TEST", label="Acte du cabinet", price=Decimal("10.00"))
+
+    report = run_seed(demo_password)
+
+    patient.refresh_from_db()
+    assert patient.phone == seeded_phone
+    assert patient.version == version + 1  # RG-26: restored through update_with_version
+    assert Act.objects.get(code="CS").price == Decimal("200.00")
+    assert Act.objects.filter(pk=own_act.pk, price=Decimal("10.00")).exists()  # RG-27
+    assert report.updated == {"patients": 1, "actes": 1}
+
+
+def test_t25_seed_resets_a_changed_demo_password(demo_password: str) -> None:
+    seed()
+    doctor = User.objects.get(email="dr.benali@medicab.test")
+    doctor.set_password("Un-Autre-Mot-De-Passe-42")
+    doctor.save()
+    version = doctor.version
+
+    seed()
+
+    doctor.refresh_from_db()
+    assert doctor.check_password(demo_password)
+    assert doctor.version == version + 1  # D-45: a reset bumps the version
+    assert PasswordHistory.objects.filter(user=doctor).count() == 3  # D-34 history
+
+
+def test_annexe_b_demo_password_comes_from_the_environment(demo_password: str) -> None:
+    seed()
+
+    for email in DEMO_EMAILS:
+        assert User.objects.get(email=email).check_password(demo_password)
+
+
+def test_annexe_b_missing_demo_password_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DEMO_PASSWORD", raising=False)
+
+    with pytest.raises(CommandError, match="DEMO_PASSWORD"):
+        seed()
+
+    assert not User.objects.filter(email__in=DEMO_EMAILS).exists()
+    assert not Patient.objects.exists()
+
+
+def test_rg03_weak_demo_password_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DEMO_PASSWORD", "court")
+
+    with pytest.raises(CommandError, match="DEMO_PASSWORD refusé"):
+        seed()
+
+    assert not Patient.objects.exists()
+
+
+def test_ef16_merged_demo_patient_is_left_as_is(demo_password: str) -> None:
+    seed()
+    actor = UserFactory.create(role=Role.MEDECIN)
+    source = Patient.objects.get(file_number="P-2025-00200")
+    target = Patient.objects.get(file_number="P-2025-00023")
+    merge_patients(
+        actor,
+        target,
+        source,
+        target_version=target.version,
+        source_version=source.version,
+        confirm=True,
+    )
+
+    report = run_seed(demo_password)
+
+    source.refresh_from_db()
+    target.refresh_from_db()
+    assert source.status == PatientStatus.MERGED
+    assert target.status == PatientStatus.ACTIVE
+    assert report.skipped == [
+        "P-2025-00023 (fiche conservée d’une fusion)",
+        "P-2025-00200 (fusionné)",
+    ]
+
+
+def test_ef60_seed_fills_a_year_without_holidays_and_keeps_corrected_ones(
+    demo_password: str,
+) -> None:
+    holidays = Closure.objects.filter(kind=ClosureKind.HOLIDAY, doctor=None)
+    holidays.filter(start_date__year=2026).delete()
+    estimate = holidays.get(start_date=date(2027, 3, 10))
+    holidays.filter(pk=estimate.pk).update(
+        start_date=date(2027, 3, 9), end_date=date(2027, 3, 10), reason="Aïd Al Fitr"
+    )
+
+    seed()
+
+    assert holidays.filter(start_date__year=2026).count() == 15
+    assert holidays.filter(start_date=date(2026, 11, 18), reason="Fête de l’Indépendance").exists()
+    assert holidays.filter(start_date__year=2027).count() == 15
+    assert not holidays.filter(start_date=date(2027, 3, 10)).exists()  # correction kept
