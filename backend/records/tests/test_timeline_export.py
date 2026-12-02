@@ -90,10 +90,16 @@ def test_ef22_timeline_rejects_an_unknown_type(doctor_client: APIClient, patient
     assert "type" in response.data["fields"]
 
 
-def test_ef22_sources_of_later_tasks_give_nothing_until_they_exist(patient: Patient) -> None:
+def test_ef22_sources_of_later_tasks_give_nothing_until_they_exist(
+    patient: Patient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Every source exists since T-30: stand in a module that is not built yet.
+    missing = "records.tests.not_built_yet"
+    monkeypatch.setitem(timeline.TIMELINE_SOURCES, "consultation", f"{missing}.entries")
+    monkeypatch.setitem(timeline.TIMELINE_SOURCES, "vitals", f"{missing}.vitals_entries")
     AttachmentFactory.create(patient=patient)
 
-    assert timeline.load_source("consultations.timeline.consultation_entries") is None
+    assert timeline.load_source(f"{missing}.entries") is None
     assert [entry.kind for entry in timeline.timeline(patient)] == ["document"]
 
 

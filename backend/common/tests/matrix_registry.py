@@ -310,6 +310,36 @@ def _record_list_cases() -> list[EndpointCase]:
     return cases
 
 
+# --- T-30 consultations (§3.2: create, author-only draft/finalize/amend, RG-30) ---------------
+
+
+def _draft(owner: User) -> Any:
+    from consultations.tests.factories import ConsultationFactory
+
+    return ConsultationFactory.create(doctor=owner)
+
+
+def _finalized(owner: User) -> Any:
+    from consultations.tests.factories import ConsultationFactory
+
+    return ConsultationFactory.create(doctor=owner, status="finalized")
+
+
+def _new_consultation(owner: User) -> dict[str, Any]:
+    from patients.tests.factories import PatientFactory
+
+    return {"patient": str(PatientFactory.create().pk)}
+
+
+def _consultation_scoped(
+    action: str, method: Any, path: str, payload: dict[str, Any], make_object: Any
+) -> list[EndpointCase]:
+    return [
+        EndpointCase(action, method, path, payload, make_object, scope=scope)
+        for scope in ("self", "other")
+    ]
+
+
 ENDPOINT_CASES: list[EndpointCase] = [
     # T-08: account administration, Admin only (EF-08 → EF-11, D-40).
     EndpointCase("accounts.manage", "get", "/api/users"),
@@ -528,5 +558,32 @@ ENDPOINT_CASES: list[EndpointCase] = [
         "get",
         "/api/patients/{obj}/export/pdf",
         make_object=_record_patient,
+    ),
+    # T-30: consultations (EF-33 -> EF-37, RG-16).
+    EndpointCase(RECORD_VIEW, "get", "/api/consultations"),
+    EndpointCase(RECORD_VIEW, "get", "/api/consultations/{obj}", make_object=_draft),
+    EndpointCase(
+        "consultations.create", "post", "/api/consultations", make_payload=_new_consultation
+    ),
+    *_consultation_scoped(
+        "clinical_drafts.edit",
+        "patch",
+        "/api/consultations/{obj}",
+        {"visit_reason": "Fièvre", "version": 1},
+        _draft,
+    ),
+    *_consultation_scoped(
+        "clinical_documents.finalize",
+        "post",
+        "/api/consultations/{obj}/finalize",
+        {"version": 1},
+        _draft,
+    ),
+    *_consultation_scoped(
+        "clinical_documents.amend",
+        "post",
+        "/api/consultations/{obj}/amendments",
+        {"text": "Correction du diagnostic.", "motive": "Erreur de saisie"},
+        _finalized,
     ),
 ]
