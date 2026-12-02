@@ -728,6 +728,77 @@ export const fr = {
         cancelled: (name: string) => `Rendez-vous de ${name} annulé : le créneau est libéré.`,
       },
     },
+    waitingRoom: {
+      menus: { today: 'Aujourd’hui', dayClosing: 'Clôture de journée' },
+      title: 'Salle d’attente',
+      caption: 'Salle d’attente du jour',
+      subtitle: (day: string, doctor: string | null) => (doctor ? `${day} · Dr ${doctor}` : day),
+      doctorFilter: 'Médecin',
+      allDoctors: 'Tous les médecins',
+      doctorsError: 'La liste des médecins n’a pas pu être chargée.',
+      columns: {
+        confirmed: 'Confirmé',
+        arrived: 'Arrivé',
+        in_consultation: 'En consultation',
+        done: 'Terminé',
+      },
+      kpis: 'Indicateurs du jour',
+      averageWait: 'Attente moyenne',
+      seen: 'Patients vus',
+      seenValue: (seen: number, expected: number) => `${seen} / ${expected}`,
+      delay: 'Retard sur l’agenda',
+      delayValue: (minutes: number) => (minutes > 0 ? `+${minutes} min` : 'À l’heure'),
+      noValue: '—',
+      unconfirmed: 'Non confirmé',
+      in: (duration: string) => `dans ${duration}`,
+      late: (duration: string) => `retard ${duration}`,
+      duration: (minutes: number) =>
+        minutes < 60
+          ? `${minutes} min`
+          : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`,
+      markArrived: 'Marquer arrivé',
+      call: 'Appeler',
+      openConsultation: 'Ouvrir la consultation',
+      arrived: (name: string) => `Arrivée de ${name} enregistrée.`,
+      called: (name: string) => `Appel de ${name} en consultation enregistré.`,
+      loadError: 'La salle d’attente n’a pas pu être chargée.',
+      staleReloaded:
+        'Ce rendez-vous a été modifié entre-temps : la salle d’attente a été rechargée.',
+      emptyTitle: 'Aucun rendez-vous aujourd’hui.',
+      emptyBody: 'Les rendez-vous du jour apparaissent ici dès qu’ils sont planifiés.',
+      emptyAction: 'Ouvrir l’agenda',
+      dayClosing: {
+        title: 'Clôture de journée',
+        intro:
+          'Rendez-vous du jour encore « Confirmé » : marquez absents les patients qui ne sont pas venus. « Terminé » ne s’obtient que par la consultation.',
+        caption: 'Rendez-vous à clôturer',
+        notStartedCaption: 'Rendez-vous pas encore commencés',
+        notStartedBody:
+          'Ces rendez-vous ne peuvent être marqués absents qu’après leur heure de début.',
+        columns: {
+          patient: 'Patient',
+          fileNumber: 'N° de dossier',
+          time: 'Heure',
+          type: 'Type',
+          doctor: 'Médecin',
+        },
+        markAbsent: 'Marquer absent',
+        confirmHeading: (count: number) =>
+          count > 1 ? `Marquer ${count} rendez-vous absents ?` : 'Marquer 1 rendez-vous absent ?',
+        confirmBody: 'Le statut « Absent » est définitif.',
+        confirmSubmit: (count: number) =>
+          count > 1 ? `Marquer ${count} rendez-vous absents` : 'Marquer le rendez-vous absent',
+        cancel: 'Revenir à la liste',
+        done: (count: number) =>
+          count > 1 ? `${count} rendez-vous marqués absents.` : '1 rendez-vous marqué absent.',
+        conflict:
+          'La clôture a été refusée : un rendez-vous a changé entre-temps. La liste a été rechargée.',
+        loadError: 'La liste des rendez-vous à clôturer n’a pas pu être chargée.',
+        emptyTitle: 'Aucun rendez-vous à clôturer.',
+        emptyBody: 'Tous les rendez-vous du jour ont été traités.',
+        emptyAction: 'Revenir à la salle d’attente',
+      },
+    },
     notFound: {
       title: 'Page introuvable',
       heading: 'Page introuvable',
@@ -990,6 +1061,8 @@ export const fr = {
     notificationsUnread: (count: number) =>
       `Notifications, ${count} ${count > 1 ? 'non lues' : 'non lue'}`,
     noNotifications: 'Aucune notification pour le moment.',
+    updatedAgo: (seconds: number) => `Mis à jour il y a ${seconds} s`,
+    updateFailed: (seconds: number) => `Échec de la mise à jour (il y a ${seconds} s)`,
     notificationItems: {
       arrived_patients: (count: number) =>
         count > 1 ? `${count} patients arrivés pour vous` : '1 patient arrivé pour vous',
