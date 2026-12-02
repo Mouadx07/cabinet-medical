@@ -26,7 +26,10 @@ TEST_DB := medicab-test-db
 TEST_DB_PORT := 55432
 
 # pytest-xdist workers, and test databases kept between local runs (CI: PYTEST_DB=--create-db).
-PYTEST_XDIST ?= -n auto
+# A fixed 4 workers, not `-n auto`: with the other check steps running at the same time, one
+# worker per core starves them and timing-sensitive tests fail. Override with PYTEST_WORKERS.
+PYTEST_WORKERS ?= 4
+PYTEST_XDIST ?= -n $(PYTEST_WORKERS)
 PYTEST_DB ?= --reuse-db
 
 # Compose stack (compose.yaml) and its development override with hot reload.
@@ -75,14 +78,16 @@ bundle-size: $(FE_STAMP) ## Production build + initial bundle <= 500 KB gzip (EN
 
 # Run before every commit. Same gates as before (lint, tests with coverage gates, bundle size,
 # API drift), faster: the API drift check first (it rewrites the generated client the other
-# steps read), then everything else in parallel with the output grouped per step, then the
-# timing tests alone (they measure response times, which a busy CPU would distort). On success
-# the stamp .make-check.ok records the code that was checked (scripts/check-stamp.sh).
-CHECK_JOBS ?= 8
+# steps read), then lint, backend, AI service, infra and bundle size in parallel (CHECK_JOBS at a
+# time, output grouped per step), then the frontend tests and the timing tests, each on its own
+# (Vitest in jsdom and the response-time tests both time out on a busy CPU). On success the
+# stamp .make-check.ok records the code that was checked (scripts/check-stamp.sh).
+CHECK_JOBS ?= 2
 
 .NOTPARALLEL: check
-check: check-begin api-client-check ## Run before every commit: lint + test + bundle size + API drift, in parallel, then stamp
+check: check-begin api-client-check ## Run before every commit: lint + test + bundle size + API drift, then stamp
 	@$(MAKE) --no-print-directory -j$(CHECK_JOBS) --output-sync=target check-all
+	@$(MAKE) --no-print-directory test-frontend
 	@$(MAKE) --no-print-directory test-backend-slow
 	@sh scripts/check-stamp.sh commit
 	@sh scripts/check-stamp.sh status
@@ -90,7 +95,7 @@ check: check-begin api-client-check ## Run before every commit: lint + test + bu
 check-begin:
 	@sh scripts/check-stamp.sh begin
 
-check-all: lint test-backend test-ai test-infra test-frontend bundle-size
+check-all: lint test-backend test-ai test-infra bundle-size
 
 check-fast: test-db $(FE_STAMP) ## Quick check of what changed since origin/v2 (no coverage gates, no stamp)
 	@sh scripts/check-fast.sh "$(VENV_PY)" "$(PRE_COMMIT)"
