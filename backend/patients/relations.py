@@ -11,10 +11,14 @@ medical record — are moved without this module having to know them.
 """
 
 from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
 
 from django.apps import apps
 from django.db import models
+from django.db.models import OuterRef, QuerySet, Subquery
 from django.db.models.fields.reverse_related import ForeignObjectRel
+from django.db.models.functions import Now
 
 from common.permissions_matrix import Perm, check_action, permission_for
 
@@ -69,3 +73,30 @@ def patient_relations(patient_model: type[models.Model]) -> list[ForeignObjectRe
             )
         relations.append(rel)
     return relations
+
+
+# --- « Prochain rendez-vous » (EF-18, D-46) ---------------------------------------------------
+
+
+def _upcoming(patient_ref: Any) -> Any:
+    from scheduling.models import Appointment
+    from scheduling.services import UPCOMING_STATUSES
+
+    return (
+        Appointment.objects.filter(
+            patient=patient_ref, start__gte=Now(), status__in=UPCOMING_STATUSES
+        )
+        .order_by("start")
+        .values("start")[:1]
+    )
+
+
+def with_next_appointment(queryset: QuerySet[Any]) -> QuerySet[Any]:
+    """Annotate each patient with the start of their next Planifié or Confirmé appointment."""
+    return queryset.annotate(next_appointment_at=Subquery(_upcoming(OuterRef("pk"))))
+
+
+def next_appointment_at(patient: models.Model) -> datetime | None:
+    if hasattr(patient, "next_appointment_at"):
+        return patient.next_appointment_at
+    return _upcoming(patient).values_list("start", flat=True).first()

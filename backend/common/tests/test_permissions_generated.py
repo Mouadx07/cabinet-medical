@@ -17,15 +17,23 @@ FORBIDDEN_BODY = {
 }
 
 
+def _owner(case: EndpointCase, caller):
+    if not case.scoped:
+        return caller
+    return caller if case.scope == "self" else UserFactory.create(role=Role.MEDECIN)
+
+
 def _url(case: EndpointCase, caller) -> str:
     if case.make_object is None:
         return case.path
-    owner = caller if case.scope == "self" else UserFactory.create(role=Role.MEDECIN)
-    return case.path.format(obj=case.make_object(owner).pk)
+    return case.path.format(obj=case.make_object(_owner(case, caller)).pk)
 
 
-def _call(client: APIClient, case: EndpointCase, url: str):
-    return getattr(client, case.method)(url, case.payload, format=case.format)
+def _call(client: APIClient, case: EndpointCase, url: str, caller):
+    payload = case.payload
+    if case.make_payload is not None:
+        payload = case.make_payload(_owner(case, caller))
+    return getattr(client, case.method)(url, payload, format=case.format)
 
 
 @pytest.mark.parametrize("role", Role.values)
@@ -35,7 +43,7 @@ def test_ca02_matrix_generated(case: EndpointCase, role: str):
     client = APIClient()
     client.force_authenticate(user)
 
-    response = _call(client, case, _url(case, user))
+    response = _call(client, case, _url(case, user), user)
 
     if case.allowed_for(role):
         assert 200 <= response.status_code < 300, response.content
@@ -46,9 +54,10 @@ def test_ca02_matrix_generated(case: EndpointCase, role: str):
 
 @pytest.mark.parametrize("case", ENDPOINT_CASES, ids=lambda case: case.id)
 def test_ca02_anonymous_gets_401_on_every_registered_endpoint(case: EndpointCase):
-    url = _url(case, UserFactory.create(role=Role.MEDECIN))
+    caller = UserFactory.create(role=Role.MEDECIN)
+    url = _url(case, caller)
 
-    response = _call(APIClient(), case, url)
+    response = _call(APIClient(), case, url, caller)
 
     assert response.status_code == 401
     assert response.json()["code"] == "not_authenticated"
@@ -71,7 +80,7 @@ def test_d19_forced_password_change_blocks_every_registered_endpoint(case: Endpo
     client = APIClient()
     client.force_authenticate(user)
 
-    response = _call(client, case, _url(case, user))
+    response = _call(client, case, _url(case, user), user)
 
     assert response.status_code == 403, response.content
     assert response.json()["code"] == "password_change_required"

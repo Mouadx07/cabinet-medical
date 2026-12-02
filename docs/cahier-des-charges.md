@@ -247,7 +247,7 @@ Chaque exigence a un critère de validation qu’une autre équipe peut vérifie
 | EF-29 | Annulation | Motif obligatoire ; créneau libéré immédiatement |
 | EF-30 | Historique des statuts | Chaque changement enregistré avec l’auteur et l’heure, visible dans le détail du rendez-vous (RG-12) |
 | EF-31 | Salle d’attente | Patients arrivés, temps d’attente en direct ; le médecin clique « Appeler » → statut « En consultation » et consultation ouverte |
-| EF-32 | Clôture de journée | Liste des rendez-vous encore « Confirmé » à marquer « Absent » ou « Terminé » |
+| EF-32 | Clôture de journée | Liste des rendez-vous encore « Confirmé » à marquer « Absent » ; « Terminé » ne s’obtient que par la consultation (D-47) |
 
 ### 5.6 Consultations (M-06)
 

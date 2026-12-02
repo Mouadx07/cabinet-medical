@@ -4,7 +4,10 @@
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py"]
 testpaths = ["."]
-markers = ["slow: long-running test (EF-14 search on 10 000 patients)"]
+markers = [
+    "slow: long-running test (EF-14 search on 10 000 patients)",
+    "committed_data: writes committed rows from helper threads; no locking fixtures (CA-03)",
+]
 addopts = "--strict-markers --cov --cov-report=term-missing:skip-covered --cov-fail-under=80"
 
 [tool.coverage.run]

@@ -3,12 +3,15 @@
 Same result at every run:
 - every row has a fixed id (uuid5 of a stable key) or a natural key (e-mail, code, weekday);
 - patients come from `random.Random(SEED)` over fixed lists, with fixed dates (never « today »);
+  the agenda is relative to the reference day `SEED_TODAY` (D-49);
 - a row is written only when it differs from its seed values. A second run changes nothing
   (not even `version` or `updated_at`); a demo row edited by hand is put back, through
   `update_with_version` (RG-26). Rows created by users are never touched nor deleted (RG-27).
 
 Demo passwords come from the environment (`DEMO_PASSWORD`, Annexe B: never in the code).
-Clinical data (antecedents, allergies, history) is added by the tasks that build those models.
+Appointments (`common.seed_agenda`, T-26) are relative to `SEED_TODAY` (D-49); everything else
+uses fixed dates. Clinical data (antecedents, allergies, consultations) is added by the tasks
+that build those models.
 """
 
 import importlib
@@ -23,6 +26,7 @@ from typing import Any
 from django.contrib.auth import password_validation
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 
 from accounts.models import Role, User
 from accounts.validators import PasswordHistoryValidator
@@ -403,15 +407,33 @@ def seed_patients(report: SeedReport) -> None:
 # --- Entry point ---------------------------------------------------------------------------
 
 
-def run_seed(password: str | None) -> SeedReport:
-    """Load or refresh the demo data in one transaction (all or nothing)."""
+def run_seed(password: str | None, today: date | None = None) -> SeedReport:
+    """Load or refresh the demo data in one transaction (all or nothing).
+
+    `today` is the agenda's reference day (D-49, `SEED_TODAY`); default: today in
+    Africa/Casablanca."""
+    from common.seed_agenda import seed_appointments
+
     password = check_demo_password(password)
     report = SeedReport()
     with transaction.atomic():
         users = seed_staff(password, report)
         seed_settings(users, report)
         seed_patients(report)
+        seed_appointments(users, today or timezone.localdate(), report)
     return report
+
+
+def parse_seed_today(value: str | None) -> date | None:
+    """`SEED_TODAY` (AAAA-MM-JJ) from the environment; empty means today (D-49)."""
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value)
+    except ValueError as error:
+        raise SeedError(
+            f"SEED_TODAY doit être une date AAAA-MM-JJ (valeur reçue : {value!r})."
+        ) from error
 
 
 def demo_accounts() -> list[tuple[str, str]]:

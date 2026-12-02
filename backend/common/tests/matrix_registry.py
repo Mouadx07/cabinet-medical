@@ -6,7 +6,8 @@ allowed → 2xx, forbidden → 403 in the standard error format, anonymous → 4
 
 For `author` / `own` actions, give `make_object(owner)` and add the case twice, with
 `scope="self"` (the record belongs to the caller) and `scope="other"` (it belongs to another
-user): the second one must be refused even to the role that has the action.
+user): the second one must be refused even to the role that has the action. A write without
+an object yet (e.g. booking on a doctor's agenda) gives `make_payload(owner)` instead.
 """
 
 from collections.abc import Callable
@@ -28,10 +29,15 @@ class EndpointCase:
     make_object: Callable[[User], Any] | None = None
     scope: Literal["self", "other"] = "self"
     format: Literal["json", "multipart"] = "json"
+    make_payload: Callable[[User], dict[str, Any]] | None = None  # built for the owner
+
+    @property
+    def scoped(self) -> bool:
+        return self.make_object is not None or self.make_payload is not None
 
     @property
     def id(self) -> str:
-        suffix = f"-{self.scope}" if self.make_object else ""
+        suffix = f"-{self.scope}" if self.scoped else ""
         return f"{self.action}-{self.method.upper()}-{self.path}{suffix}"
 
     def allowed_for(self, role: str) -> bool:
@@ -41,7 +47,7 @@ class EndpointCase:
         if perm == Perm.READ:
             return self.method.upper() in SAFE_METHODS
         if perm in (Perm.AUTHOR, Perm.OWN):
-            return self.make_object is None or self.scope == "self"
+            return not self.scoped or self.scope == "self"
         return False
 
 
@@ -147,6 +153,82 @@ def _scoped(
         EndpointCase(action, method, path, payload, make_object=_memo, scope=scope)
         for scope in ("self", "other")
     ]
+
+
+# --- T-26: agenda -------------------------------------------------------------------------
+
+
+def _agenda_doctor(owner: User) -> User:
+    """The owner when it is a doctor (own scope), otherwise any doctor."""
+    from accounts.models import Role
+    from accounts.tests.factories import UserFactory
+
+    return owner if owner.role == Role.MEDECIN else UserFactory.create(role=Role.MEDECIN)
+
+
+def _appointment_with(owner: User, status: str = "scheduled", past: bool = False) -> Any:
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from scheduling.tests.factories import AppointmentFactory, at, open_clinic
+
+    open_clinic()
+    start = timezone.now() - timedelta(hours=1) if past else at(10)
+    return AppointmentFactory.create(
+        doctor=_agenda_doctor(owner), status=status, start=start, end=start + timedelta(minutes=20)
+    )
+
+
+def _appointment(owner: User) -> Any:
+    return _appointment_with(owner)
+
+
+def _arrived_appointment(owner: User) -> Any:
+    return _appointment_with(owner, "arrived")
+
+
+def _in_consultation_appointment(owner: User) -> Any:
+    return _appointment_with(owner, "in_consultation")
+
+
+def _late_confirmed_appointment(owner: User) -> Any:
+    return _appointment_with(owner, "confirmed", past=True)
+
+
+def _new_appointment(owner: User) -> dict[str, Any]:
+    from patients.tests.factories import PatientFactory
+    from scheduling.tests.factories import at, open_clinic
+    from settings_app.tests.factories import AppointmentTypeFactory
+
+    open_clinic()
+    return {
+        "patient": str(PatientFactory.create().pk),
+        "doctor": str(_agenda_doctor(owner).pk),
+        "type": str(AppointmentTypeFactory.create().pk),
+        "start": at(11).isoformat(),
+    }
+
+
+def _day_closing(owner: User) -> dict[str, Any]:
+    appointment = _late_confirmed_appointment(owner)
+    return {"items": [{"id": str(appointment.pk), "version": 1}]}
+
+
+def _agenda_scoped(
+    method: Any, path: str, payload: dict[str, Any] | None = None, **kwargs: Any
+) -> list[EndpointCase]:
+    kwargs.setdefault("make_object", _appointment)
+    return [
+        EndpointCase("appointments.manage", method, path, payload, scope=scope, **kwargs)
+        for scope in ("self", "other")
+    ]
+
+
+AGENDA_DAYS = "start=2027-01-04&end=2027-01-10"
+ANY_DOCTOR = "6f2a3c1e-0b4d-4e5f-8a9b-0c1d2e3f4a5b"
+AVAILABILITY = f"/api/agenda/availability?doctor={ANY_DOCTOR}&{AGENDA_DAYS}"
+WAITING = "waiting_room.manage"
 
 
 ENDPOINT_CASES: list[EndpointCase] = [
@@ -307,4 +389,36 @@ ENDPOINT_CASES: list[EndpointCase] = [
         make_object=_account,
         format="multipart",
     ),
+    # T-26: agenda (§3.2: view; book on one's own agenda for a doctor; waiting room).
+    EndpointCase("agenda.view", "get", "/api/appointments"),
+    EndpointCase("agenda.view", "get", f"/api/appointments/calendar?{AGENDA_DAYS}"),
+    EndpointCase("agenda.view", "get", AVAILABILITY),
+    EndpointCase("agenda.view", "get", "/api/appointment-types"),
+    EndpointCase("agenda.view", "get", "/api/appointments/{obj}", make_object=_appointment),
+    *_agenda_scoped("post", "/api/appointments", make_object=None, make_payload=_new_appointment),
+    *_agenda_scoped("patch", "/api/appointments/{obj}", {"reason": "Contrôle", "version": 1}),
+    *_agenda_scoped("post", "/api/appointments/{obj}/confirm", {"version": 1}),
+    *_agenda_scoped(
+        "post", "/api/appointments/{obj}/cancel", {"reason": "Empêchement", "version": 1}
+    ),
+    EndpointCase(WAITING, "post", "/api/appointments/{obj}/arrive", {"version": 1}, _appointment),
+    EndpointCase(
+        WAITING, "post", "/api/appointments/{obj}/call", {"version": 1}, _arrived_appointment
+    ),
+    EndpointCase(
+        WAITING,
+        "post",
+        "/api/appointments/{obj}/complete",
+        {"version": 1},
+        _in_consultation_appointment,
+    ),
+    EndpointCase(
+        WAITING,
+        "post",
+        "/api/appointments/{obj}/no-show",
+        {"version": 1},
+        _late_confirmed_appointment,
+    ),
+    EndpointCase(WAITING, "get", "/api/appointments/day-closing"),
+    EndpointCase(WAITING, "post", "/api/appointments/day-closing", make_payload=_day_closing),
 ]

@@ -5,7 +5,7 @@ holidays and clinic closures, and outside the leave of its doctor.
 compared in Africa/Casablanca (the clinic's time zone), whatever zone they come in.
 """
 
-from datetime import datetime
+from datetime import date, datetime, time
 from enum import StrEnum
 from typing import Any
 
@@ -30,6 +30,47 @@ MESSAGES = {
 }
 
 
+def closed_reason(doctor_id: Any, day: date) -> Unavailable | None:
+    """Why the whole `day` cannot be booked for `doctor_id` (holiday, closure, leave, closed
+    weekday), or None when it has opening hours."""
+    closures = Closure.objects.filter(is_active=True, start_date__lte=day, end_date__gte=day)
+    if closures.filter(doctor__isnull=True).exists():
+        return Unavailable.CLINIC_CLOSED
+    if doctor_id is not None and closures.filter(Q(doctor_id=doctor_id)).exists():
+        return Unavailable.DOCTOR_ON_LEAVE
+    hours = OpeningHours.objects.filter(weekday=day.weekday(), is_open=True).first()
+    if hours is None or hours.start is None or hours.end is None:
+        return Unavailable.OUTSIDE_OPENING_HOURS
+    return None
+
+
+def open_intervals(doctor_id: Any, day: date) -> tuple[list[tuple[datetime, datetime]], str | None]:
+    """The bookable intervals of `day` (opening hours minus the break, aware datetimes in
+    Africa/Casablanca) and, when there are none, the reason. Same rules as
+    `unavailability_reason`: a slot is bookable iff it fits in one of these intervals."""
+    reason = closed_reason(doctor_id, day)
+    if reason is not None:
+        return [], reason
+    hours = OpeningHours.objects.get(weekday=day.weekday())
+    if hours.start is None or hours.end is None:  # already refused by closed_reason
+        return [], Unavailable.OUTSIDE_OPENING_HOURS
+    zone = timezone.get_current_timezone()
+
+    def at(moment: time) -> datetime:
+        return timezone.make_aware(datetime.combine(day, moment), zone)
+
+    if (
+        hours.break_start is not None
+        and hours.break_end is not None
+        and hours.start < hours.break_start < hours.break_end < hours.end
+    ):
+        return [
+            (at(hours.start), at(hours.break_start)),
+            (at(hours.break_end), at(hours.end)),
+        ], None
+    return [(at(hours.start), at(hours.end))], None
+
+
 def unavailability_reason(doctor_id: Any, start: datetime, end: datetime) -> Unavailable | None:
     """Why `[start, end)` cannot be booked for `doctor_id`, or None when it can."""
     local_start = timezone.localtime(start)
@@ -39,14 +80,11 @@ def unavailability_reason(doctor_id: Any, start: datetime, end: datetime) -> Una
     if local_end <= local_start or local_end.date() != day:
         return Unavailable.OUTSIDE_OPENING_HOURS
 
-    closures = Closure.objects.filter(is_active=True, start_date__lte=day, end_date__gte=day)
-    if closures.filter(doctor__isnull=True).exists():
-        return Unavailable.CLINIC_CLOSED
-    if doctor_id is not None and closures.filter(Q(doctor_id=doctor_id)).exists():
-        return Unavailable.DOCTOR_ON_LEAVE
-
-    hours = OpeningHours.objects.filter(weekday=day.weekday(), is_open=True).first()
-    if hours is None or hours.start is None or hours.end is None:
+    reason = closed_reason(doctor_id, day)
+    if reason is not None:
+        return reason
+    hours = OpeningHours.objects.get(weekday=day.weekday())
+    if hours.start is None or hours.end is None:  # already refused by closed_reason
         return Unavailable.OUTSIDE_OPENING_HOURS
     start_time, end_time = local_start.time(), local_end.time()
     if start_time < hours.start or end_time > hours.end:

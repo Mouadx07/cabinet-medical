@@ -213,6 +213,7 @@ SPECTACULAR_SETTINGS = {
         "NotificationKeyEnum": "dashboards.serializers.NOTICE_KEYS",
         "AppIdEnum": "dashboards.serializers.APP_IDS",
         "PatientStatusEnum": "patients.models.PatientStatus",
+        "AppointmentStatusEnum": "scheduling.models.AppointmentStatus",
         "ClosureKindEnum": "settings_app.models.ClosureKind",
         "KindEnum": "audit.serializers.CHATTER_KINDS",
         "AppointmentColorEnum": "settings_app.models.AppointmentColor",

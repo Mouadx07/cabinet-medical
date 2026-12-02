@@ -39,6 +39,7 @@ ADMIN_FIELDS = {
     "reminder_consent",
     "status",
     "merged_into",
+    "next_appointment_at",
     "created_at",
     "updated_at",
     "version",

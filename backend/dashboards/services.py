@@ -8,7 +8,7 @@ A provider returns `None` while the data it reads is not built yet. The card the
 null value (the launcher shows "—"), and the notification is left out. Each later task
 fills the provider of the data it builds:
 
-- appointments_today, no_show_rate, appointments_to_confirm: scheduling (T-26)
+- appointments_today, no_show_rate, appointments_to_confirm: scheduling (T-26, done)
 - waiting_room, arrived_patients: waiting room (T-28)
 - drafts_to_finalize, stale_drafts: consultations (T-30)
 - to_invoice, collected_month, unpaid: billing (T-40)
@@ -19,13 +19,17 @@ Cards and notifications carry counts and amounts only, never clinical content.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 
+from django.db.models import Count, Q
 from django.utils import timezone
 
 from accounts.models import Role, User
 from common.permissions_matrix import Perm, permission_for
 from common.views import cache_ok, database_ok
+from scheduling.models import Appointment, AppointmentStatus
+from scheduling.services import UPCOMING_STATUSES, day_bounds
 
 
 @dataclass(frozen=True)
@@ -60,6 +64,64 @@ def _plural(count: int, singular: str, plural: str) -> str:
     return f"{count} {singular if count <= 1 else plural}"
 
 
+# --- Agenda (T-26) ---------------------------------------------------------------------------
+
+NO_SHOW_WINDOW_DAYS = 30  # mockup « Sur les 30 derniers jours »
+
+
+def appointments_today_card(user: User) -> CardValue:
+    """Today's non-cancelled appointments. Doctor (own agenda): the next one; secretary: how
+    many are still « Planifié » (mockups Lanceur / Lanceur-secretaire, D-42)."""
+    start, end = day_bounds(timezone.localdate())
+    today = Appointment.objects.filter(start__gte=start, start__lt=end).exclude(
+        status=AppointmentStatus.CANCELLED
+    )
+    if user.role == Role.MEDECIN:
+        today = today.filter(doctor=user)
+    count = today.count()
+    if not count:
+        return CardValue("0", "Aucun rendez-vous aujourd’hui")
+    if user.role != Role.MEDECIN:
+        to_confirm = today.filter(status=AppointmentStatus.SCHEDULED).count()
+        detail = f"{to_confirm} encore à confirmer" if to_confirm else "Tous confirmés"
+        return CardValue(str(count), detail)
+    upcoming = (
+        today.filter(start__gte=timezone.now(), status__in=UPCOMING_STATUSES)
+        .select_related("patient")
+        .order_by("start")
+        .first()
+    )
+    if upcoming is None:
+        return CardValue(str(count), "Plus aucun rendez-vous à venir aujourd’hui")
+    patient = upcoming.patient
+    moment = timezone.localtime(upcoming.start)
+    return CardValue(
+        str(count), f"Prochain : {moment:%H:%M} · {patient.first_name} {patient.last_name}"
+    )
+
+
+def no_show_rate_card(user: User) -> CardValue:
+    """Cahier §5.9: Absents ÷ (Terminés + Absents), over the last 30 days."""
+    since = timezone.now() - timedelta(days=NO_SHOW_WINDOW_DAYS)
+    counts = Appointment.objects.filter(start__gte=since, start__lt=timezone.now()).aggregate(
+        absent=Count("pk", filter=Q(status=AppointmentStatus.NO_SHOW)),
+        done=Count("pk", filter=Q(status=AppointmentStatus.DONE)),
+    )
+    total = counts["absent"] + counts["done"]
+    if not total:
+        return CardValue("—", "Aucun rendez-vous sur les 30 derniers jours")
+    rate = f"{100 * counts['absent'] / total:.1f}".replace(".", ",")
+    return CardValue(f"{rate}\u00a0%", "Sur les 30 derniers jours")
+
+
+def appointments_to_confirm_count(user: User) -> int:
+    """D-04: tomorrow's appointments still « Planifié »."""
+    start, end = day_bounds(timezone.localdate() + timedelta(days=1))
+    return Appointment.objects.filter(
+        start__gte=start, start__lt=end, status=AppointmentStatus.SCHEDULED
+    ).count()
+
+
 # Dependencies the backend can check today; T-42 adds AI, Ollama and mail.
 SERVICE_CHECKS: dict[str, Callable[[], bool]] = {
     "database": database_ok,
@@ -90,13 +152,13 @@ def active_accounts_card(user: User) -> CardValue:
 CARDS: dict[str, Card] = {
     card.key: card
     for card in (
-        Card("appointments_today", "agenda", "agenda.view", _not_built_yet),
+        Card("appointments_today", "agenda", "agenda.view", appointments_today_card),
         Card("waiting_room", "waiting-room", "waiting_room.manage", _not_built_yet),
         Card("drafts_to_finalize", "consultations", "clinical_drafts.edit", _not_built_yet),
         Card("to_invoice", "billing", "billing.manage", _not_built_yet),
         Card("collected_month", "dashboards", "dashboard.financial", _not_built_yet),
         Card("unpaid", "billing", "billing.view", _not_built_yet),
-        Card("no_show_rate", "dashboards", "dashboard.financial", _not_built_yet),
+        Card("no_show_rate", "dashboards", "dashboard.financial", no_show_rate_card),
         Card("services", "dashboards", "dashboard.system_health", services_card),
         Card("last_backup", "dashboards", "dashboard.system_health", _not_built_yet),
         Card("active_accounts", "users", "accounts.manage", active_accounts_card),
@@ -133,7 +195,7 @@ NOTICES: tuple[Notice, ...] = (
         "agenda",
         frozenset({Role.SECRETAIRE}),
         "appointments.manage",
-        _not_built_yet,
+        appointments_to_confirm_count,
     ),
 )
 

@@ -4,6 +4,869 @@ info:
   version: 0.1.0
   description: API du système d’information du cabinet médical MediCAB.
 paths:
+  /api/agenda/availability:
+    get:
+      operationId: agenda_availability
+      description: 'Pour chaque jour (au plus 42) : créneaux d’ouverture hors pause,
+        ou le motif de fermeture (jour férié, fermeture, congé, jour non ouvré), et
+        les rendez-vous non annulés du médecin (début et fin seulement). Les autres
+        créneaux sont grisés.'
+      summary: Disponibilités d’un médecin (EF-25)
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: Dernier jour (inclus), au plus 42 jours (D-48)
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: Premier jour (inclus)
+        required: true
+      tags:
+      - agenda
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Availability'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/appointment-types:
+    get:
+      operationId: appointment_types_list
+      description: 'Types actifs seulement, avec leur durée par défaut. Modification
+        : Paramètres.'
+      summary: Types de rendez-vous proposés à la réservation (EF-26)
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - appointment-types
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAgendaAppointmentTypeList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/appointments:
+    get:
+      operationId: appointments_list
+      description: '25 par page, triés par début. Filtres : médecin, patient, statut
+        (plusieurs possibles), période en jours locaux (`date_from`, `date_to` inclus).'
+      summary: Lister les rendez-vous (EF-25)
+      parameters:
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: À partir du jour
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu’au jour (inclus)
+      - in: query
+        name: doctor
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: patient
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: array
+          items:
+            type: string
+            title: Statut
+            enum:
+            - arrived
+            - cancelled
+            - confirmed
+            - done
+            - in_consultation
+            - no_show
+            - scheduled
+        description: |-
+          * `scheduled` - Planifié
+          * `confirmed` - Confirmé
+          * `arrived` - Arrivé
+          * `in_consultation` - En consultation
+          * `done` - Terminé
+          * `cancelled` - Annulé
+          * `no_show` - Absent
+        explode: true
+        style: form
+      tags:
+      - appointments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAppointmentList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: appointments_create
+      description: 'Statut « Planifié ». Durée par défaut : celle du type. Un médecin
+        ne réserve que sur son propre agenda. Créneau refusé (chevauchement médecin
+        ou patient — RG-08, RG-11 —, hors horaires, pause, jour fermé ou congé — RG-09
+        —, passé ou hors pas de 5 min — RG-10) : HTTP 409 avec les 3 créneaux libres
+        suivants (`suggestions`).'
+      summary: Prendre un rendez-vous (EF-26, EF-27)
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppointmentCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentConflictError'
+          description: ''
+  /api/appointments/{id}:
+    get:
+      operationId: appointments_retrieve
+      summary: Consulter un rendez-vous et son historique de statuts (EF-30)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appointment.
+        required: true
+      tags:
+      - appointments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentDetail'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: appointments_partial_update
+      description: Mêmes contrôles qu’à la création ; le rendez-vous lui-même n’est
+        pas compté comme occupé. Le patient ne change pas. Refusé (409 `appointment_locked`)
+        pour un rendez-vous Terminé, Annulé ou Absent (RG-13). `version` obligatoire
+        (RG-26).
+      summary: Déplacer, redimensionner ou modifier un rendez-vous (EF-28)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appointment.
+        required: true
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAppointmentUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentConflictError'
+          description: ''
+  /api/appointments/{id}/arrive:
+    post:
+      operationId: appointments_arrive_create
+      description: Confirmé → Arrivé ; un rendez-vous Planifié est confirmé au passage
+        (deux transitions enregistrées, §6.7).
+      summary: Marquer le patient arrivé (EF-31)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appointment.
+        required: true
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentConflictError'
+          description: ''
+  /api/appointments/{id}/call:
+    post:
+      operationId: appointments_call_create
+      description: Arrivé → En consultation.
+      summary: Appeler le patient (EF-31)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appointment.
+        required: true
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentConflictError'
+          description: ''
+  /api/appointments/{id}/cancel:
+    post:
+      operationId: appointments_cancel_create
+      description: Depuis Planifié ou Confirmé ; motif obligatoire ; le créneau est
+        libéré aussitôt.
+      summary: Annuler un rendez-vous (EF-29)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appointment.
+        required: true
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentConflictError'
+          description: ''
+  /api/appointments/{id}/complete:
+    post:
+      operationId: appointments_complete_create
+      description: 'En consultation → Terminé : seule façon d’obtenir « Terminé »
+        (D-47).'
+      summary: Terminer un rendez-vous
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appointment.
+        required: true
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentConflictError'
+          description: ''
+  /api/appointments/{id}/confirm:
+    post:
+      operationId: appointments_confirm_create
+      description: Planifié → Confirmé (§6.7).
+      summary: Confirmer un rendez-vous
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appointment.
+        required: true
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentConflictError'
+          description: ''
+  /api/appointments/{id}/no-show:
+    post:
+      operationId: appointments_no_show_create
+      description: Depuis Planifié ou Confirmé, seulement après l’heure de début (RG-12).
+      summary: Marquer le patient absent
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) appointment.
+        required: true
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Appointment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentConflictError'
+          description: ''
+  /api/appointments/calendar:
+    get:
+      operationId: appointments_calendar
+      description: 'Sans pagination (exception documentée à D-05) : au plus 42 jours
+        (`calendar_range_too_large`) et 2000 rendez-vous (`calendar_too_many_rows`).'
+      summary: Rendez-vous d’une période pour le calendrier (EF-25, D-48)
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: Dernier jour (inclus), au plus 42 jours (D-48)
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: Premier jour (inclus)
+        required: true
+      tags:
+      - appointments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Appointment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/appointments/day-closing:
+    get:
+      operationId: appointments_day_closing_list
+      description: Rendez-vous du jour (aujourd’hui par défaut) encore « Confirmé
+        ».
+      summary: Rendez-vous à clôturer (EF-32)
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+        description: Jour à clôturer (aujourd’hui par défaut)
+      - in: query
+        name: doctor
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - appointments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Appointment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: appointments_day_closing
+      description: Marque « Absent » chaque rendez-vous listé, tout ou rien. « Terminé
+        » ne s’obtient que par la consultation (D-47).
+      summary: Clôturer la journée (EF-32, D-47)
+      tags:
+      - appointments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayClosingRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Appointment'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentConflictError'
+          description: ''
   /api/audit/events:
     get:
       operationId: audit_events_list
@@ -2646,6 +3509,29 @@ components:
       - code
       - label
       - price
+    AgendaAppointmentType:
+      type: object
+      description: Active appointment types offered when booking (EF-26, EF-61).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        default_duration:
+          type: integer
+          readOnly: true
+        color:
+          allOf:
+          - $ref: '#/components/schemas/AppointmentColorEnum'
+          readOnly: true
+      required:
+      - color
+      - default_duration
+      - id
+      - label
     AppIdEnum:
       enum:
       - patients
@@ -2670,6 +3556,103 @@ components:
         * `audit` - audit
         * `users` - users
         * `settings` - settings
+    Appointment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          allOf:
+          - $ref: '#/components/schemas/AppointmentPatient'
+          readOnly: true
+        doctor:
+          type: string
+          format: uuid
+          readOnly: true
+        doctor_name:
+          type: string
+          readOnly: true
+        type:
+          type: string
+          format: uuid
+          readOnly: true
+        type_label:
+          type: string
+          readOnly: true
+        type_color:
+          type: string
+          readOnly: true
+        start:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Début
+        end:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Fin
+        duration:
+          type: integer
+          readOnly: true
+          description: Durée en minutes
+        reason:
+          type: string
+          readOnly: true
+          title: Motif
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AppointmentStatusEnum'
+          readOnly: true
+          title: Statut
+        cancel_reason:
+          type: string
+          readOnly: true
+          title: Motif d’annulation
+        arrived_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Arrivé à
+        called_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Appelé à
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - arrived_at
+      - called_at
+      - cancel_reason
+      - created_at
+      - doctor
+      - doctor_name
+      - duration
+      - end
+      - id
+      - patient
+      - reason
+      - start
+      - status
+      - type
+      - type_color
+      - type_label
+      - updated_at
+      - version
     AppointmentColorEnum:
       enum:
       - teal
@@ -2686,6 +3669,212 @@ components:
         * `amber` - Ambre
         * `green` - Vert
         * `slate` - Ardoise
+    AppointmentConflictError:
+      type: object
+      description: |-
+        HTTP 409 of the appointment endpoints: the standard error, plus `suggestions` (the next
+        free slots, EF-27) when a slot is refused, or `modified_by`/`modified_at` on a stale
+        version (RG-26, D-23).
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotSuggestion'
+        modified_by:
+          type: string
+        modified_at:
+          type: string
+          format: date-time
+      required:
+      - code
+      - fields
+      - message
+    AppointmentCreateRequest:
+      type: object
+      properties:
+        patient:
+          type: string
+          format: uuid
+        doctor:
+          type: string
+          format: uuid
+        type:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        duration:
+          type: integer
+          maximum: 120
+          minimum: 5
+          description: Durée en minutes, de 5 à 120 par pas de 5 (RG-10)
+        reason:
+          type: string
+          default: ''
+          description: Motif administratif, sans détail médical
+          maxLength: 255
+      required:
+      - doctor
+      - patient
+      - start
+      - type
+    AppointmentDetail:
+      type: object
+      description: One appointment with its status history (EF-30).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          allOf:
+          - $ref: '#/components/schemas/AppointmentPatient'
+          readOnly: true
+        doctor:
+          type: string
+          format: uuid
+          readOnly: true
+        doctor_name:
+          type: string
+          readOnly: true
+        type:
+          type: string
+          format: uuid
+          readOnly: true
+        type_label:
+          type: string
+          readOnly: true
+        type_color:
+          type: string
+          readOnly: true
+        start:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Début
+        end:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Fin
+        duration:
+          type: integer
+          readOnly: true
+          description: Durée en minutes
+        reason:
+          type: string
+          readOnly: true
+          title: Motif
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AppointmentStatusEnum'
+          readOnly: true
+          title: Statut
+        cancel_reason:
+          type: string
+          readOnly: true
+          title: Motif d’annulation
+        arrived_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Arrivé à
+        called_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Appelé à
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusHistory'
+          readOnly: true
+      required:
+      - arrived_at
+      - called_at
+      - cancel_reason
+      - created_at
+      - doctor
+      - doctor_name
+      - duration
+      - end
+      - history
+      - id
+      - patient
+      - reason
+      - start
+      - status
+      - type
+      - type_color
+      - type_label
+      - updated_at
+      - version
+    AppointmentPatient:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        file_number:
+          type: string
+          readOnly: true
+          title: N° de dossier
+        first_name:
+          type: string
+          readOnly: true
+          title: Prénom
+        last_name:
+          type: string
+          readOnly: true
+          title: Nom
+      required:
+      - file_number
+      - first_name
+      - id
+      - last_name
+    AppointmentStatusEnum:
+      enum:
+      - scheduled
+      - confirmed
+      - arrived
+      - in_consultation
+      - done
+      - cancelled
+      - no_show
+      type: string
+      description: |-
+        * `scheduled` - Planifié
+        * `confirmed` - Confirmé
+        * `arrived` - Arrivé
+        * `in_consultation` - En consultation
+        * `done` - Terminé
+        * `cancelled` - Annulé
+        * `no_show` - Absent
     AppointmentType:
       type: object
       properties:
@@ -2892,6 +4081,55 @@ components:
         * `success` - Succès
         * `failure` - Échec
         * `denied` - Refusé
+    Availability:
+      type: object
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/AvailabilityDay'
+      required:
+      - days
+    AvailabilityDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        open:
+          type: array
+          items:
+            $ref: '#/components/schemas/Interval'
+          description: Créneaux d’ouverture, hors pause
+        closed_reason:
+          type: string
+          nullable: true
+          description: clinic_closed, doctor_on_leave ou outside_opening_hours quand
+            le jour est fermé
+        busy:
+          type: array
+          items:
+            $ref: '#/components/schemas/Interval'
+          description: Rendez-vous non annulés du médecin
+      required:
+      - busy
+      - closed_reason
+      - date
+      - open
+    CancelRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+          description: Motif d’annulation (EF-29)
+          maxLength: 255
+      required:
+      - reason
+      - version
     ChangePasswordRequest:
       type: object
       properties:
@@ -3120,6 +4358,27 @@ components:
         * `CNOPS` - CNOPS
         * `AMO_TADAMON` - AMO Tadamon
         * `OTHER` - Autre organisme
+    DayClosingItemRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - version
+    DayClosingRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayClosingItemRequest'
+      required:
+      - items
     Doctor:
       type: object
       description: |-
@@ -3389,6 +4648,18 @@ components:
           maxLength: 2000
       required:
       - text
+    Interval:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+      required:
+      - end
+      - start
     KindEnum:
       enum:
       - change
@@ -3632,6 +4903,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Act'
+    PaginatedAgendaAppointmentTypeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgendaAppointmentType'
+    PaginatedAppointmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Appointment'
     PaginatedAppointmentTypeList:
       type: object
       required:
@@ -3847,6 +5164,30 @@ components:
         version:
           type: integer
           minimum: 1
+    PatchedAppointmentUpdateRequest:
+      type: object
+      description: 'EF-28: any subset of these fields; `version` is required (RG-26).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        doctor:
+          type: string
+          format: uuid
+        type:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        duration:
+          type: integer
+          maximum: 120
+          minimum: 5
+          description: Durée en minutes, de 5 à 120 par pas de 5 (RG-10)
+        reason:
+          type: string
+          maxLength: 255
     PatchedClinicSettingsUpdateRequest:
       type: object
       description: 'Multipart: the text fields, an optional new logo (PNG/JPEG ≤ 1
@@ -4128,6 +5469,13 @@ components:
           readOnly: true
           nullable: true
           title: Fusionné dans
+        next_appointment_at:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+          description: Début du prochain rendez-vous Planifié ou Confirmé (EF-18,
+            D-46)
         created_at:
           type: string
           format: date-time
@@ -4156,6 +5504,7 @@ components:
       - is_ald
       - last_name
       - merged_into
+      - next_appointment_at
       - phone
       - registration_number
       - reminder_consent
@@ -4378,6 +5727,18 @@ components:
       description: |-
         * `M` - Homme
         * `F` - Femme
+    SlotSuggestion:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+      required:
+      - end
+      - start
     StaleVersionError:
       type: object
       description: HTTP 409 when the client sent an outdated `version` (RG-26, D-23).
@@ -4416,6 +5777,36 @@ components:
         * `ok` - ok
         * `degraded` - degraded
         * `error` - error
+    StatusHistory:
+      type: object
+      properties:
+        from_status:
+          allOf:
+          - $ref: '#/components/schemas/AppointmentStatusEnum'
+          readOnly: true
+        to_status:
+          allOf:
+          - $ref: '#/components/schemas/AppointmentStatusEnum'
+          readOnly: true
+        changed_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        changed_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        changed_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - changed_at
+      - changed_by
+      - changed_by_name
+      - from_status
+      - to_status
     User:
       type: object
       description: An account as the administrator sees it. No password hash, no lockout
