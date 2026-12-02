@@ -3,6 +3,8 @@
 
 export type { AgendaAvailability$Params as AgendaAvailability$Params } from './fn/agenda/agenda-availability';
 export { agendaAvailability as agendaAvailability } from './fn/agenda/agenda-availability';
+export type { AgendaDoctorsList$Params as AgendaDoctorsList$Params } from './fn/agenda/agenda-doctors-list';
+export { agendaDoctorsList as agendaDoctorsList } from './fn/agenda/agenda-doctors-list';
 export type { AppointmentTypesList$Params as AppointmentTypesList$Params } from './fn/appointment-types/appointment-types-list';
 export { appointmentTypesList as appointmentTypesList } from './fn/appointment-types/appointment-types-list';
 export type { AppointmentsList$Params as AppointmentsList$Params } from './fn/appointments/appointments-list';

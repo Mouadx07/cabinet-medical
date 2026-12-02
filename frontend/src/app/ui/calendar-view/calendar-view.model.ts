@@ -1,0 +1,182 @@
+import { TIME_ZONE } from '../format/format';
+
+/**
+ * Pure helpers of the calendar view (cahier §9.1, EF-25).
+ *
+ * FullCalendar runs in UTC mode and receives "wall-clock" times: the clock of the clinic
+ * (Africa/Casablanca, RG-29) written as if it were UTC. The screen then shows the clinic's
+ * time whatever the zone of the browser, without a time-zone plugin, and a dropped event is
+ * turned back into a real instant with `fromClinicWall` (Morocco is UTC+1, UTC+0 during
+ * Ramadan: the offset is read from Intl for each date).
+ */
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
+
+/** D-48: the calendar endpoint and the availability endpoint accept at most 42 days. */
+export const MAX_RANGE_DAYS = 42;
+
+const PARTS = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
+function pad(value: number, size = 2): string {
+  return String(value).padStart(size, '0');
+}
+
+/** Clinic wall clock of an instant, as UTC milliseconds. */
+function wallMs(instant: Date): number {
+  const parts: Record<string, number> = {};
+  for (const part of PARTS.formatToParts(instant)) {
+    if (part.type !== 'literal') parts[part.type] = Number(part.value);
+  }
+  return Date.UTC(
+    parts['year'],
+    parts['month'] - 1,
+    parts['day'],
+    parts['hour'] % 24,
+    parts['minute'],
+    parts['second'],
+  );
+}
+
+/** Clinic wall clock of an instant, as a FullCalendar date (UTC fields = Casablanca clock). */
+export function toClinicWall(value: string | Date): Date {
+  const instant = typeof value === 'string' ? new Date(value) : value;
+  return new Date(wallMs(instant) + instant.getUTCMilliseconds());
+}
+
+/** The real instant (ISO 8601, UTC) of a wall-clock date read back from FullCalendar. */
+export function fromClinicWall(wall: Date): string {
+  const target = wall.getTime();
+  let guess = target - (wallMs(new Date(target)) - target);
+  // One correction is enough except right at an offset change; two make it exact.
+  for (let i = 0; i < 2; i++) {
+    guess += target - wallMs(new Date(guess));
+  }
+  return new Date(guess).toISOString();
+}
+
+/** `YYYY-MM-DD` of a wall-clock date. */
+export function wallDate(wall: Date): string {
+  return `${wall.getUTCFullYear()}-${pad(wall.getUTCMonth() + 1)}-${pad(wall.getUTCDate())}`;
+}
+
+/** `HH:MM` of a wall-clock date. */
+export function wallTime(wall: Date): string {
+  return `${pad(wall.getUTCHours())}:${pad(wall.getUTCMinutes())}`;
+}
+
+/** Wall-clock midnight of a `YYYY-MM-DD` day. */
+export function wallDay(day: string): Date {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, date));
+}
+
+/** Wall-clock date of a day (`YYYY-MM-DD`) and a time (`HH:MM`). */
+export function wallAt(day: string, time: string): Date {
+  const [hours, minutes] = time.split(':').map(Number);
+  return new Date(wallDay(day).getTime() + (hours * 60 + minutes) * MINUTE_MS);
+}
+
+/** Today in the clinic (`YYYY-MM-DD`). */
+export function clinicToday(now: Date = new Date()): string {
+  return wallDate(toClinicWall(now));
+}
+
+export function addDays(day: string, days: number): string {
+  return wallDate(new Date(wallDay(day).getTime() + days * DAY_MS));
+}
+
+/** Minutes between two dates. */
+export function minutesBetween(start: Date, end: Date): number {
+  return Math.round((end.getTime() - start.getTime()) / MINUTE_MS);
+}
+
+/**
+ * Inclusive day range asked to the API for a FullCalendar view (`activeEnd` is exclusive).
+ * Never more than 42 days (D-48): the month view shows a fixed 6-week grid.
+ */
+export function viewRange(activeStart: Date, activeEnd: Date): { start: string; end: string } {
+  const start = wallDate(activeStart);
+  const days = Math.min(
+    MAX_RANGE_DAYS,
+    Math.round((activeEnd.getTime() - activeStart.getTime()) / DAY_MS),
+  );
+  return { start, end: addDays(start, Math.max(days, 1) - 1) };
+}
+
+export interface Interval {
+  readonly start: string;
+  readonly end: string;
+}
+
+/** One day of opening hours, as read from the availability API (EF-25). */
+export interface OpeningDay {
+  readonly date: string;
+  readonly open: readonly Interval[];
+  readonly closed_reason: string | null;
+}
+
+/** A greyed range of the calendar (wall clock). */
+export interface ClosedRange {
+  readonly start: Date;
+  readonly end: Date;
+  /** The whole day is closed (holiday, closure, leave, non-working day). */
+  readonly wholeDay: boolean;
+}
+
+/**
+ * Times outside the opening hours, to grey in the calendar (EF-25): the whole day when it
+ * is closed, otherwise the gaps around and between its open intervals (break included).
+ */
+export function closedRanges(days: readonly OpeningDay[]): ClosedRange[] {
+  const ranges: ClosedRange[] = [];
+  for (const day of days) {
+    const dayStart = wallDay(day.date);
+    const dayEnd = new Date(dayStart.getTime() + DAY_MS);
+    const open = day.open
+      .map((interval) => ({ start: toClinicWall(interval.start), end: toClinicWall(interval.end) }))
+      .sort((a, b) => a.start.getTime() - b.start.getTime());
+    if (day.closed_reason || open.length === 0) {
+      ranges.push({ start: dayStart, end: dayEnd, wholeDay: true });
+      continue;
+    }
+    let cursor = dayStart;
+    for (const interval of open) {
+      if (interval.start > cursor)
+        ranges.push({ start: cursor, end: interval.start, wholeDay: false });
+      if (interval.end > cursor) cursor = interval.end;
+    }
+    if (cursor < dayEnd) ranges.push({ start: cursor, end: dayEnd, wholeDay: false });
+  }
+  return ranges;
+}
+
+/**
+ * Hours shown by the day and week views: 07:00 → 21:00, widened to the earliest opening
+ * and the latest closing of the period.
+ */
+export function visibleHours(days: readonly OpeningDay[]): { min: string; max: string } {
+  let min = 7 * 60;
+  let max = 21 * 60;
+  for (const day of days) {
+    const midnight = wallDay(day.date).getTime();
+    for (const interval of day.open) {
+      const start = (toClinicWall(interval.start).getTime() - midnight) / MINUTE_MS;
+      const end = (toClinicWall(interval.end).getTime() - midnight) / MINUTE_MS;
+      min = Math.min(min, Math.floor(start / 60) * 60);
+      max = Math.max(max, Math.min(24 * 60, Math.ceil(end / 60) * 60));
+    }
+  }
+  const time = (minutes: number): string =>
+    `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00`;
+  return { min: time(Math.max(0, min)), max: time(max) };
+}

@@ -14,7 +14,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Browser, ConsoleMessage, Page, Playwright, sync_playwright
+from playwright.sync_api import (
+    Browser,
+    BrowserContext,
+    ConsoleMessage,
+    Page,
+    Playwright,
+    sync_playwright,
+)
 
 BASE_URL = os.environ.get("E2E_BASE_URL", "https://localhost").rstrip("/")
 # Command that reaches the running stack (bootstrap accounts until the seed of T-25).
@@ -153,15 +160,18 @@ def console_errors() -> list[str]:
     return []
 
 
-@pytest.fixture
-def page(browser: Browser, console_errors: list[str]) -> Iterator[Page]:
-    context = browser.new_context(
+def new_context(browser: Browser) -> BrowserContext:
+    """A browser context on the stack, in French and at the clinic's time zone."""
+    return browser.new_context(
         base_url=BASE_URL,
         ignore_https_errors=True,
         locale="fr-FR",
         timezone_id="Africa/Casablanca",
     )
-    page = context.new_page()
+
+
+def record_console_errors(page: Page, console_errors: list[str]) -> None:
+    """Appends every console error and uncaught exception of `page` to `console_errors`."""
 
     def record(message: ConsoleMessage) -> None:
         if message.type == "error" and not _is_expected_session_check(message):
@@ -169,5 +179,12 @@ def page(browser: Browser, console_errors: list[str]) -> Iterator[Page]:
 
     page.on("console", record)
     page.on("pageerror", lambda error: console_errors.append(str(error)))
+
+
+@pytest.fixture
+def page(browser: Browser, console_errors: list[str]) -> Iterator[Page]:
+    context = new_context(browser)
+    page = context.new_page()
+    record_console_errors(page, console_errors)
     yield page
     context.close()

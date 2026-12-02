@@ -1,0 +1,179 @@
+/* Calendar view of the kit (ui/calendar-view, cahier §9.1): FullCalendar dressed with our
+   tokens only, so light and dark both work. Event text is always `text` on a tint (pairs
+   checked by scripts/check-contrast.mjs); the status ink only colours the border. */
+
+.mc-calendar {
+  --fc-border-color: var(--mc-color-border);
+  --fc-page-bg-color: var(--mc-color-surface);
+  --fc-neutral-bg-color: var(--mc-color-surface-muted);
+  --fc-neutral-text-color: var(--mc-color-text-muted);
+  --fc-today-bg-color: transparent;
+  --fc-now-indicator-color: var(--mc-color-danger);
+  --fc-highlight-color: var(--mc-color-primary-tint);
+  --fc-bg-event-color: var(--mc-color-text-muted);
+  --fc-bg-event-opacity: 0.14;
+  --fc-event-bg-color: var(--mc-color-surface-muted);
+  --fc-event-border-color: var(--mc-color-border-strong);
+  --fc-event-text-color: var(--mc-color-text);
+  --fc-event-selected-overlay-color: transparent;
+  --fc-more-link-bg-color: var(--mc-color-surface-muted);
+  --fc-more-link-text-color: var(--mc-color-text);
+  --fc-list-event-hover-bg-color: var(--mc-color-bg);
+
+  color: var(--mc-color-text);
+  font-size: var(--mc-text-13);
+}
+
+/* 30-min rows of 36 px: a 10-min appointment still shows its time and patient. */
+.mc-calendar .fc-timegrid-slot {
+  height: 36px;
+}
+
+.mc-calendar .fc-timegrid-event-short .mc-event__body {
+  flex-direction: row;
+  gap: 4px;
+}
+
+.mc-calendar .fc-timegrid-event-short .mc-event__detail {
+  display: none;
+}
+
+.mc-calendar .fc-scrollgrid {
+  border-left: 0;
+  border-right: 0;
+}
+
+.mc-calendar .fc-col-header-cell-cushion,
+.mc-calendar .fc-daygrid-day-number,
+.mc-calendar .fc-timegrid-slot-label-cushion {
+  color: var(--mc-color-text-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.mc-calendar .fc-day-today .fc-col-header-cell-cushion,
+.mc-calendar .fc-day-today .fc-daygrid-day-number {
+  color: var(--mc-color-primary);
+  font-weight: 700;
+}
+
+.mc-calendar a:focus-visible,
+.mc-calendar .fc-event:focus-visible {
+  outline: 2px solid var(--mc-color-primary);
+  outline-offset: 2px;
+}
+
+/* Closed times (EF-25): greyed, under the events. */
+.mc-calendar .fc-bg-event.mc-closed {
+  background-color: var(--mc-color-text-muted);
+}
+
+/* Appointments: one token pair per status (EF-25). */
+.mc-calendar .fc-event.mc-event {
+  border-width: 1px;
+  border-radius: var(--mc-radius-chip);
+  color: var(--mc-color-text);
+  cursor: pointer;
+  transition: box-shadow var(--mc-duration-fast) var(--mc-ease);
+}
+
+.mc-calendar .fc-event.mc-event:hover {
+  box-shadow: var(--mc-shadow-hover);
+}
+
+.mc-calendar .mc-event .fc-event-main {
+  color: var(--mc-color-text);
+  padding: 2px 4px;
+}
+
+.mc-calendar .mc-event--neutral {
+  background-color: var(--mc-color-surface-muted);
+  border-color: var(--mc-color-border-strong);
+}
+
+.mc-calendar .mc-event--info {
+  background-color: var(--mc-color-info-tint);
+  border-color: var(--mc-color-info);
+}
+
+.mc-calendar .mc-event--warning {
+  background-color: var(--mc-color-warning-tint);
+  border-color: var(--mc-color-warning);
+}
+
+.mc-calendar .mc-event--primary {
+  background-color: var(--mc-color-primary-tint);
+  border-color: var(--mc-color-primary);
+}
+
+.mc-calendar .mc-event--success {
+  background-color: var(--mc-color-success-tint);
+  border-color: var(--mc-color-success);
+}
+
+.mc-calendar .mc-event--danger {
+  background-color: var(--mc-color-danger-tint);
+  border-color: var(--mc-color-danger);
+}
+
+.mc-calendar .mc-event--muted {
+  background-color: var(--mc-color-surface);
+  border-color: var(--mc-color-border-strong);
+  border-style: dashed;
+}
+
+.mc-calendar .mc-event--muted .fc-event-main {
+  color: var(--mc-color-text-muted);
+  text-decoration: line-through;
+}
+
+/* Month view: a dot-style event becomes a small block with the same pair. */
+.mc-calendar .fc-daygrid-event.mc-event {
+  white-space: nowrap;
+}
+
+.mc-calendar .mc-event__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+  line-height: 1.25;
+}
+
+.mc-calendar .fc-daygrid-event .mc-event__body {
+  flex-direction: row;
+  gap: 4px;
+}
+
+.mc-calendar .mc-event__time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mc-calendar .mc-event__title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-calendar .mc-event__detail {
+  color: var(--mc-color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mc-calendar .mc-event--muted .mc-event__detail {
+  text-decoration: line-through;
+}
+
+.mc-calendar .fc-timegrid-now-indicator-line {
+  border-width: 2px 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-calendar .fc-event.mc-event {
+    transition: none;
+  }
+}

@@ -1,0 +1,124 @@
+import {
+  MAX_RANGE_DAYS,
+  addDays,
+  clinicToday,
+  closedRanges,
+  fromClinicWall,
+  minutesBetween,
+  toClinicWall,
+  viewRange,
+  visibleHours,
+  wallAt,
+  wallDate,
+  wallDay,
+  wallTime,
+} from './calendar-view.model';
+
+const utc = (iso: string) => new Date(iso);
+
+describe('calendar-view.model (EF-25, RG-29, D-48)', () => {
+  // Dates whose Casablanca offset is settled in every tz database since 2018: summer at
+  // UTC+1, Ramadan 2025 (1–30 March) at UTC+0.
+  it('test_rg29_wall_clock_is_casablanca_time_at_utc_plus_one', () => {
+    const wall = toClinicWall('2025-07-14T08:00:00Z');
+    expect(wall.toISOString()).toBe('2025-07-14T09:00:00.000Z');
+    expect(wallDate(wall)).toBe('2025-07-14');
+    expect(wallTime(wall)).toBe('09:00');
+    expect(fromClinicWall(wall)).toBe('2025-07-14T08:00:00.000Z');
+  });
+
+  it('test_rg29_wall_clock_follows_the_ramadan_offset', () => {
+    const wall = toClinicWall('2025-03-15T08:00:00Z');
+    expect(wallTime(wall)).toBe('08:00');
+    expect(fromClinicWall(wallAt('2025-03-15', '10:20'))).toBe('2025-03-15T10:20:00.000Z');
+    expect(fromClinicWall(wallAt('2025-07-15', '10:20'))).toBe('2025-07-15T09:20:00.000Z');
+  });
+
+  it('test_rg29_round_trip_is_exact_for_every_day_of_a_year', () => {
+    for (let day = 0; day < 366; day++) {
+      const instant = new Date(Date.UTC(2025, 0, 1, 9, 35) + day * 86_400_000);
+      expect(fromClinicWall(toClinicWall(instant))).toBe(instant.toISOString());
+    }
+  });
+
+  it('test_rg29_clinic_today_uses_the_clinic_day', () => {
+    // 23:30 UTC on 14 July is already 15 July in Casablanca (UTC+1).
+    expect(clinicToday(utc('2025-07-14T23:30:00Z'))).toBe('2025-07-15');
+  });
+
+  it('test_d48_view_range_is_inclusive_and_never_above_42_days', () => {
+    const start = wallDay('2025-06-30');
+    expect(viewRange(start, wallDay('2025-07-07'))).toEqual({
+      start: '2025-06-30',
+      end: '2025-07-06',
+    });
+    expect(viewRange(start, wallDay('2025-07-01'))).toEqual({
+      start: '2025-06-30',
+      end: '2025-06-30',
+    });
+    // Month view: a fixed 6-week grid = exactly 42 days.
+    expect(viewRange(start, wallDay('2025-08-11'))).toEqual({
+      start: '2025-06-30',
+      end: '2025-08-10',
+    });
+    const capped = viewRange(start, wallDay('2025-09-30'));
+    expect(capped.end).toBe(addDays('2025-06-30', MAX_RANGE_DAYS - 1));
+  });
+
+  it('test_ef25_closed_day_is_greyed_whole', () => {
+    const ranges = closedRanges([
+      { date: '2025-07-13', open: [], closed_reason: 'outside_opening_hours' },
+    ]);
+    expect(ranges).toEqual([
+      { start: wallDay('2025-07-13'), end: wallDay('2025-07-14'), wholeDay: true },
+    ]);
+    expect(
+      closedRanges([
+        {
+          date: '2025-07-14',
+          open: [{ start: '2025-07-14T08:00:00Z', end: '2025-07-14T16:00:00Z' }],
+          closed_reason: 'holiday',
+        },
+      ])[0].wholeDay,
+    ).toBe(true);
+  });
+
+  it('test_ef25_closed_ranges_invert_the_open_intervals_including_the_break', () => {
+    // Open 09:00–13:00 and 14:00–18:00 (Casablanca, UTC+1), given out of order.
+    const ranges = closedRanges([
+      {
+        date: '2025-07-14',
+        open: [
+          { start: '2025-07-14T13:00:00Z', end: '2025-07-14T17:00:00Z' },
+          { start: '2025-07-14T08:00:00Z', end: '2025-07-14T12:00:00Z' },
+        ],
+        closed_reason: null,
+      },
+    ]);
+    expect(
+      ranges.map((range) => [wallTime(range.start), wallTime(range.end), range.wholeDay]),
+    ).toEqual([
+      ['00:00', '09:00', false],
+      ['13:00', '14:00', false],
+      ['18:00', '00:00', false],
+    ]);
+    expect(wallDate(ranges[2].end)).toBe('2025-07-15');
+  });
+
+  it('test_ef25_visible_hours_widen_to_the_opening_hours', () => {
+    expect(visibleHours([])).toEqual({ min: '07:00:00', max: '21:00:00' });
+    expect(
+      visibleHours([
+        {
+          date: '2025-07-14',
+          open: [{ start: '2025-07-14T05:30:00Z', end: '2025-07-14T21:15:00Z' }],
+          closed_reason: null,
+        },
+      ]),
+    ).toEqual({ min: '06:00:00', max: '23:00:00' });
+  });
+
+  it('test_ef28_minutes_between_two_dates', () => {
+    expect(minutesBetween(wallAt('2025-07-14', '09:00'), wallAt('2025-07-14', '09:35'))).toBe(35);
+  });
+});
