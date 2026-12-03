@@ -120,6 +120,7 @@ export const fr = {
     designSystem: {
       title: 'Design system',
       heading: 'Design system',
+      autosaveDemo: 'Enregistrement automatique d’un brouillon :',
       intro:
         'Maquette vivante de MediCAB (identité v2, cahier §9.2 et §9.6) : jetons, pictogrammes, puis chaque composant du kit dans ses états (chargement, vide, erreur, désactivé, sombre).',
       colors: 'Couleurs',
@@ -483,6 +484,7 @@ export const fr = {
         OTHER: 'Autre organisme',
       },
       ald: 'ALD',
+      startConsultation: 'Démarrer une consultation',
       fields: {
         last_name: 'Nom',
         first_name: 'Prénom',
@@ -741,7 +743,8 @@ export const fr = {
           },
           statuses: { draft: 'Brouillon', finalized: 'Finalisée' },
           emptyTitle: 'Aucune consultation.',
-          emptyBody: 'Les consultations s’ouvrent depuis la salle d’attente.',
+          emptyBody:
+            'Les consultations s’ouvrent depuis la salle d’attente ou par « Démarrer une consultation ».',
           loadError: 'Les consultations n’ont pas pu être chargées.',
         },
         appointments: {
@@ -1000,6 +1003,96 @@ export const fr = {
         emptyTitle: 'Aucun rendez-vous à clôturer.',
         emptyBody: 'Tous les rendez-vous du jour ont été traités.',
         emptyAction: 'Revenir à la salle d’attente',
+      },
+    },
+    consultations: {
+      title: 'Consultation',
+      breadcrumbRoom: 'Salle d’attente',
+      breadcrumb: 'Fil d’Ariane',
+      heading: (date: string) => `Consultation du ${date}`,
+      statusLabel: 'Statut de la consultation',
+      statuses: { draft: 'Brouillon', finalized: 'Finalisée' },
+      start: {
+        loading: 'Ouverture de la consultation…',
+        errorTitle: 'La consultation n’a pas pu être ouverte.',
+        missing: 'Choisissez le patient ou le rendez-vous de la consultation.',
+        backToRoom: 'Revenir à la salle d’attente',
+        retry: 'Réessayer',
+      },
+      loadError: 'La consultation n’a pas pu être chargée.',
+      readOnlyOther: (doctor: string) =>
+        `Brouillon de ${doctor} : seul son auteur peut le modifier. Affichage en lecture seule.`,
+      finalizedOn: (date: string, time: string) =>
+        `Consultation finalisée le ${date} à ${time} : elle ne peut plus être modifiée. Une correction se fait par avenant.`,
+      lockedReloaded:
+        'Cette consultation a été finalisée entre-temps : elle est affichée en lecture seule.',
+      vitals: {
+        heading: 'Constantes',
+        bp: 'Tension (mmHg)',
+        systolic: 'Systolique (mmHg)',
+        diastolic: 'Diastolique (mmHg)',
+        heartRate: 'FC (bpm)',
+        temperature: 'Température (°C)',
+        spo2: 'SpO2 (%)',
+        weight: 'Poids (kg)',
+        height: 'Taille (cm)',
+        bmi: 'IMC (calculé)',
+        glycemia: 'Glycémie (g/L)',
+        abnormal: 'valeur anormale',
+        number: 'Saisissez un nombre (virgule acceptée).',
+        decimals: (count: number) =>
+          count === 0
+            ? 'Saisissez un nombre entier.'
+            : `Saisissez au plus ${count} chiffre${count > 1 ? 's' : ''} après la virgule.`,
+        range: (low: string, high: string, unit: string) =>
+          `Valeur hors plage acceptée : de ${low} à ${high} ${unit}.`,
+        systolicAbove: 'La TA systolique doit être supérieure à la TA diastolique.',
+        bpPair: 'Saisissez la systolique et la diastolique.',
+        bpHigh: 'Tension au-dessus de 140/90 mmHg',
+        bpHighSince: (previous: string, ago: string) =>
+          `Tension au-dessus de 140/90 mmHg · ${previous} ${ago}`,
+        feverHigh: 'Température à 38 °C ou plus',
+        spo2Low: 'SpO2 sous 94 %',
+      },
+      notes: {
+        heading: 'Notes du médecin',
+        visitReason: 'Motif',
+        anamnesis: 'Anamnèse',
+        examination: 'Examen clinique',
+        diagnosis: 'Diagnostic',
+        icd10: 'Code CIM-10',
+        icd10Hint: 'Facultatif, par exemple I10.',
+        plan: 'Conduite à tenir',
+      },
+      ai: {
+        heading: 'Assistant IA',
+        badge: 'Bientôt',
+        body: 'Le brouillon de compte rendu SOAP généré localement s’affichera ici, section par section. Rien n’est reporté dans la consultation sans votre validation.',
+        local: 'Modèle local sur le serveur du cabinet · aucune donnée identifiante envoyée',
+      },
+      finalize: {
+        action: 'Finaliser',
+        pending: 'Finalisation…',
+        heading: 'Finaliser la consultation ?',
+        body: (name: string, date: string) =>
+          `La consultation de ${name} du ${date} sera verrouillée et horodatée. Elle ne pourra plus être modifiée : une correction se fera par avenant.`,
+        invalid: 'Corrigez les constantes signalées avant de finaliser.',
+        unsaved: 'Le brouillon n’a pas pu être enregistré : réessayez avant de finaliser.',
+        confirm: 'Finaliser la consultation',
+        cancel: 'Annuler',
+        done: (name: string) => `Consultation de ${name} finalisée.`,
+      },
+      amendments: {
+        heading: 'Avenants',
+        empty: 'Aucun avenant.',
+        by: (author: string, date: string, time: string) => `${author}, le ${date} à ${time}`,
+        motive: 'Motif de l’avenant',
+        text: 'Texte de l’avenant',
+        add: 'Ajouter l’avenant',
+        adding: 'Ajout…',
+        open: 'Ajouter un avenant',
+        cancel: 'Annuler',
+        added: 'Avenant ajouté à la consultation.',
       },
     },
     notFound: {
@@ -1428,6 +1521,13 @@ export const fr = {
     system: 'Système',
     yes: 'Oui',
     no: 'Non',
+  },
+  saveIndicator: {
+    saving: 'Enregistrement…',
+    dirty: 'Modifications non enregistrées',
+    failed: 'Échec de l’enregistrement',
+    savedAt: (time: string) => `Enregistré à ${time}`,
+    retry: 'Réessayer',
   },
   formView: {
     save: 'Enregistrer',

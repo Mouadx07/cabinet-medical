@@ -16,6 +16,7 @@ import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/http/auth.interceptor';
 import { errorInterceptor } from './core/http/error.interceptor';
+import { keepaliveInterceptor } from './core/http/keepalive.interceptor';
 import { requestIdInterceptor } from './core/http/request-id.interceptor';
 import { MedicabTitleStrategy } from './core/routing/title-strategy';
 import { ThemeService } from './core/theme/theme.service';
@@ -31,7 +32,12 @@ export const appConfig: ApplicationConfig = {
     { provide: TitleStrategy, useClass: MedicabTitleStrategy },
     provideHttpClient(
       withFetch(),
-      withInterceptors([requestIdInterceptor, authInterceptor, errorInterceptor]),
+      withInterceptors([
+        requestIdInterceptor,
+        authInterceptor,
+        errorInterceptor,
+        keepaliveInterceptor,
+      ]),
     ),
     // PrimeNG gives behaviour and accessibility; the look comes from our tokens through
     // the global pass-through (§9.1, D-42).

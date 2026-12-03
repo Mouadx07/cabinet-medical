@@ -10,6 +10,7 @@ import { RequestBuilder } from '../../request-builder';
 import { PaginatedConsultationList } from '../../models/paginated-consultation-list';
 
 export interface ConsultationsList$Params {
+  appointment?: string;
   doctor?: string;
 
 /**
@@ -28,6 +29,7 @@ export interface ConsultationsList$Params {
 export function consultationsList(http: HttpClient, rootUrl: string, params?: ConsultationsList$Params, context?: HttpContext): Observable<StrictHttpResponse<PaginatedConsultationList>> {
   const rb = new RequestBuilder(rootUrl, consultationsList.PATH, 'get');
   if (params) {
+    rb.query('appointment', params.appointment, {});
     rb.query('doctor', params.doctor, {});
     rb.query('page', params.page, {});
     rb.query('patient', params.patient, {});

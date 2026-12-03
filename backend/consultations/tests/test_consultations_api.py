@@ -522,6 +522,21 @@ def test_ef33_list_filters_by_patient_and_status(
     assert [c["id"] for c in drafts.data["results"]] == [str(draft.pk)]
 
 
+def test_rg14_list_filters_by_appointment(
+    doctor_client: APIClient, doctor: User, patient: Patient
+) -> None:
+    appointment = _appointment(patient)
+    linked = ConsultationFactory.create(doctor=doctor, patient=patient, appointment=appointment)
+    ConsultationFactory.create(doctor=doctor, patient=patient)
+
+    found = doctor_client.get(f"/api/consultations?appointment={appointment.pk}")
+    unused = _appointment(PatientFactory.create())
+    other = doctor_client.get(f"/api/consultations?appointment={unused.pk}")
+
+    assert [c["id"] for c in found.data["results"]] == [str(linked.pk)]
+    assert other.data["count"] == 0
+
+
 def test_rg30_patient_counts_consultations_for_doctor_only(
     client_for: Callable[[User], APIClient], doctor_client: APIClient, draft: Consultation
 ) -> None:

@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 
 import { Api, consultationsList } from '../../../core/api';
+import { consultationUrl } from '../../consultations/consultations.model';
 import { Consultation } from '../../../core/api/models/consultation';
 import { silentErrors } from '../../../core/http/http-context';
 import { fr } from '../../../i18n/fr';
@@ -48,6 +49,7 @@ const COLUMNS: readonly ListColumn<Consultation>[] = [
       [rows]="list.rows()"
       [rowId]="rowId"
       [rowLabel]="rowLabel"
+      [rowLink]="rowLink"
       [loading]="list.loading()"
       [error]="list.error()"
       [errorTitle]="text.loadError"
@@ -71,6 +73,8 @@ export class ConsultationsTab {
   protected readonly secondaryClass = SECONDARY_BUTTON_CLASS;
   protected readonly rowId = (row: Consultation): string => row.id;
   protected readonly rowLabel = (row: Consultation): string => row.visit_reason || row.id;
+  /** Opens the consultation workspace (T-32). */
+  protected readonly rowLink = (row: Consultation): string => consultationUrl(row.id);
 
   private readonly api = inject(Api);
   protected readonly list = new PagedList<Consultation>((page) =>

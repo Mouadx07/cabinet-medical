@@ -587,6 +587,21 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
     expect(root.querySelector('[data-testid="export-record"]')).not.toBeNull();
   });
 
+  it('test_ef33_doctor_starts_a_consultation_from_the_record', async () => {
+    await openFile(aPatient({ id: 'p-1' }), DOCTOR_COUNTS, 'MEDECIN');
+    const start = query<HTMLAnchorElement>(root, '[data-testid="start-consultation"]');
+    expect(start.textContent).toContain(text.startConsultation);
+    expect(start.getAttribute('href')).toBe('/apps/consultations/nouvelle?patient=p-1');
+  });
+
+  it('test_ef33_no_consultation_start_for_the_secretary_nor_an_archived_file', async () => {
+    await openFile(aPatient(), { appointments: 3, invoices: 2 }, 'SECRETAIRE');
+    expect(root.querySelector('[data-testid="start-consultation"]')).toBeNull();
+    TestBed.resetTestingModule();
+    await openFile(aPatient({ status: 'archived' }), DOCTOR_COUNTS, 'MEDECIN');
+    expect(root.querySelector('[data-testid="start-consultation"]')).toBeNull();
+  });
+
   it('test_ef18_next_appointment_in_the_identity_bar', async () => {
     await setup();
     await render('p-1');

@@ -98,6 +98,7 @@ import {
 import { AppointmentsTab } from './record/appointments-tab';
 import { ConsultationsTab } from './record/consultations-tab';
 import { DocumentsTab } from './record/documents-tab';
+import { NEW_CONSULTATION_URL } from '../consultations/consultations.model';
 import { allergyChips, saveBlob, withEntry } from './record/patient-record.model';
 import { EntryKind, RecordEntry } from './record/record-entry-dialog';
 import { RecordTab } from './record/record-tab';
@@ -281,6 +282,15 @@ function isCandidateList(value: unknown): value is DuplicateCandidate[] {
                 [queryParams]="{ keep: current.id }"
                 [class]="secondaryClass"
                 >{{ text.mergeAction }}</a
+              >
+            }
+            @if (isDoctor() && activeRecord(); as current) {
+              <a
+                data-testid="start-consultation"
+                [routerLink]="newConsultationUrl"
+                [queryParams]="{ patient: current.id }"
+                [class]="primaryClass"
+                >{{ text.startConsultation }}</a
               >
             }
             @if (isDoctor()) {
@@ -702,6 +712,8 @@ export class PatientFormPage implements HasUnsavedChanges {
   protected readonly keptUrl = (id: string): string => patientUrl({ id });
   protected readonly recordText = fr.pages.patients.record;
   protected readonly exportText = fr.pages.patients.record.export;
+  /** EF-33: a consultation without appointment, from the record (doctor only). */
+  protected readonly newConsultationUrl = NEW_CONSULTATION_URL;
 
   private readonly api = inject(Api);
   private readonly router = inject(Router);
