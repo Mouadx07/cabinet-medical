@@ -13,6 +13,7 @@ import { CompareFields } from '../ui/form-view/form-view.model';
 import { Notebook, NotebookPage } from '../ui/form-view/notebook';
 import { SmartCounter, SmartCounters } from '../ui/form-view/smart-counter';
 import { StatusControl, StatusOption } from '../ui/form-view/status-control';
+import { SaveIndicator } from '../ui/form-view/save-indicator';
 import { StatusStepper } from '../ui/form-view/status-stepper';
 import { HasUnsavedChanges } from '../ui/form-view/unsaved-changes.guard';
 import { FORM_WITH_CHATTER_CLASS } from '../ui/chatter/chatter';
@@ -71,6 +72,7 @@ const DEMO_DELAY_MS = 800;
     NotebookPage,
     ReactiveFormsModule,
     RouterLink,
+    SaveIndicator,
     SmartCounter,
     SmartCounters,
     StatusControl,
@@ -255,6 +257,16 @@ const DEMO_DELAY_MS = 800;
           </mc-notebook-page>
         </mc-notebook>
       </mc-form-view>
+      <div
+        data-testid="save-indicator-demo"
+        class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-panel border border-border bg-surface px-5 py-3"
+      >
+        <span class="text-13 font-semibold text-text-muted">{{ text.autosaveDemo }}</span>
+        <mc-save-indicator status="saved" savedAt="10:51" />
+        <mc-save-indicator status="saving" />
+        <mc-save-indicator status="idle" [dirty]="true" />
+        <mc-save-indicator status="error" [dirty]="true" />
+      </div>
       <mc-chatter-demo #chatterDemo />
     </div>
   `,

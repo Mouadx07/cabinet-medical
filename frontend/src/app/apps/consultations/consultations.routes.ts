@@ -2,11 +2,16 @@ import { Routes } from '@angular/router';
 
 import { appLabel } from '../../core/apps/app-registry';
 import { AppPlaceholderPage } from '../../shell/app-placeholder/app-placeholder.page';
+import { unsavedChangesGuard } from '../../ui/form-view/unsaved-changes.guard';
+import { ConsultationStartPage } from './consultation-start.page';
+import { ConsultationWorkspacePage } from './consultation-workspace.page';
 
 /**
- * Routes of the "consultations" app, lazy-loaded from /apps/consultations. Screens are added
- * by their own tasks. `nouvelle?rendez-vous=<id>` is where « Appeler » in the waiting room
- * leads a doctor (EF-31, T-28): T-30 creates the consultation, T-32 builds the workspace.
+ * Routes of the "consultations" app, lazy-loaded from /apps/consultations behind the app
+ * guard (doctor only: `consultations.create`, `records.view_clinical`). `nouvelle` starts a
+ * consultation (EF-33: `?rendez-vous=<id>` from « Appeler » in the waiting room, or
+ * `?patient=<id>` from the record) and replaces itself with the workspace `:id` (T-32).
+ * The list of consultations comes with its own task.
  */
 export default [
   {
@@ -17,9 +22,14 @@ export default [
   },
   {
     path: 'nouvelle',
-    component: AppPlaceholderPage,
+    component: ConsultationStartPage,
     title: appLabel('consultations'),
-    data: { appId: 'consultations' },
+  },
+  {
+    path: ':id',
+    component: ConsultationWorkspacePage,
+    title: appLabel('consultations'),
+    canDeactivate: [unsavedChangesGuard],
   },
   { path: '**', redirectTo: '/404' },
 ] satisfies Routes;

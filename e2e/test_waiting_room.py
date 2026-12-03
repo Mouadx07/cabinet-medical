@@ -3,10 +3,10 @@ patient and the consultation opens, the secretary closes the day.
 
 EF-31 (board of the day, « Marquer arrivé », « Appeler » → En consultation and the
 consultation opened), EF-32 (day closing: « Absent » only, D-47). The consultation itself is
-created by T-30 and its workspace built by T-32: until then « consultation opens » is the
-navigation to its route. Fictitious data only: one new doctor and new patients per run,
-appointments of today written directly (they lie in the past of the day, which booking
-refuses — RG-10).
+created by T-30 and its workspace built by T-32: « consultation opens » is the workspace of
+the consultation created from the appointment. Fictitious data only: one new doctor and new
+patients per run, appointments of today written directly (they lie in the past of the day,
+which booking refuses — RG-10).
 """
 
 import json
@@ -149,16 +149,22 @@ def test_ef31_doctor_calls_and_consultation_opens(
     name = room.patients[2]
     card(page, "arrived", name).get_by_role("button", name="Appeler").click()
 
-    expect(page).to_have_url(
-        re.compile(r"/apps/consultations/nouvelle\?rendez-vous=[0-9a-f-]{36}$")
-    )
+    # « Appeler » opens the consultation: created from the appointment (EF-33, RG-14), then
+    # its workspace (T-32) replaces the start address.
+    expect(page).to_have_url(re.compile(r"/apps/consultations/[0-9a-f-]{36}$"))
     expect(page.get_by_test_id("app-name")).to_have_text("Consultations")
+    expect(page.get_by_test_id("patient-heading")).to_contain_text(name)
+    workspace = page.url
 
     # Back on the board, the patient is « En consultation » with a way back to it.
     open_room(page, room)
     in_consultation = card(page, "in_consultation", name)
     expect(in_consultation).to_have_count(1)
-    expect(in_consultation.get_by_role("link", name="Ouvrir la consultation")).to_be_visible()
+    open_link = in_consultation.get_by_role("link", name="Ouvrir la consultation")
+    expect(open_link).to_be_visible()
+    # The way back opens the same consultation, never a second one (RG-14).
+    open_link.click()
+    expect(page).to_have_url(workspace)
     assert console_errors == []
 
 

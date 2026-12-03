@@ -10,3 +10,13 @@ export const SILENT_ERRORS = new HttpContextToken<boolean>(() => false);
 export function silentErrors(context: HttpContext = new HttpContext()): HttpContext {
   return context.set(SILENT_ERRORS, true);
 }
+
+/**
+ * Set on a request that must outlive the page (the last autosave of a draft when the tab is
+ * hidden or closed, EF-36): `keepaliveInterceptor` sends it with fetch `keepalive`.
+ */
+export const KEEP_ALIVE = new HttpContextToken<boolean>(() => false);
+
+export function keepAlive(context: HttpContext = new HttpContext()): HttpContext {
+  return context.set(KEEP_ALIVE, true);
+}

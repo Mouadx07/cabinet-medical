@@ -220,6 +220,28 @@ describe('app routes', () => {
     await signInAs('MEDECIN');
     await navigate('/apps/consultations/nouvelle?rendez-vous=a-1');
     expect(TestBed.inject(Router).url).toBe('/apps/consultations/nouvelle?rendez-vous=a-1');
+    // T-32: the start page looks up the appointment's consultation (its own spec covers the rest).
+    TestBed.inject(HttpTestingController).expectOne('/api/consultations?appointment=a-1');
+  });
+
+  it('test_rg30_consultation_routes_doctor_only', async () => {
+    const urls = [
+      '/apps/consultations/nouvelle?patient=p-1',
+      '/apps/consultations/0b6f2c9e-1d2a-4c3b-9e8f-7a6b5c4d3e2f',
+    ];
+    const harness = await RouterTestingHarness.create();
+    for (const role of ['SECRETAIRE', 'RESPONSABLE', 'ADMIN'] as const) {
+      await signInAs(role);
+      for (const url of urls) {
+        await harness.navigateByUrl(url);
+        expect(TestBed.inject(Router).url).toBe('/403');
+      }
+    }
+    const { default: consultationRoutes } =
+      await import('./apps/consultations/consultations.routes');
+    const { unsavedChangesGuard } = await import('./ui/form-view/unsaved-changes.guard');
+    const workspace = consultationRoutes.find((route) => route.path === ':id');
+    expect(workspace?.canDeactivate).toContain(unsavedChangesGuard);
   });
 
   it('test_s9_4_agenda_route_has_unsaved_changes_guard', async () => {

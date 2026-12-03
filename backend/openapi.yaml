@@ -1765,6 +1765,11 @@ paths:
       summary: Lister les consultations
       parameters:
       - in: query
+        name: appointment
+        schema:
+          type: string
+          format: uuid
+      - in: query
         name: doctor
         schema:
           type: string

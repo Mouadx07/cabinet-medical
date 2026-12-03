@@ -63,12 +63,19 @@ import { SPARK_HEIGHT, SPARK_WIDTH, TrendPoint, lastMonths, sparkline } from './
           vector-effect="non-scaling-stroke"
         />
         @if (geometry().last; as last) {
-          <circle
-            [attr.cx]="last.x"
-            [attr.cy]="last.y"
-            r="3.5"
+          <!-- A zero-length round-capped line, not a circle: the SVG stretches to its box
+               (preserveAspectRatio none), which would draw a circle as an ellipse. -->
+          <line
+            data-testid="vital-trend-last"
+            [attr.x1]="last.x"
+            [attr.y1]="last.y"
+            [attr.x2]="last.x"
+            [attr.y2]="last.y"
             [class]="abnormal() ? 'text-warning' : 'text-primary'"
-            fill="currentColor"
+            stroke="currentColor"
+            stroke-width="7"
+            stroke-linecap="round"
+            vector-effect="non-scaling-stroke"
           />
         }
       </svg>
