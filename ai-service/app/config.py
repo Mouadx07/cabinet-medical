@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     ollama_connect_timeout: float = Field(default=2.0, gt=0, le=MAX_DOWN_DETECTION_TIMEOUT)
     ollama_read_timeout: float = Field(default=60.0, gt=0)
     ollama_health_timeout: float = Field(default=2.0, gt=0, le=MAX_DOWN_DETECTION_TIMEOUT)
+    # Total budget of one SOAP draft, retry included (IA-06: p95 ≤ 20 s on the reference
+    # machine). Keep it ≥ ollama_read_timeout, or a slow first attempt ends as `ai_timeout`.
+    ai_draft_timeout: float = Field(default=60.0, gt=0)
 
     log_level: str = "INFO"
 

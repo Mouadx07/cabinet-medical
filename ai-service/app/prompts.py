@@ -1,0 +1,30 @@
+"""Versioned prompts (CLAUDE.md §7, IA-07): one file per version in `ai-service/prompts/`.
+
+A prompt is loaded once at startup. A missing or empty file stops the service from starting
+rather than letting it answer with an unknown prompt.
+"""
+
+import re
+from pathlib import Path
+
+PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
+SOAP_PROMPT_VERSION = "soap_v1"
+
+_VERSION_RE = re.compile(r"^[a-z0-9_]{1,40}$")
+
+
+class PromptNotFound(RuntimeError):
+    """The requested prompt version has no file, or the file is empty."""
+
+
+def load_prompt(version: str, directory: Path = PROMPTS_DIR) -> str:
+    if not _VERSION_RE.fullmatch(version):
+        raise PromptNotFound(version)
+    path = directory / f"{version}.md"
+    try:
+        text = path.read_text(encoding="utf-8").strip()
+    except OSError as exc:
+        raise PromptNotFound(version) from exc
+    if not text:
+        raise PromptNotFound(version)
+    return text

@@ -120,11 +120,14 @@ class OllamaClient:
         messages: list[dict[str, str]],
         *,
         format: dict[str, Any] | str | None = None,
+        options: dict[str, Any] | None = None,
         prompt_version: str | None = None,
     ) -> ChatResult:
         payload: dict[str, Any] = {"model": self.model, "messages": messages, "stream": False}
         if format is not None:
             payload["format"] = format
+        if options is not None:
+            payload["options"] = options
         started = time.perf_counter()
         meta: dict[str, Any] = {"model": self.model, "prompt_version": prompt_version}
         try:

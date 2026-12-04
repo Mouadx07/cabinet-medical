@@ -25,6 +25,7 @@ ALLOWED_FIELDS = frozenset(
         "prompt_tokens",
         "completion_tokens",
         "result",
+        "attempts",
         "ollama",
         "error_type",
     }
