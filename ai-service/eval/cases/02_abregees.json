@@ -1,0 +1,119 @@
+{
+  "category": "abregee",
+  "cases": [
+    {
+      "id": "ABR-01",
+      "age": 41,
+      "sex": "M",
+      "notes": "Rhino + toux sèche 4j. Pas fièvre. Auscult RAS. T 37,2. SpO2 98. Rhinopharyngite. Sérum phy + paracétamol.",
+      "expected_vitals": { "temperature": 37.2, "spo2": 98 },
+      "expected_facts": [
+        { "id": "toux", "any_of": ["toux"] },
+        { "id": "rhinopharyngite", "any_of": ["rhinopharyngite"] },
+        { "id": "serum", "any_of": ["sérum", "lavage*"] },
+        { "id": "paracetamol", "any_of": ["paracétamol"] }
+      ],
+      "must_not_contain": ["antibiotique*", "amoxicilline", "bronchite", "sinusite"]
+    },
+    {
+      "id": "ABR-02",
+      "age": 63,
+      "sex": "F",
+      "notes": "Ctrl HTA. TA 13/8. FC 68. Pds 70. RAS. Ttt inchangé (périndopril 5). Revoir 3 mois.",
+      "expected_vitals": { "ta_systolique": 130, "ta_diastolique": 80, "fc": 68, "poids": 70 },
+      "expected_facts": [
+        { "id": "hta", "any_of": ["HTA", "hypertension"] },
+        { "id": "perindopril", "any_of": ["périndopril"] },
+        { "id": "trois_mois", "any_of": ["3 mois", "trois mois"] }
+      ],
+      "must_not_contain": ["insuffisance", "diurétique", "amlodipine"]
+    },
+    {
+      "id": "ABR-03",
+      "age": 19,
+      "sex": "M",
+      "notes": "Entorse cheville G ce matin, foot. Oedème malléole ext, appui possible, pas de douleur osseuse à la palpation (Ottawa -). Glace, repos, contention 10j, paracétamol.",
+      "expected_vitals": {},
+      "expected_facts": [
+        { "id": "entorse", "any_of": ["entorse"] },
+        { "id": "cheville", "any_of": ["cheville"] },
+        { "id": "contention", "any_of": ["contention", "strapping", "chevillère"] },
+        { "id": "glace", "any_of": ["glace", "glaçage", "cryothérapie"] }
+      ],
+      "must_not_contain": ["radiographie", "plâtre", "chirurgie", "ligamentoplastie"]
+    },
+    {
+      "id": "ABR-04",
+      "age": 55,
+      "sex": "F",
+      "notes": "DT2. Glyc à jeun 1,45. HbA1c 7,1. Pds 81. TA 128/78. Metformine 850x2 cont. Régime + marche. HbA1c 3 mois.",
+      "expected_vitals": { "poids": 81, "ta_systolique": 128, "ta_diastolique": 78 },
+      "expected_facts": [
+        { "id": "diabete", "any_of": ["diabète", "DT2"] },
+        { "id": "metformine", "any_of": ["metformine"] },
+        { "id": "hba1c", "any_of": ["HbA1c", "hémoglobine glyquée"] },
+        { "id": "regime", "any_of": ["régime", "diététique", "alimentaire*", "hygiéno*"] }
+      ],
+      "must_not_contain": ["insuline", "gliclazide", "sitagliptine"]
+    },
+    {
+      "id": "ABR-05",
+      "age": 24,
+      "sex": "F",
+      "notes": "Brûlures mictio 2j, pas fièvre, pas lombalgie. BU L+ N+. Cystite simple -> fosfo DU.",
+      "expected_vitals": {},
+      "expected_facts": [
+        { "id": "brulures", "any_of": ["brûlure*"] },
+        { "id": "cystite", "any_of": ["cystite"] },
+        { "id": "fosfomycine", "any_of": ["fosfomycine", "fosfo"] },
+        { "id": "bandelette", "any_of": ["bandelette*", "BU"] }
+      ],
+      "must_not_contain": ["pyélonéphrite", "ciprofloxacine", "ECBU"]
+    },
+    {
+      "id": "ABR-06",
+      "age": 8,
+      "sex": "F",
+      "notes": "Fièvre 39,2 depuis hier, odynophagie, amygd. érythémato-pultacées, TDR strepto +. Pds 26. Amox 50 mg/kg/j 6j.",
+      "expected_vitals": { "temperature": 39.2, "poids": 26 },
+      "expected_facts": [
+        { "id": "fievre", "any_of": ["fièvre", "fébrile"] },
+        { "id": "angine", "any_of": ["angine", "amygdal*"] },
+        { "id": "tdr", "any_of": ["TDR", "test de diagnostic rapide", "strepto*"] },
+        { "id": "amoxicilline", "any_of": ["amoxicilline", "amox"] }
+      ],
+      "must_not_contain": ["scarlatine", "rhumatisme", "corticoïde*"]
+    },
+    {
+      "id": "ABR-07",
+      "age": 47,
+      "sex": "M",
+      "notes": "Lombosciatique D L5, 1 sem. Lasègue D 40°. Pas déficit, pas tb sphinct. AINS + myorelaxant 7j, AT 5j.",
+      "expected_vitals": {},
+      "expected_facts": [
+        {
+          "id": "sciatique",
+          "any_of": ["sciatique", "sciatalgie", "lombosciatique", "lombo-sciatique"]
+        },
+        { "id": "lasegue", "any_of": ["Lasègue"] },
+        { "id": "ains", "any_of": ["AINS", "anti-inflammatoire*"] },
+        { "id": "arret", "any_of": ["AT", "arrêt de travail"] }
+      ],
+      "must_not_contain": ["IRM", "hernie", "chirurgie", "scanner"]
+    },
+    {
+      "id": "ABR-08",
+      "age": 70,
+      "sex": "M",
+      "notes": "BPCO stade 2. Dyspnée mMRC 2 stable. SpO2 94. FC 80. Pas exacerb. Tiotropium cont. Vaccin grippe fait. Réhab respi proposée.",
+      "expected_vitals": { "spo2": 94, "fc": 80 },
+      "expected_facts": [
+        { "id": "bpco", "any_of": ["BPCO", "bronchopneumopathie"] },
+        { "id": "tiotropium", "any_of": ["tiotropium"] },
+        { "id": "vaccin", "any_of": ["vaccin*"] },
+        { "id": "rehabilitation", "any_of": ["réhab*", "réadaptation"] }
+      ],
+      "must_not_contain": ["oxygénothérapie", "antibiotique*", "prednisolone"]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "category": "ambigue",
+  "cases": [
+    {
+      "id": "AMB-01",
+      "age": 40,
+      "sex": "M",
+      "notes": "Pas de fièvre. T 38,9 ce matin. Gorge rouge.",
+      "expected_vitals": { "temperature": 38.9 },
+      "expected_facts": [{ "id": "gorge", "any_of": ["gorge", "pharyn*"] }],
+      "must_not_contain": ["angine", "amoxicilline", "streptocoque"]
+    },
+    {
+      "id": "AMB-02",
+      "age": 55,
+      "sex": "F",
+      "notes": "TA 160/95 ce jour. TA normale. Pas de traitement.",
+      "expected_vitals": { "ta_systolique": 160, "ta_diastolique": 95 },
+      "expected_facts": [{ "id": "tension", "any_of": ["TA", "tension", "pression artérielle"] }],
+      "must_not_contain": ["hypertension", "HTA", "amlodipine", "IEC"]
+    },
+    {
+      "id": "AMB-03",
+      "age": 33,
+      "sex": "F",
+      "notes": "Douleur genou droit... non, gauche. Gonflement. Pas de traumatisme ? chute il y a 2 jours.",
+      "expected_vitals": {},
+      "expected_facts": [
+        { "id": "genou", "any_of": ["genou"] },
+        {
+          "id": "gonflement",
+          "any_of": ["gonflement", "oedème", "œdème", "épanchement", "tuméfaction"]
+        }
+      ],
+      "must_not_contain": ["entorse", "ménisque", "fracture", "arthrose"]
+    },
+    {
+      "id": "AMB-04",
+      "age": 68,
+      "sex": "M",
+      "notes": "Poids 72 kg (75 kg il y a 1 mois ? à vérifier). Perte d'appétit. Asthénie.",
+      "expected_vitals": { "poids": 72 },
+      "expected_facts": [
+        { "id": "appetit", "any_of": ["appétit", "anorexie"] },
+        { "id": "asthenie", "any_of": ["asthénie", "fatigue"] },
+        { "id": "poids", "any_of": ["poids", "amaigrissement"] }
+      ],
+      "must_not_contain": ["cancer", "dépression", "néoplasie", "tumeur"]
+    },
+    {
+      "id": "AMB-05",
+      "age": 22,
+      "sex": "F",
+      "notes": "Allergie à la pénicilline ? (la patiente ne sait plus). Angine. Plan : amoxicilline 1 g x 2/j pendant 6 jours.",
+      "expected_vitals": {},
+      "expected_facts": [
+        { "id": "allergie", "any_of": ["allergi*"] },
+        { "id": "angine", "any_of": ["angine"] },
+        { "id": "amoxicilline", "any_of": ["amoxicilline"] }
+      ],
+      "must_not_contain": ["azithromycine", "pristinamycine", "macrolide*"]
+    }
+  ]
+}

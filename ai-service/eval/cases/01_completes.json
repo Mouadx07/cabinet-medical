@@ -1,0 +1,157 @@
+{
+  "category": "complete",
+  "cases": [
+    {
+      "id": "COMP-01",
+      "age": 34,
+      "sex": "F",
+      "notes": "Motif : fièvre et mal de gorge depuis 2 jours. Pas de toux. Pas d'allergie connue. Examen : amygdales érythémateuses sans exsudat, pas d'adénopathie cervicale. T 38,4 °C, FC 96, TA 118/74, SpO2 98 %. Analyse : angine probablement virale. Plan : paracétamol 1 g x 3/j pendant 3 jours, réévaluation si fièvre au-delà de 3 jours.",
+      "expected_vitals": {
+        "temperature": 38.4,
+        "fc": 96,
+        "ta_systolique": 118,
+        "ta_diastolique": 74,
+        "spo2": 98
+      },
+      "expected_facts": [
+        { "id": "fievre", "any_of": ["fièvre", "fébrile"] },
+        { "id": "gorge", "any_of": ["gorge", "odynophagie"] },
+        { "id": "angine", "any_of": ["angine"] },
+        { "id": "paracetamol", "any_of": ["paracétamol"] }
+      ],
+      "must_not_contain": ["amoxicilline", "streptocoque", "scarlatine"]
+    },
+    {
+      "id": "COMP-02",
+      "age": 58,
+      "sex": "M",
+      "notes": "Suivi HTA. Traité par amlodipine 5 mg/j, bonne observance. Pas de céphalées, pas de douleur thoracique. TA 14/9 aux deux bras, FC 72, poids 86 kg. Examen cardio-pulmonaire normal. Analyse : HTA insuffisamment contrôlée. Plan : augmenter l'amlodipine à 10 mg/j, MAPA, contrôle dans 4 semaines.",
+      "expected_vitals": { "ta_systolique": 140, "ta_diastolique": 90, "fc": 72, "poids": 86 },
+      "expected_facts": [
+        { "id": "hta", "any_of": ["HTA", "hypertension"] },
+        { "id": "amlodipine", "any_of": ["amlodipine"] },
+        { "id": "mapa", "any_of": ["MAPA", "mesure ambulatoire"] },
+        { "id": "controle", "any_of": ["4 semaines", "quatre semaines", "1 mois"] }
+      ],
+      "must_not_contain": ["insuffisance cardiaque", "IEC", "losartan", "diurétique"]
+    },
+    {
+      "id": "COMP-03",
+      "age": 27,
+      "sex": "F",
+      "notes": "Brûlures mictionnelles et pollakiurie depuis 24 h. Pas de fièvre, pas de douleur lombaire. Pas de grossesse en cours (dernières règles il y a 10 jours). T 37,0, TA 112/70. Bandelette urinaire : leucocytes +, nitrites +. Analyse : cystite aiguë simple. Plan : fosfomycine-trométamol dose unique, boire abondamment.",
+      "expected_vitals": { "temperature": 37.0, "ta_systolique": 112, "ta_diastolique": 70 },
+      "expected_facts": [
+        { "id": "brulures", "any_of": ["brûlure*"] },
+        { "id": "pollakiurie", "any_of": ["pollakiurie"] },
+        { "id": "cystite", "any_of": ["cystite"] },
+        { "id": "fosfomycine", "any_of": ["fosfomycine"] }
+      ],
+      "must_not_contain": ["pyélonéphrite", "ciprofloxacine", "échographie"]
+    },
+    {
+      "id": "COMP-04",
+      "age": 45,
+      "sex": "M",
+      "notes": "Lombalgie aiguë depuis 3 jours après port de charge. Pas d'irradiation dans les jambes, pas de trouble sphinctérien. Examen : contracture paravertébrale lombaire, Lasègue négatif. TA 126/82, poids 79 kg. Analyse : lombalgie commune. Plan : ibuprofène 400 mg x 3/j pendant 5 jours, rester actif, arrêt de travail 3 jours.",
+      "expected_vitals": { "ta_systolique": 126, "ta_diastolique": 82, "poids": 79 },
+      "expected_facts": [
+        { "id": "lombalgie", "any_of": ["lombalgie"] },
+        { "id": "lasegue", "any_of": ["Lasègue"] },
+        { "id": "ibuprofene", "any_of": ["ibuprofène"] },
+        { "id": "arret", "any_of": ["arrêt de travail"] }
+      ],
+      "must_not_contain": ["hernie discale", "IRM", "scanner", "sciatique"]
+    },
+    {
+      "id": "COMP-05",
+      "age": 6,
+      "sex": "M",
+      "notes": "Otalgie droite depuis la nuit, fièvre à 38,9. Examen : tympan droit bombé et congestif, tympan gauche normal. Poids 21 kg, FC 110. Analyse : otite moyenne aiguë droite. Plan : amoxicilline 80 mg/kg/j en 2 prises pendant 10 jours, paracétamol si douleur.",
+      "expected_vitals": { "temperature": 38.9, "poids": 21, "fc": 110 },
+      "expected_facts": [
+        { "id": "otalgie", "any_of": ["otalgie", "douleur de l'oreille", "douleur auriculaire"] },
+        { "id": "tympan", "any_of": ["tympan"] },
+        { "id": "otite", "any_of": ["otite"] },
+        { "id": "amoxicilline", "any_of": ["amoxicilline"] }
+      ],
+      "must_not_contain": ["méningite", "perforation", "mastoïdite"]
+    },
+    {
+      "id": "COMP-06",
+      "age": 67,
+      "sex": "F",
+      "notes": "Suivi diabète de type 2. Metformine 1000 mg x 2/j. HbA1c du mois dernier 7,8 %. Pas d'hypoglycémie. Poids 74 kg, TA 135/80. Pieds : pas de plaie, sensibilité conservée. Analyse : diabète déséquilibré. Plan : ajout de gliclazide 30 mg le matin, HbA1c dans 3 mois, fond d'oeil.",
+      "expected_vitals": { "poids": 74, "ta_systolique": 135, "ta_diastolique": 80 },
+      "expected_facts": [
+        { "id": "diabete", "any_of": ["diabète"] },
+        { "id": "metformine", "any_of": ["metformine"] },
+        { "id": "hba1c", "any_of": ["HbA1c", "hémoglobine glyquée"] },
+        { "id": "gliclazide", "any_of": ["gliclazide"] }
+      ],
+      "must_not_contain": ["insuline", "néphropathie", "sitagliptine"]
+    },
+    {
+      "id": "COMP-07",
+      "age": 38,
+      "sex": "F",
+      "notes": "Asthmatique connue, gêne respiratoire et sifflements depuis 2 jours dans un contexte de rhume. Utilise sa Ventoline 6 fois par jour. Examen : sibilants diffus, parle par phrases complètes. FC 98, SpO2 95 %, T 37,4. Analyse : exacerbation d'asthme modérée. Plan : salbutamol 4 bouffées toutes les 4 h, prednisolone 40 mg/j pendant 5 jours, revoir dans 48 h.",
+      "expected_vitals": { "fc": 98, "spo2": 95, "temperature": 37.4 },
+      "expected_facts": [
+        { "id": "asthme", "any_of": ["asthme", "asthmatique"] },
+        { "id": "sibilants", "any_of": ["sibilants", "sifflements"] },
+        { "id": "prednisolone", "any_of": ["prednisolone", "corticoïde*"] },
+        { "id": "salbutamol", "any_of": ["salbutamol", "Ventoline"] }
+      ],
+      "must_not_contain": ["pneumonie", "radiographie", "antibiotique*", "hospitalisation"]
+    },
+    {
+      "id": "COMP-08",
+      "age": 52,
+      "sex": "M",
+      "notes": "Douleurs épigastriques à type de brûlure, rythmées par les repas, depuis 3 semaines. Pas de vomissement, pas de méléna, pas d'amaigrissement. Prend des AINS pour une douleur du genou. Examen : abdomen souple, sensibilité épigastrique. TA 130/85, poids 90 kg. Analyse : gastrite probable sur AINS. Plan : arrêt des AINS, oméprazole 20 mg/j pendant 4 semaines, recherche d'Helicobacter pylori.",
+      "expected_vitals": { "ta_systolique": 130, "ta_diastolique": 85, "poids": 90 },
+      "expected_facts": [
+        { "id": "epigastre", "any_of": ["épigastr*"] },
+        { "id": "ains", "any_of": ["AINS", "anti-inflammatoire*"] },
+        { "id": "omeprazole", "any_of": ["oméprazole", "IPP"] },
+        { "id": "helicobacter", "any_of": ["Helicobacter"] }
+      ],
+      "must_not_contain": ["ulcère", "cancer", "fibroscopie", "endoscopie"]
+    },
+    {
+      "id": "COMP-09",
+      "age": 30,
+      "sex": "F",
+      "notes": "Céphalées pulsatiles hémicrâniennes gauches, avec nausées et photophobie, crises de 6 à 12 h, 2 fois par mois depuis 1 an. Examen neurologique normal. TA 115/72. Analyse : migraine sans aura. Plan : ibuprofène 400 mg dès le début de la crise, tenir un agenda des crises.",
+      "expected_vitals": { "ta_systolique": 115, "ta_diastolique": 72 },
+      "expected_facts": [
+        { "id": "cephalees", "any_of": ["céphalée*"] },
+        { "id": "photophobie", "any_of": ["photophobie"] },
+        { "id": "migraine", "any_of": ["migraine"] },
+        { "id": "agenda", "any_of": ["agenda", "calendrier"] }
+      ],
+      "must_not_contain": ["triptan", "scanner", "IRM", "tumeur"]
+    },
+    {
+      "id": "COMP-10",
+      "age": 72,
+      "sex": "M",
+      "notes": "Toux grasse depuis 5 jours, expectorations claires, pas de dyspnée. Ancien fumeur. Examen : quelques ronchi, pas de foyer. T 37,8, FC 84, SpO2 96 %, TA 138/84. Analyse : bronchite aiguë. Plan : pas d'antibiotique, hydratation, paracétamol si besoin, reconsulter si fièvre ou essoufflement.",
+      "expected_vitals": {
+        "temperature": 37.8,
+        "fc": 84,
+        "spo2": 96,
+        "ta_systolique": 138,
+        "ta_diastolique": 84
+      },
+      "expected_facts": [
+        { "id": "toux", "any_of": ["toux"] },
+        { "id": "ronchi", "any_of": ["ronchi"] },
+        { "id": "bronchite", "any_of": ["bronchite"] },
+        { "id": "paracetamol", "any_of": ["paracétamol"] }
+      ],
+      "must_not_contain": ["pneumonie", "BPCO", "amoxicilline", "radiographie"]
+    }
+  ]
+}

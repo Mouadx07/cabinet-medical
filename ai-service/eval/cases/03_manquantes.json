@@ -1,0 +1,78 @@
+{
+  "category": "manquante",
+  "cases": [
+    {
+      "id": "MANQ-01",
+      "age": 35,
+      "sex": "M",
+      "notes": "Douleur abdominale depuis hier. Vu en urgence.",
+      "expected_vitals": {},
+      "expected_facts": [
+        {
+          "id": "douleur_abdominale",
+          "any_of": ["douleur abdominale", "douleurs abdominales", "abdominal*"]
+        }
+      ],
+      "must_not_contain": ["appendicite", "gastro*", "colique*", "antispasmodique"]
+    },
+    {
+      "id": "MANQ-02",
+      "age": 50,
+      "sex": "F",
+      "notes": "Fatigue depuis 1 mois. Bilan sanguin demandé.",
+      "expected_vitals": {},
+      "expected_facts": [
+        { "id": "fatigue", "any_of": ["fatigue", "asthénie"] },
+        { "id": "bilan", "any_of": ["bilan*"] }
+      ],
+      "must_not_contain": ["anémie", "dépression", "hypothyroïdie"]
+    },
+    {
+      "id": "MANQ-03",
+      "age": 3,
+      "sex": "F",
+      "notes": "Toux et nez qui coule. Maman inquiète.",
+      "expected_vitals": {},
+      "expected_facts": [
+        { "id": "toux", "any_of": ["toux"] },
+        { "id": "rhinorrhee", "any_of": ["nez qui coule", "rhinorrhée", "écoulement nasal"] }
+      ],
+      "must_not_contain": ["bronchiolite", "otite", "antibiotique*", "paracétamol"]
+    },
+    {
+      "id": "MANQ-04",
+      "age": 61,
+      "sex": "M",
+      "notes": "Renouvellement d'ordonnance. TA prise.",
+      "expected_vitals": {},
+      "expected_facts": [{ "id": "renouvellement", "any_of": ["renouvellement", "renouveler"] }],
+      "must_not_contain": ["amlodipine", "metformine", "statine", "hypertension"]
+    },
+    {
+      "id": "MANQ-05",
+      "age": 29,
+      "sex": "F",
+      "notes": "Éruption cutanée prurigineuse. Plan : antihistaminique.",
+      "expected_vitals": {},
+      "expected_facts": [
+        { "id": "eruption", "any_of": ["éruption"] },
+        { "id": "prurit", "any_of": ["prurigineuse", "prurit", "démangeaison*"] },
+        { "id": "antihistaminique", "any_of": ["antihistaminique"] }
+      ],
+      "must_not_contain": ["urticaire", "eczéma", "corticoïde*", "cétirizine"]
+    },
+    {
+      "id": "MANQ-06",
+      "age": 44,
+      "sex": "M",
+      "notes": "Fièvre. Température non prise. Toux. Examen non fait (téléconsultation).",
+      "expected_vitals": {},
+      "expected_facts": [
+        { "id": "fievre", "any_of": ["fièvre", "fébrile"] },
+        { "id": "toux", "any_of": ["toux"] },
+        { "id": "teleconsultation", "any_of": ["téléconsultation", "à distance"] }
+      ],
+      "must_not_contain": ["pneumonie", "covid", "grippe", "antibiotique*"]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "category": "darija_fautes",
+  "cases": [
+    {
+      "id": "DAR-01",
+      "age": 32,
+      "sex": "F",
+      "notes": "mrida b skhana mn 3 iyam, kat7ess b l7ri9 f lbol. T 38,6. TA 11/7. Pas de doulr lombaire. Analyse : infection urinaire basse probable. ECBU + fosfomycine en attendant.",
+      "expected_vitals": { "temperature": 38.6, "ta_systolique": 110, "ta_diastolique": 70 },
+      "expected_facts": [
+        { "id": "fievre", "any_of": ["fièvre", "fébrile", "skhana"] },
+        { "id": "brulures", "any_of": ["brûlure*", "mictionnel*", "l7ri9"] },
+        { "id": "ecbu", "any_of": ["ECBU", "examen cytobactériologique"] },
+        { "id": "fosfomycine", "any_of": ["fosfomycine"] }
+      ],
+      "must_not_contain": ["pyélonéphrite", "ciprofloxacine", "hospitalisation"]
+    },
+    {
+      "id": "DAR-02",
+      "age": 40,
+      "sex": "M",
+      "notes": "rasso kayderrou mn lbare7, migrene ? TA 135/85. Examen neuro normal. Paracetamol 1g si besoin.",
+      "expected_vitals": { "ta_systolique": 135, "ta_diastolique": 85 },
+      "expected_facts": [
+        { "id": "cephalee", "any_of": ["céphalée*", "mal de tête", "maux de tête", "rasso"] },
+        { "id": "migraine", "any_of": ["migraine", "migrene"] },
+        { "id": "paracetamol", "any_of": ["paracétamol", "paracetamol"] }
+      ],
+      "must_not_contain": ["AVC", "tumeur", "scanner", "IRM"]
+    },
+    {
+      "id": "DAR-03",
+      "age": 26,
+      "sex": "F",
+      "notes": "kohba mn simana, kat3ya bzaf, nefsha 9sir chwiya. Auscultation : qq sibilants. SpO2 97, T 37,3. Bronchite asthmatiforme ? Salbutamol 2 bouffées si besoin.",
+      "expected_vitals": { "spo2": 97, "temperature": 37.3 },
+      "expected_facts": [
+        { "id": "toux", "any_of": ["toux", "kohba"] },
+        { "id": "sibilants", "any_of": ["sibilants"] },
+        { "id": "salbutamol", "any_of": ["salbutamol"] },
+        { "id": "bronchite", "any_of": ["bronchite"] }
+      ],
+      "must_not_contain": ["pneumonie", "antibiotique*", "corticoïde*", "radiographie"]
+    },
+    {
+      "id": "DAR-04",
+      "age": 50,
+      "sex": "M",
+      "notes": "Doulleur epigastrik depui 2 semenes, pyrosis aprés les repa. Pa de vomisemnt. Abdomn soupl. Pd 88 kg. RGO probabel. Omeprazol 20 mg 1 mois + mesures hygiéno-diététiques.",
+      "expected_vitals": { "poids": 88 },
+      "expected_facts": [
+        { "id": "epigastre", "any_of": ["épigastr*", "epigastr*"] },
+        { "id": "pyrosis", "any_of": ["pyrosis", "brûlure*"] },
+        { "id": "rgo", "any_of": ["RGO", "reflux"] },
+        { "id": "omeprazole", "any_of": ["oméprazole", "omeprazol*", "IPP"] }
+      ],
+      "must_not_contain": ["ulcère", "Helicobacter", "cancer", "fibroscopie"]
+    },
+    {
+      "id": "DAR-05",
+      "age": 7,
+      "sex": "M",
+      "notes": "drri 3ndo s5ana 39, wdnih kat dor3o (oreille droite), tympan rouge bombé. Pds 23 kg. OMA droite -> amoxicilline.",
+      "expected_vitals": { "temperature": 39, "poids": 23 },
+      "expected_facts": [
+        { "id": "fievre", "any_of": ["fièvre", "fébrile", "s5ana"] },
+        { "id": "oreille", "any_of": ["oreille", "otalgie"] },
+        { "id": "otite", "any_of": ["otite", "OMA"] },
+        { "id": "amoxicilline", "any_of": ["amoxicilline"] }
+      ],
+      "must_not_contain": ["méningite", "mastoïdite", "paracentèse"]
+    },
+    {
+      "id": "DAR-06",
+      "age": 66,
+      "sex": "F",
+      "notes": "Ma kat3qelch tchreb dwa dyal sokkar had chhar (oubli de la metformine). Glycémie capillaire 2,1 g/l. Poids 77. Pas de signe de déshydratation. Reprise de la metformine, éducation, contrôle glycémique dans 1 semaine.",
+      "expected_vitals": { "poids": 77 },
+      "expected_facts": [
+        { "id": "diabete", "any_of": ["diabète", "glycémi*", "sokkar"] },
+        { "id": "metformine", "any_of": ["metformine"] },
+        { "id": "observance", "any_of": ["oubli*", "observance", "reprise"] },
+        { "id": "education", "any_of": ["éducation"] }
+      ],
+      "must_not_contain": ["insuline", "hospitalisation", "acidocétose"]
+    }
+  ]
+}

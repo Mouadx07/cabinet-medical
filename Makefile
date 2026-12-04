@@ -4,7 +4,7 @@
 # T-04: AI service venv, tests (pytest + respx, coverage) and type checks.
 # T-05: Docker Compose stack (up, dev, down, logs) and infra tests.
 # T-06/T-07: generated API client + drift check, Playwright smoke (make e2e, completed in T-47).
-# T-25: deterministic demo seed. eval-ai, backup and restore are completed in later tasks.
+# T-25: deterministic demo seed. T-36: eval-ai. Backup and restore are completed in later tasks.
 # Faster quality gates: check runs its steps in parallel (pytest-xdist, reused test databases)
 # and writes a stamp; check-fast checks only what changed; CI still runs everything from scratch.
 
@@ -169,8 +169,12 @@ api-client: $(FE_STAMP) ## Regenerate the OpenAPI schema and the Angular API cli
 api-client-check: ## Fail if the committed OpenAPI schema or Angular client differs from a fresh generation
 	@sh scripts/check-api-drift.sh "$(MAKE)"
 
-eval-ai: ## AI evaluation report
-	@echo "make eval-ai : à venir (T-36)"
+# AI evaluation (T-36, cahier §7.5, L-12) against the native Ollama of the host (D-29).
+# make eval-ai MODEL=llama3.1:8b LIMIT=3 | CASES=COMP-01,HP-02 -> docs/reports/eval-<model>.md
+MODEL ?= qwen2.5:7b
+EVAL_OLLAMA_URL ?= http://localhost:11434
+eval-ai: ## AI evaluation report (MODEL=qwen2.5:7b, LIMIT=n, CASES=ID,ID)
+	cd ai-service && PYTHONUTF8=1 OLLAMA_BASE_URL=$(EVAL_OLLAMA_URL) $(VENV_PY) -m eval.runner --model "$(MODEL)" $(if $(LIMIT),--limit $(LIMIT)) $(if $(CASES),--cases $(CASES))
 
 backup: ## Encrypted DB backup
 	@echo "make backup : à venir (T-49)"
