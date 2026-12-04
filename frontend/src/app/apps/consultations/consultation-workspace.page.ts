@@ -15,7 +15,7 @@ import {
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { LucideLock, LucideRotateCw, LucideSparkles, LucideTriangleAlert } from '@lucide/angular';
+import { LucideLock, LucideRotateCw, LucideTriangleAlert } from '@lucide/angular';
 
 import { Api } from '../../core/api/api';
 import {
@@ -59,6 +59,7 @@ import { initials } from '../../ui/list-view/list-view.model';
 import { PatientIdentityBar } from '../../ui/patient-identity-bar/patient-identity-bar';
 import { SKELETON_DELAY_MS } from '../../ui/states/loading';
 import { VitalTrend } from '../../ui/vital-trend/vital-trend';
+import { sameValue } from '../../ui/form-view/form-view.model';
 import { ageLabel, coverageLabel, patientName, sexLabel } from '../patients/patients.model';
 import { SYSTOLIC_ALERT, allergyChips } from '../patients/record/patient-record.model';
 import {
@@ -79,6 +80,13 @@ import {
   toPatch,
   vitalValidator,
 } from './consultations.model';
+import { AcceptedSection, AiDraftPanel } from './ai/ai-draft-panel';
+import {
+  ConsultationDraftValue,
+  aiSectionsOf,
+  draftValueOf,
+  notesFromForm,
+} from './ai/soap-draft.model';
 
 const text = fr.pages.consultations;
 
@@ -144,7 +152,9 @@ function buildForm(): ConsultationForm {
  * identity bar with the allergies (always in view) and the Brouillon → Finalisée stepper;
  * left the vitals (live RG-15 checks, abnormal values highlighted, BMI, blood-pressure trend
  * with its 140 threshold) and the doctor's notes (EF-34 sections); right the AI assistant
- * panel (built in T-35). The draft autosaves every 10 s (EF-36), also when the tab is hidden
+ * panel (T-35): an accepted section replaces its field's text and tags it « Issu d'un
+ * brouillon IA » (`ai_sections`, RG-19, D-51), saved by the autosave like any edit; the
+ * consultation stays a draft until the doctor finalizes it (§7.2 step 7, IA-03). The draft autosaves every 10 s (EF-36), also when the tab is hidden
  * or closed (keepalive request), and before leaving. « Finaliser » asks for confirmation,
  * then the consultation is locked; corrections are amendments below it (RG-16). Only the
  * author edits, finalizes and amends (§3.2); anyone else sees it read-only.
@@ -152,10 +162,10 @@ function buildForm(): ConsultationForm {
 @Component({
   selector: 'mc-consultation-workspace-page',
   imports: [
+    AiDraftPanel,
     FormField,
     LucideLock,
     LucideRotateCw,
-    LucideSparkles,
     LucideTriangleAlert,
     ModalDialog,
     NgTemplateOutlet,
@@ -396,6 +406,7 @@ function buildForm(): ConsultationForm {
                   [label]="textLabels[field]"
                   [hint]="field === 'icd10_code' ? text.notes.icd10Hint : null"
                   [error]="errorOf(field)"
+                  [tag]="isAiTagged(field) ? text.ai.tag : null"
                 >
                   @if (isLong(field)) {
                     <textarea
@@ -405,9 +416,7 @@ function buildForm(): ConsultationForm {
                       [formControlName]="field"
                       [readOnly]="!editable()"
                       [attr.aria-invalid]="!!errorOf(field)"
-                      [attr.aria-describedby]="
-                        describe('note-' + field, field === 'icd10_code', errorOf(field))
-                      "
+                      [attr.aria-describedby]="noteDescribedBy(field)"
                       class="block min-h-24 w-full resize-y rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-text aria-[invalid=true]:border-danger read-only:bg-surface-muted"
                       (input)="onEdit()"
                       (blur)="touch(field)"
@@ -420,9 +429,7 @@ function buildForm(): ConsultationForm {
                       [readOnly]="!editable()"
                       [attr.maxlength]="field === 'icd10_code' ? 10 : null"
                       [attr.aria-invalid]="!!errorOf(field)"
-                      [attr.aria-describedby]="
-                        describe('note-' + field, field === 'icd10_code', errorOf(field))
-                      "
+                      [attr.aria-describedby]="noteDescribedBy(field)"
                       [class]="inputClass"
                       (input)="onEdit()"
                       (blur)="touch(field)"
@@ -538,24 +545,12 @@ function buildForm(): ConsultationForm {
           }
         </form>
 
-        <aside
-          data-testid="ai-panel"
-          [attr.aria-label]="text.ai.heading"
-          class="flex flex-col gap-3 rounded-panel border border-border bg-surface px-5 py-4 lg:sticky lg:top-4"
-        >
-          <div class="flex items-center gap-2">
-            <svg lucideSparkles [size]="20" class="text-primary" aria-hidden="true"></svg>
-            <h2 class="text-15 font-bold">{{ text.ai.heading }}</h2>
-            <span
-              class="ms-auto rounded-pill bg-surface-muted px-2.5 py-1 text-12 font-semibold text-text-muted"
-              >{{ text.ai.badge }}</span
-            >
-          </div>
-          <p class="text-sm text-text-muted">{{ text.ai.body }}</p>
-          <p class="flex items-center gap-1.5 text-12 text-text-muted">
-            <svg lucideLock [size]="13" aria-hidden="true"></svg>{{ text.ai.local }}
-          </p>
-        </aside>
+        <mc-ai-draft-panel
+          [consultationId]="current.id"
+          [notes]="aiNotes()"
+          [editable]="editable()"
+          (accepted)="acceptAi($event)"
+        />
       </div>
     }
 
@@ -696,7 +691,9 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
   protected readonly loading = signal(false);
   protected readonly loadError = signal(false);
   protected readonly showSkeleton = signal(false);
-  readonly autosave = signal<Autosave<ConsultationFormValue> | null>(null);
+  readonly autosave = signal<Autosave<ConsultationDraftValue> | null>(null);
+  /** Fields accepted from an AI draft (RG-19): saved as `ai_sections`, tagged on screen. */
+  protected readonly aiSections = signal<readonly TextField[]>([]);
   protected readonly stale = signal<StaleVersion | null>(null);
   protected readonly finalizeOpen = signal(false);
   protected readonly finalizing = signal(false);
@@ -732,6 +729,8 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
     return this.autosave()?.dirty() ?? false;
   });
   protected readonly abnormal = computed(() => new Set(abnormalVitals(this.value())));
+  /** D-51: what « Générer le brouillon » sends, the sections as displayed. */
+  protected readonly aiNotes = computed(() => notesFromForm(this.value()));
   protected readonly bmi = computed(() => {
     const value = this.value();
     return bmiPreview(value.weight, value.height);
@@ -865,12 +864,13 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
     this.locked.set(false);
     this.stale.set(null);
     this.consultation.set(current);
-    const saved = formValueOf(current);
-    this.form.reset(saved);
-    const autosave = new Autosave<ConsultationFormValue>(
+    const saved = draftValueOf(current);
+    this.form.reset(formValueOf(current));
+    this.aiSections.set(saved.ai_sections);
+    const autosave = new Autosave<ConsultationDraftValue>(
       {
-        current: () => this.form.getRawValue(),
-        changes: (value, last) => this.sendable(draftChanges(value, last)),
+        current: () => ({ ...this.form.getRawValue(), ai_sections: this.aiSections() }),
+        changes: (value, last) => this.draftPatch(value, last),
         send: (changes, keepalive) => this.sendDraft(changes, keepalive),
         onError: (error) => this.onSaveError(error),
       },
@@ -962,6 +962,48 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
     return ids.length > 0 ? ids.join(' ') : null;
   }
 
+  /** The changes to save: the valid form fields, plus the AI tags when they changed. */
+  private draftPatch(
+    value: ConsultationDraftValue,
+    last: ConsultationDraftValue,
+  ): Partial<ConsultationDraftValue> {
+    const { ai_sections: tags, ...form } = value;
+    const { ai_sections: savedTags, ...savedForm } = last;
+    const changes: Partial<ConsultationDraftValue> = this.sendable(draftChanges(form, savedForm));
+    return sameValue(tags, savedTags) ? changes : { ...changes, ai_sections: tags };
+  }
+
+  // --- AI draft (RG-19, D-51) -------------------------------------------------------------
+
+  protected isAiTagged(field: TextField): boolean {
+    return this.aiSections().includes(field);
+  }
+
+  protected noteDescribedBy(field: TextField): string | null {
+    const ids = [
+      describedBy(`note-${field}`, field === 'icd10_code', this.errorOf(field)),
+      this.isAiTagged(field) ? `note-${field}-tag` : null,
+    ].filter(Boolean);
+    return ids.length > 0 ? ids.join(' ') : null;
+  }
+
+  /**
+   * « Accepter » in the panel: the section's text replaces the field's, the field is tagged
+   * (the tag stays if the doctor edits it afterwards, RG-19) and the autosave sends both.
+   * Nothing else happens: the consultation stays a draft (IA-03).
+   */
+  protected acceptAi(accepted: AcceptedSection): void {
+    if (!this.editable()) return;
+    const control = this.form.controls[accepted.field];
+    control.setValue(accepted.text);
+    control.markAsDirty();
+    control.markAsTouched();
+    if (!this.aiSections().includes(accepted.field)) {
+      this.aiSections.update((fields) => [...fields, accepted.field]);
+    }
+    this.onEdit();
+  }
+
   /** Fields refused by the server stay out of the next saves until they are edited. */
   private sendable(changes: Partial<ConsultationFormValue>): Partial<ConsultationFormValue> {
     const result: Partial<ConsultationFormValue> = {};
@@ -972,7 +1014,7 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
   }
 
   private async sendDraft(
-    changes: Partial<ConsultationFormValue>,
+    changes: Partial<ConsultationDraftValue>,
     keepalive: boolean,
   ): Promise<void> {
     const id = this.id();
@@ -1120,7 +1162,8 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
       this.version = finalized.version ?? this.version;
       this.consultation.set(finalized);
       this.form.reset(formValueOf(finalized));
-      autosave.reset(formValueOf(finalized));
+      this.aiSections.set(aiSectionsOf(finalized));
+      autosave.reset(draftValueOf(finalized));
       this.finalizeOpen.set(false);
       this.notifications.success(text.finalize.done(this.patientLabel()));
     } catch (error: unknown) {
