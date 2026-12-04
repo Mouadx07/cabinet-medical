@@ -30,6 +30,7 @@ import {
 } from '../ui/control-panel/control-panel.state';
 import { ModalDialog } from '../ui/dialog/modal-dialog';
 import { FormField, INPUT_CLASS, controlError, describedBy } from '../ui/forms/form-field';
+import { Autocomplete, AutocompleteOption } from '../ui/forms/autocomplete';
 import { ImageChange, ImageUpload, imageFileValidator } from '../ui/forms/image-upload';
 import { PasswordInput } from '../ui/forms/password-input';
 import { KanbanCard, KanbanStatus, KanbanTag } from '../ui/kanban-view/kanban-card';
@@ -119,6 +120,8 @@ function demoVisit(
 /** Transitions of the demo: one column forward at a time (RG-12 style), anything else 409. */
 const DEMO_VISIT_FLOW: readonly string[] = ['confirmed', 'arrived', 'in_consultation', 'done'];
 
+const DEMO_SUGGESTIONS: readonly string[] = ['Paracétamol', 'Pantoprazole', 'Paroxétine'];
+
 function demoPatient(
   id: string,
   name: string,
@@ -152,6 +155,7 @@ interface ColorToken {
     FormField,
     PasswordInput,
     ImageUpload,
+    Autocomplete,
     ModalDialog,
     ControlPanel,
     ListView,
@@ -377,6 +381,20 @@ interface ColorToken {
             [alt]="text.imageAlt"
             [invalid]="!!imageError()"
             [describedBy]="describedBy('ds-image', true, imageError())"
+          />
+        </mc-form-field>
+        <mc-form-field
+          fieldId="ds-autocomplete"
+          data-testid="autocomplete-demo"
+          [label]="text.autocompleteLabel"
+          [hint]="text.autocompleteHint"
+        >
+          <mc-autocomplete
+            inputId="ds-autocomplete"
+            [control]="suggestion"
+            [search]="searchDemo"
+            [listLabel]="text.autocompleteList"
+            [describedBy]="describedBy('ds-autocomplete', true, null)"
           />
         </mc-form-field>
         <mc-form-field
@@ -619,6 +637,14 @@ export class DesignSystemPage implements HasUnsavedChanges {
     { initialValue: null },
   );
   protected readonly modalOpen = signal(false);
+  protected readonly suggestion = new FormControl('', { nonNullable: true });
+  /** Static suggestions of the autocomplete demo (no API on this page). */
+  protected readonly searchDemo = (term: string): Promise<readonly AutocompleteOption<string>[]> =>
+    Promise.resolve(
+      DEMO_SUGGESTIONS.filter((label) => label.toLowerCase().includes(term.toLowerCase())).map(
+        (label) => ({ id: label, label, value: label }),
+      ),
+    );
   /** Page-local dark preview (D-06: the user's theme toggle arrives with T-55). */
   protected readonly darkPreview = signal(false);
 

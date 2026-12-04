@@ -26,6 +26,7 @@ import {
   patientsRecord,
   patientsRetrieve,
   patientsVitals,
+  prescriptionsCreate,
 } from '../../core/api/functions';
 import { BloodPressure } from '../../core/api/models/blood-pressure';
 import { Consultation } from '../../core/api/models/consultation';
@@ -80,6 +81,8 @@ import {
   toPatch,
   vitalValidator,
 } from './consultations.model';
+import { ConsultationDocuments } from '../prescriptions/consultation-documents';
+import { prescriptionUrl } from '../prescriptions/prescriptions.model';
 import { AcceptedSection, AiDraftPanel } from './ai/ai-draft-panel';
 import {
   ConsultationDraftValue,
@@ -163,6 +166,7 @@ function buildForm(): ConsultationForm {
   selector: 'mc-consultation-workspace-page',
   imports: [
     AiDraftPanel,
+    ConsultationDocuments,
     FormField,
     LucideLock,
     LucideRotateCw,
@@ -260,6 +264,22 @@ function buildForm(): ConsultationForm {
           [allergiesUnavailable]="medicalError()"
         >
           <mc-status-stepper [label]="text.statusLabel" [steps]="steps" [value]="current.status" />
+          @if (isAuthor()) {
+            <button
+              type="button"
+              data-testid="prescribe"
+              [class]="secondaryClass"
+              [disabled]="prescribing()"
+              (click)="prescribe()"
+            >
+              @if (prescribing()) {
+                <span [class]="spinnerClass" aria-hidden="true"></span
+                >{{ prescriptionText.section.prescribing }}
+              } @else {
+                {{ prescriptionText.section.prescribe }}
+              }
+            </button>
+          }
           @if (canFinalize()) {
             <button
               type="button"
@@ -552,6 +572,8 @@ function buildForm(): ConsultationForm {
           (accepted)="acceptAi($event)"
         />
       </div>
+
+      <mc-consultation-documents [consultationId]="current.id" [isAuthor]="isAuthor()" />
     }
 
     <ng-template #vitalInput let-field="field" let-hidden="hidden">
@@ -649,6 +671,7 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
   protected readonly text = text;
   protected readonly formText = fr.formView;
   protected readonly patientText = fr.pages.patients;
+  protected readonly prescriptionText = fr.pages.prescriptions;
   protected readonly recordVitals = fr.pages.patients.record.vitals;
   protected readonly breadcrumbLabel = text.breadcrumb;
   protected readonly primaryClass = PRIMARY_BUTTON_CLASS;
@@ -699,6 +722,7 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
   protected readonly finalizing = signal(false);
   protected readonly amendOpen = signal(false);
   protected readonly amendPending = signal(false);
+  protected readonly prescribing = signal(false);
   protected readonly leaveOpen = signal(false);
   private leaveAnswer: ((leave: boolean) => void) | null = null;
   /** The record was locked or replaced meanwhile: no more saves until it is reloaded. */
@@ -1182,6 +1206,45 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
     } finally {
       this.finalizing.set(false);
       this.bump();
+    }
+  }
+
+  // --- Prescribe (EF-39) -----------------------------------------------------------------
+
+  /**
+   * « Prescrire » (mockup): the consultation's pending input is saved, then a new draft
+   * prescription of this consultation is created and opened (nothing left behind if the
+   * input cannot be saved).
+   */
+  protected async prescribe(): Promise<void> {
+    if (this.prescribing()) return;
+    this.prescribing.set(true);
+    try {
+      // The note is saved first: the guard would otherwise ask after the draft exists.
+      const autosave = this.autosave();
+      if (this.editable() && autosave?.hasUnsaved()) {
+        await autosave.flush();
+        if (autosave.hasUnsaved()) {
+          if (!this.stale() && !this.locked()) {
+            this.notifications.error(this.prescriptionText.section.prescribeUnsaved);
+          }
+          this.focusFirstInvalid();
+          return;
+        }
+      }
+      const created = await this.api.invoke(
+        prescriptionsCreate,
+        { body: { consultation: this.id() } },
+        silentErrors(),
+      );
+      void this.router.navigateByUrl(prescriptionUrl(created.id));
+    } catch (error: unknown) {
+      const apiError = asApiError(error);
+      if (apiError.status !== 401) {
+        this.notifications.error(apiError.message || this.prescriptionText.section.prescribeError);
+      }
+    } finally {
+      this.prescribing.set(false);
     }
   }
 

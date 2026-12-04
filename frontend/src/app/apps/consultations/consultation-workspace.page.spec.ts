@@ -112,8 +112,20 @@ describe('ConsultationWorkspacePage (EF-33 → EF-37, RG-15, RG-16, RG-26, D-42)
     return backend.expectOne({ method: 'PATCH', url: URL });
   }
 
+  /** Lists of the « Ordonnances et documents » section (T-39), answered empty. */
+  function answerDocuments(): void {
+    const empty = { count: 0, next: null, previous: null, results: [] };
+    backend
+      .match((request) => request.url === '/api/prescriptions' && request.method === 'GET')
+      .forEach((request) => request.flush(empty));
+    backend
+      .match((request) => request.url === `/api/consultations/${CONSULTATION_ID}/documents`)
+      .forEach((request) => request.flush(empty));
+  }
+
   afterEach(() => {
     vi.useRealTimers();
+    answerDocuments();
     backend.verify();
   });
 
@@ -548,5 +560,34 @@ describe('ConsultationWorkspacePage (EF-33 → EF-37, RG-15, RG-16, RG-26, D-42)
     );
     query<HTMLButtonElement>(document.body, '[data-testid="leave-stay"]').click();
     expect(await leaving).toBe(false);
+  });
+  it('test_ef39_prescrire_creates_a_draft_and_opens_it', async () => {
+    await open();
+    answerDocuments();
+    expect(query(root, '[data-testid="consultation-documents"]')).toBeTruthy();
+    buttonByText(root, fr.pages.prescriptions.section.prescribe).click();
+    await done();
+    const request = backend.expectOne({ method: 'POST', url: '/api/prescriptions' });
+    expect(request.request.body).toEqual({ consultation: CONSULTATION_ID });
+    request.flush({ id: 'pr-new' });
+    await done();
+    expect(navigate).toHaveBeenCalledWith('/apps/prescriptions/pr-new');
+  });
+
+  it('test_ef39_prescrire_with_unsavable_input_creates_nothing', async () => {
+    await open();
+    answerDocuments();
+    await type('vital-systolic', 'abc');
+    buttonByText(root, fr.pages.prescriptions.section.prescribe).click();
+    await done();
+    backend.expectNone({ method: 'POST', url: '/api/prescriptions' });
+    expect(failure).toHaveBeenCalledWith(fr.pages.prescriptions.section.prescribeUnsaved);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('test_ef39_prescrire_is_for_the_author_only', async () => {
+    await open(aConsultation({ doctor: 'someone-else', doctor_name: 'Dr Alaoui' }));
+    expect(root.querySelector('[data-testid="prescribe"]')).toBeNull();
+    expect(root.querySelector('[data-testid="document-write"]')).toBeNull();
   });
 });
