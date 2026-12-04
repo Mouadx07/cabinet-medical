@@ -15,6 +15,7 @@ import { AUTOSAVE_INTERVAL_MS } from '../../ui/form-view/autosave';
 import { aPatient } from '../patients/testing/patients-fixtures';
 import { ConsultationWorkspacePage } from './consultation-workspace.page';
 import { CONSULTATION_ID, PATIENT_ID, aConsultation } from './testing/consultation-fixtures';
+import { aSoapDraftResponse } from './ai/testing/soap-draft-fixtures';
 
 const text = fr.pages.consultations;
 const URL = `/api/consultations/${CONSULTATION_ID}`;
@@ -116,7 +117,7 @@ describe('ConsultationWorkspacePage (EF-33 → EF-37, RG-15, RG-16, RG-26, D-42)
     backend.verify();
   });
 
-  it('test_ef34_two_panes_with_vitals_notes_and_the_ai_placeholder', async () => {
+  it('test_ef34_two_panes_with_vitals_notes_and_the_ai_panel', async () => {
     await open(aConsultation({ systolic: 145, diastolic: 92, visit_reason: 'Suivi tension' }));
     expect(query(root, '[data-testid="patient-heading"]').textContent).toContain('Youssef Amrani');
     expect(query(root, '[data-testid="allergy-chip"]').textContent).toContain('Pénicillines');
@@ -436,6 +437,96 @@ describe('ConsultationWorkspacePage (EF-33 → EF-37, RG-15, RG-16, RG-26, D-42)
       );
     await done();
     expect(navigate).toHaveBeenCalledWith('/403', { skipLocationChange: true });
+  });
+
+  // --- AI panel (T-35: RG-19, IA-03, IA-04, D-51) ----------------------------------------
+
+  const AI_URL = `${URL}/ai/soap-draft`;
+
+  async function generateDraft(): Promise<TestRequest> {
+    query<HTMLButtonElement>(root, '[data-testid="ai-generate"]').click();
+    await done();
+    return backend.expectOne({ method: 'POST', url: AI_URL });
+  }
+
+  it('test_d51_generate_sends_the_sections_as_displayed', async () => {
+    await open(aConsultation({ visit_reason: 'Suivi HTA', systolic: 145, diastolic: 92 }));
+    await type('note-anamnesis', 'Céphalées matinales');
+    const request = await generateDraft();
+    expect(request.request.body).toEqual({
+      notes: [
+        'Motif : Suivi HTA',
+        'Anamnèse : Céphalées matinales',
+        'Constantes : TA 145/92 mmHg',
+      ].join('\n'),
+    });
+    request.flush(aSoapDraftResponse());
+    await done();
+  });
+
+  it('test_rg19_accepted_section_fills_the_field_is_tagged_and_autosaved', async () => {
+    await open(aConsultation({ anamnesis: 'cephalees 1 sem' }));
+    (await generateDraft()).flush(aSoapDraftResponse());
+    await done();
+    expect(input('note-anamnesis').value).toBe('cephalees 1 sem');
+    query<HTMLButtonElement>(root, '[data-testid="ai-accept-subjectif"]').click();
+    await done();
+    const accepted = 'Céphalées matinales depuis une semaine, sans douleur thoracique.';
+    expect(input('note-anamnesis').value).toBe(accepted);
+    const tag = query(root, '#note-anamnesis-tag');
+    expect(tag.textContent).toContain(text.ai.tag);
+    expect(input('note-anamnesis').getAttribute('aria-describedby')).toContain(
+      'note-anamnesis-tag',
+    );
+    expect(root.querySelector('#note-plan-tag')).toBeNull();
+
+    await tick();
+    const request = patch();
+    expect(request.request.body).toEqual({
+      version: 1,
+      anamnesis: accepted,
+      ai_sections: ['anamnesis'],
+    });
+    request.flush(aConsultation({ anamnesis: accepted, ai_sections: ['anamnesis'], version: 2 }));
+    await done();
+    // IA-03: accepting never finalizes; the consultation is still a draft.
+    backend.expectNone(`${URL}/finalize`);
+    expect(fixture.componentInstance.consultation()?.status).toBe('draft');
+    expect(root.querySelector('[data-testid="finalized-banner"]')).toBeNull();
+    // RG-19: the tag stays when the doctor edits the accepted text afterwards.
+    await type('note-anamnesis', `${accepted} Pas de fièvre.`);
+    expect(root.querySelector('#note-anamnesis-tag')).not.toBeNull();
+    await tick();
+    const edit = patch();
+    expect(edit.request.body).toEqual({ version: 2, anamnesis: `${accepted} Pas de fièvre.` });
+    edit.flush(aConsultation({ version: 3 }));
+    await done();
+  });
+
+  it('test_rg19_saved_ai_tags_are_shown_when_the_consultation_opens', async () => {
+    await open(aConsultation({ plan: 'Bilan rénal', ai_sections: ['plan'] }));
+    expect(query(root, '#note-plan-tag').textContent).toContain(text.ai.tag);
+    expect(root.querySelector('#note-anamnesis-tag')).toBeNull();
+  });
+
+  it('test_ia04_ai_failure_keeps_the_notes_untouched', async () => {
+    await open(aConsultation({ anamnesis: 'Toux sèche' }));
+    (await generateDraft()).flush(
+      { code: 'ai_unavailable', message: 'Assistant indisponible, vos notes sont conservées.' },
+      { status: 503, statusText: 'Service Unavailable' },
+    );
+    await done();
+    expect(query(root, '[data-testid="ai-error"]').textContent).toContain(
+      'Assistant indisponible, vos notes sont conservées.',
+    );
+    expect(input('note-anamnesis').value).toBe('Toux sèche');
+    await tick();
+    backend.expectNone({ method: 'PATCH', url: URL });
+  });
+
+  it('test_ia03_no_generate_for_a_finalized_consultation', async () => {
+    await open(aConsultation({ status: 'finalized', finalized_at: '2026-12-01T10:00:00Z' }));
+    expect(root.querySelector('[data-testid="ai-generate"]')).toBeNull();
   });
 
   it('test_ef36_leaving_saves_the_draft_first', async () => {

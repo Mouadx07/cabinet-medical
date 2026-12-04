@@ -379,6 +379,19 @@ interface ColorToken {
             [describedBy]="describedBy('ds-image', true, imageError())"
           />
         </mc-form-field>
+        <mc-form-field
+          fieldId="ds-tagged"
+          data-testid="tagged-field-demo"
+          [label]="text.taggedLabel"
+          [tag]="text.taggedTag"
+        >
+          <textarea
+            id="ds-tagged"
+            rows="2"
+            aria-describedby="ds-tagged-tag"
+            class="block w-full resize-y rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-text"
+            >{{ text.taggedValue }}</textarea>
+        </mc-form-field>
         <div class="flex flex-wrap gap-2">
           <button type="button" [class]="primaryClass">{{ text.primaryButton }}</button>
           <button type="button" [class]="primaryClass" disabled>

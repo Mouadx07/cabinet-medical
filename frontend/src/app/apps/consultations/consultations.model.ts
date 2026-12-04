@@ -214,15 +214,18 @@ export function draftChanges(
   return changes;
 }
 
-/** The PATCH body of some changes (vitals converted to the API's types). */
+/**
+ * The PATCH body of some changes (vitals converted to the API's types; `ai_sections`, the
+ * fields accepted from an AI draft, goes as it is, RG-19).
+ */
 export function toPatch(
-  changes: Partial<ConsultationFormValue>,
+  changes: Partial<ConsultationFormValue> & { readonly ai_sections?: readonly TextField[] },
   version: number,
 ): PatchedConsultationUpdateRequest {
   const body: Record<string, unknown> = { version };
-  for (const [field, raw] of Object.entries(changes)) {
+  for (const [field, raw] of Object.entries(changes) as [string, unknown][]) {
     body[field] = (VITAL_FIELDS as string[]).includes(field)
-      ? apiVital(field as VitalField, raw ?? '')
+      ? apiVital(field as VitalField, typeof raw === 'string' ? raw : '')
       : raw;
   }
   return body as PatchedConsultationUpdateRequest;

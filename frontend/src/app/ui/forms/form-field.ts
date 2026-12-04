@@ -61,15 +61,27 @@ export function focusFirstInvalid(host: HTMLElement, injector: Injector): void {
 }
 
 /**
- * Label + projected input + hint + error, wired for screen readers: the input itself sets
- * `[id]="fieldId"`, `[attr.aria-invalid]` and `[attr.aria-describedby]="describedBy(...)"`.
+ * Label + optional tag + projected input + hint + error, wired for screen readers: the input
+ * itself sets `[id]="fieldId"`, `[attr.aria-invalid]` and
+ * `[attr.aria-describedby]="describedBy(...)"` (plus `{fieldId}-tag` when a tag is shown,
+ * for example « Issu d'un brouillon IA », RG-19).
  */
 @Component({
   selector: 'mc-form-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <label [for]="fieldId()" class="mb-1 block text-sm font-medium text-text">{{ label() }}</label>
+    <div class="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <label [for]="fieldId()" class="block text-sm font-medium text-text">{{ label() }}</label>
+      @if (tag()) {
+        <span
+          [id]="fieldId() + '-tag'"
+          data-testid="field-tag"
+          class="rounded-pill bg-accent-tint px-2 py-0.5 text-xs font-semibold text-text"
+          >{{ tag() }}</span
+        >
+      }
+    </div>
     <ng-content />
     @if (hint()) {
       <p [id]="fieldId() + '-hint'" class="mt-1 text-xs text-text-muted">{{ hint() }}</p>
@@ -86,4 +98,6 @@ export class FormField {
   readonly label = input.required<string>();
   readonly hint = input<string | null>(null);
   readonly error = input<string | null>(null);
+  /** Short label pinned next to the field's label (origin of the value, RG-19). */
+  readonly tag = input<string | null>(null);
 }

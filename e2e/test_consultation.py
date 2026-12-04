@@ -3,8 +3,10 @@ note, closes the tab and finds it again, finalizes it and adds an amendment.
 
 EF-33 (start from the record), EF-35 (abnormal vitals highlighted), EF-36 (autosave, nothing
 lost when the tab closes), EF-37 (confirmation, then locked: fields read-only), RG-16
-(correction by amendment, below the untouched original). Fictitious data only: one new
-doctor and one new patient per run.
+(correction by amendment, below the untouched original). AI panel (T-35), the AI answer
+mocked in the browser: RG-19 (only accepted sections enter the consultation, tagged « Issu
+d'un brouillon IA »), IA-03 (still a draft until finalized), IA-04 (failure keeps the
+notes). Fictitious data only: one new doctor and one new patient per run.
 """
 
 import json
@@ -15,7 +17,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 import pytest
-from playwright.sync_api import Browser, BrowserContext, Page, expect
+from playwright.sync_api import Browser, BrowserContext, Page, Route, expect
 
 from conftest import (
     COMPOSE,
@@ -215,3 +217,116 @@ def test_rg16_amendment_shown_below_the_untouched_original(
     page.reload()
     expect(page.get_by_test_id("amendment")).to_contain_text("Rhinopharyngite virale")
     assert console_errors == []
+
+
+# --- AI panel (T-35) -----------------------------------------------------------------------
+
+AI_ROUTE = "**/api/consultations/*/ai/soap-draft"
+
+#: The mocked IA-F1 answer (cahier §7.3), what Django returns after the ai-service.
+SOAP_DRAFT = {
+    "draft": {
+        "subjectif": "Céphalées matinales depuis une semaine, sans douleur thoracique.",
+        "objectif": {
+            "constantes": {
+                "ta_systolique": 145,
+                "ta_diastolique": 92,
+                "temperature": None,
+                "fc": 78,
+                "poids": None,
+                "spo2": None,
+            },
+            "examen": "Examen cardio-pulmonaire sans particularité.",
+        },
+        "analyse": "HTA insuffisamment contrôlée.",
+        "plan": "Bilan rénal et ionogramme. Contrôle dans 4 semaines.",
+        "informations_manquantes": ["Température"],
+        "avertissements": ["« MAPA ? » est une question dans vos notes : reprise telle quelle."],
+    },
+    "model": "qwen2.5:7b",
+    "prompt_version": "soap_v1",
+}
+
+
+def test_rg19_accept_two_sections_reject_one_consultation_stays_draft(
+    doctor_page: Page, case: Case, console_errors: list[str]
+):
+    page = doctor_page
+    sent: list[dict[str, str]] = []
+
+    def answer(route: Route) -> None:
+        sent.append(route.request.post_data_json)
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(SOAP_DRAFT))
+
+    page.route(AI_ROUTE, answer)
+    url = open_new_consultation(page, case)
+    page.get_by_label("Motif").fill("Suivi HTA")
+    page.get_by_label("Anamnèse").fill("cephalees matinales 1 sem")
+    page.get_by_label("Conduite à tenir").fill("bilan renal")
+    page.get_by_label("Diagnostic", exact=True).fill("HTA mal controlee")
+
+    panel = page.get_by_role("complementary", name="Assistant IA")
+    panel.get_by_role("button", name="Générer le brouillon").click()
+    expect(panel.get_by_test_id("ai-draft-badge")).to_have_text("Brouillon IA")
+    # D-51: the sections as displayed; IA-05: nothing that names the patient.
+    assert sent[0]["notes"].startswith("Motif : Suivi HTA\nAnamnèse : cephalees matinales 1 sem")
+    assert case.name.split()[-1] not in sent[0]["notes"]
+
+    panel.get_by_test_id("ai-accept-subjectif").click()
+    panel.get_by_test_id("ai-accept-plan").click()
+    panel.get_by_test_id("ai-reject-analyse").click()
+
+    expect(panel.get_by_test_id("ai-progress")).to_have_text("2 / 4 acceptées")
+    expect(panel.get_by_test_id("ai-section-subjectif")).to_have_attribute("data-state", "accepted")
+    expect(panel.get_by_test_id("ai-section-analyse")).to_have_attribute("data-state", "rejected")
+    expect(page.get_by_label("Anamnèse")).to_have_value(SOAP_DRAFT["draft"]["subjectif"])
+    expect(page.get_by_label("Conduite à tenir")).to_have_value(SOAP_DRAFT["draft"]["plan"])
+    # The rejected section left the doctor's own diagnosis as typed.
+    expect(page.get_by_label("Diagnostic", exact=True)).to_have_value("HTA mal controlee")
+    expect(page.locator("#note-anamnesis-tag")).to_have_text("Issu d’un brouillon IA")
+    expect(page.locator("#note-plan-tag")).to_have_text("Issu d’un brouillon IA")
+    expect(page.locator("#note-diagnosis-tag")).to_have_count(0)
+    expect(panel).to_contain_text("Généré localement sur le serveur du cabinet · qwen2.5:7b")
+
+    # Saved by the autosave, still a draft (IA-03): kept and tagged after a reload.
+    expect(page.get_by_test_id("save-indicator")).to_contain_text(
+        re.compile(r"Enregistré à \d{2}:\d{2}"), timeout=15_000
+    )
+    page.goto(url)
+    expect(page.get_by_label("Anamnèse")).to_have_value(SOAP_DRAFT["draft"]["subjectif"])
+    expect(page.locator("#note-anamnesis-tag")).to_have_text("Issu d’un brouillon IA")
+    expect(page.locator("#note-plan-tag")).to_have_text("Issu d’un brouillon IA")
+    expect(page.get_by_role("button", name="Finaliser", exact=True)).to_be_enabled()
+    expect(page.get_by_test_id("finalized-banner")).to_have_count(0)
+    assert console_errors == []
+
+
+def test_ia04_unavailable_assistant_keeps_the_notes(
+    doctor_page: Page, case: Case, console_errors: list[str]
+):
+    page = doctor_page
+    page.route(
+        AI_ROUTE,
+        lambda route: route.fulfill(
+            status=503,
+            content_type="application/json",
+            body=json.dumps(
+                {
+                    "code": "ai_unavailable",
+                    "message": "Assistant indisponible, vos notes sont conservées.",
+                }
+            ),
+        ),
+    )
+    open_new_consultation(page, case)
+    page.get_by_label("Anamnèse").fill("Toux sèche depuis 3 jours.")
+    panel = page.get_by_role("complementary", name="Assistant IA")
+    panel.get_by_role("button", name="Générer le brouillon").click()
+
+    expect(panel.get_by_role("alert")).to_contain_text(
+        "Assistant indisponible, vos notes sont conservées."
+    )
+    expect(page.get_by_label("Anamnèse")).to_have_value("Toux sèche depuis 3 jours.")
+    expect(panel.get_by_role("button", name="Réessayer")).to_be_visible()
+    # Chromium logs the mocked 503 itself; nothing else may fail.
+    assert [e for e in console_errors if "status of 503" not in e] == []
