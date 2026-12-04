@@ -4,6 +4,9 @@
 
 /**
  * * `attachment` - Pièce jointe
+ * * `certificate_aptitude` - Certificat médical d’aptitude
+ * * `certificate_sick_leave` - Certificat d’arrêt de travail
+ * * `referral_letter` - Lettre d’orientation
  */
-export type DocumentTypeEnum = 'attachment';
+export type DocumentTypeEnum = 'attachment' | 'certificate_aptitude' | 'certificate_sick_leave' | 'referral_letter';
 

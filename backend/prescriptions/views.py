@@ -9,6 +9,7 @@ PATCH /api/prescriptions/<id>               replace the draft's lines, `version`
 POST  /api/prescriptions/<id>/validate      number ORD-AAAA-NNNNN, immutable (author)
 POST  /api/prescriptions/<id>/cancel        cancel with a reason, kept (author)
 POST  /api/prescriptions/<id>/renew         new identical draft (EF-44)
+GET   /api/prescriptions/<id>/pdf           A5 PDF of a validated one (EF-41, audited EF-43)
 GET   /api/medications                      catalog, `search` accent-insensitive
 GET   /api/prescription-templates           the caller's favorite templates (EF-39)
 POST  /api/prescription-templates           new favorite
@@ -20,20 +21,26 @@ Matrix (§3.2): reading → « Lire le dossier clinique »; drafts, renewals, th
 favorites → « Modifier un brouillon … d’ordonnance » (author); validate → « … valider une
 ordonnance » (author); cancel → « Ajouter un avenant à un document finalisé » (author): the
 same cells (médecin auteur only), chosen because cancelling corrects an issued document; it
-also applies to a draft. No DELETE (RG-27).
+also applies to a draft. The PDF → « Lire le dossier clinique » (EF-43: download reserved to
+the doctor). No DELETE (RG-27).
 """
 
 from typing import Any, ClassVar
 
 from django.db.models import Prefetch, QuerySet
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from common.renderers import PDFRenderer
 from common.schemas import ErrorSerializer
+from documents.views import pdf_response
 from prescriptions import services
 from prescriptions.filters import MedicationFilter, PrescriptionFilter
 from prescriptions.models import (
@@ -103,6 +110,7 @@ class PrescriptionViewSet(
         "renew": DRAFT_ACTION,
         "validate": "clinical_documents.finalize",
         "cancel": "clinical_documents.amend",
+        "pdf": "records.view_clinical",
     }
 
     def get_queryset(self) -> QuerySet[Prescription]:
@@ -220,6 +228,27 @@ class PrescriptionViewSet(
         data = _payload(self, RenewSerializer)
         renewed = services.renew(request.user, source, data.get("consultation"))
         return self._respond(renewed, status.HTTP_201_CREATED)
+
+    @extend_schema(
+        operation_id="prescriptions_pdf",
+        summary="Imprimer l’ordonnance en PDF (EF-41)",
+        description=(
+            "Format A5 : en-tête du cabinet, identité du patient, date, numéro ORD-AAAA-NNNNN, "
+            "nom, INPE, signature et cachet du médecin. Médecin seulement (EF-43) ; chaque "
+            "impression est journalisée (EF-57). Brouillon ou ordonnance annulée : 409 "
+            "`prescription_not_printable`."
+        ),
+        responses={
+            (200, "application/pdf"): OpenApiTypes.BINARY,
+            **OBJECT_ERRORS,
+            409: ErrorSerializer,
+        },
+    )
+    @action(detail=True, methods=["get"], renderer_classes=[JSONRenderer, PDFRenderer])
+    def pdf(self, request: Request, pk: Any = None) -> HttpResponse:
+        prescription = self.get_object()
+        content = services.print_prescription(request.user, prescription)
+        return pdf_response(content, f"{prescription.number}.pdf")
 
 
 @extend_schema_view(

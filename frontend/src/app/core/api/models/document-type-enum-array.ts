@@ -7,5 +7,8 @@ import { DocumentTypeEnum } from './document-type-enum';
  * Each possible value of `DocumentTypeEnum`
  */
 export const DOCUMENT_TYPE_ENUM: DocumentTypeEnum[] = [
-  'attachment'
+  'attachment',
+  'certificate_aptitude',
+  'certificate_sick_leave',
+  'referral_letter'
 ];

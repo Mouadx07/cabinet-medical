@@ -1,10 +1,13 @@
-"""Medical attachments API (EF-24). Doctor only (§3.2, RG-30).
+"""Patient documents API (EF-24, EF-42, EF-43). Doctor only (§3.2, RG-30).
 
 GET   /api/patients/<id>/attachments        list (`include_archived=true`)
 POST  /api/patients/<id>/attachments        upload (multipart: file, title)
-POST  /api/documents/<id>/download-link     signed link, valid 5 minutes
+POST  /api/documents/<id>/download-link     signed link, valid 5 minutes (attachments)
 GET   /api/documents/<id>/download?token=…  the file, for the user the link was issued to
-POST  /api/documents/<id>/archive           archive (RG-27, no DELETE)
+POST  /api/documents/<id>/archive           archive an attachment (RG-27, no DELETE)
+GET   /api/consultations/<id>/documents     certificates and letters of a consultation
+POST  /api/consultations/<id>/documents     issue one from a template (author, EF-42)
+GET   /api/documents/<id>/pdf               print a certificate or letter (audited, EF-43)
 """
 
 from typing import Any, ClassVar
@@ -24,19 +27,23 @@ from rest_framework.views import APIView
 
 from accounts.serializers import VersionSerializer
 from common.permissions import HasAction
-from common.renderers import AnyFileRenderer
+from common.renderers import AnyFileRenderer, PDFRenderer
 from common.schemas import ErrorSerializer, StaleVersionErrorSerializer
+from consultations.models import Consultation
 from documents import services
 from documents.models import Document
 from documents.serializers import (
     AttachmentUploadSerializer,
+    DocumentIssueSerializer,
     DocumentSerializer,
     DownloadLinkSerializer,
+    GeneratedDocumentSerializer,
 )
 from patients.models import Patient
 
 VIEW = "records.view_clinical"
 EDIT = "records.edit_history"
+ISSUE = "clinical_documents.finalize"
 
 READ_ERRORS = {401: ErrorSerializer, 403: ErrorSerializer, 404: ErrorSerializer}
 WRITE_ERRORS = {**READ_ERRORS, 400: ErrorSerializer, 409: StaleVersionErrorSerializer}
@@ -44,6 +51,16 @@ WRITE_ERRORS = {**READ_ERRORS, 400: ErrorSerializer, 409: StaleVersionErrorSeria
 
 def _document(document_id: Any) -> Document:
     return get_object_or_404(Document.objects.defer("content"), pk=document_id)
+
+
+def pdf_response(content: bytes, file_name: str) -> HttpResponse:
+    """A printed PDF (EF-41 → EF-43): inline, so it can be previewed, and never cached."""
+    response = HttpResponse(content, content_type="application/pdf")
+    response["Content-Disposition"] = content_disposition_header(False, file_name) or "inline"
+    response["Content-Length"] = str(len(content))
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 class PatientAttachmentsView(mixins.ListModelMixin, generics.GenericAPIView[Document]):
@@ -156,7 +173,11 @@ class DocumentArchiveView(APIView):
     @extend_schema(
         operation_id="documents_archive",
         summary="Archiver une pièce jointe (RG-27)",
-        description="Aucune suppression : le document reste dans la base et dans l’export.",
+        description=(
+            "Aucune suppression : le document reste dans la base et dans l’export. Un "
+            "certificat ou une lettre émis ne s’archive pas : 400 `document_not_archivable` "
+            "(RG-16)."
+        ),
         request=VersionSerializer,
         responses={200: DocumentSerializer, **WRITE_ERRORS},
     )
@@ -167,3 +188,64 @@ class DocumentArchiveView(APIView):
             request.user, _document(document_id), body.validated_data["version"]
         )
         return Response(DocumentSerializer(document, context={"request": request}).data)
+
+
+class ConsultationDocumentsView(mixins.ListModelMixin, generics.GenericAPIView[Document]):
+    serializer_class = GeneratedDocumentSerializer
+    filter_backends = ()  # 25 per page (D-05), like every list
+    permission_actions: ClassVar[dict[str, str]] = {"get": VIEW, "post": ISSUE}
+
+    def get_queryset(self) -> Any:
+        consultation = get_object_or_404(Consultation, pk=self.kwargs["consultation_id"])
+        return services.generated_documents(consultation)
+
+    @extend_schema(
+        operation_id="consultation_documents_list",
+        summary="Lister les certificats et lettres d’une consultation (EF-42)",
+        responses={200: GeneratedDocumentSerializer(many=True), **READ_ERRORS},
+    )
+    def get(self, request: Request, consultation_id: Any) -> Response:
+        return self.list(request)
+
+    @extend_schema(
+        operation_id="consultation_documents_create",
+        summary="Émettre un certificat ou une lettre d’orientation (EF-42)",
+        description=(
+            "Par le médecin de la consultation seulement (sinon 403). Certificat d’aptitude : "
+            "`purpose` ; arrêt de travail : `leave_start` et `leave_days` (1 à 365) ; lettre "
+            "d’orientation : `recipient` et `body`. Le document reçoit son numéro (CRT-AAAA-NNNNN "
+            "pour un certificat, LET-AAAA-NNNNN pour une lettre) et son PDF, figé dès "
+            "l’émission (RG-16). Émission journalisée (EF-57)."
+        ),
+        request=DocumentIssueSerializer,
+        responses={201: GeneratedDocumentSerializer, **READ_ERRORS, 400: ErrorSerializer},
+    )
+    def post(self, request: Request, consultation_id: Any) -> Response:
+        consultation = get_object_or_404(Consultation, pk=consultation_id)
+        body = DocumentIssueSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = dict(body.validated_data)
+        document_type = data.pop("type")
+        document = services.issue_document(request.user, consultation, document_type, **data)
+        return Response(
+            GeneratedDocumentSerializer(document, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class DocumentPdfView(APIView):
+    permission_classes = [HasAction(VIEW)]
+    renderer_classes = [JSONRenderer, PDFRenderer]
+
+    @extend_schema(
+        operation_id="documents_pdf",
+        summary="Imprimer un certificat ou une lettre (EF-43)",
+        description=(
+            "Le PDF figé à l’émission. Médecin seulement ; chaque impression est journalisée "
+            "(EF-57). Une pièce jointe n’est pas servie ici (404) : utilisez son lien signé."
+        ),
+        responses={(200, "application/pdf"): OpenApiTypes.BINARY, **READ_ERRORS},
+    )
+    def get(self, request: Request, document_id: Any) -> HttpResponse:
+        document = services.print_document(request.user, document_id)
+        return pdf_response(bytes(document.content), document.file_name)

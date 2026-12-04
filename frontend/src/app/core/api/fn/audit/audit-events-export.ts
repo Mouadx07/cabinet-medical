@@ -9,7 +9,7 @@ import { RequestBuilder } from '../../request-builder';
 
 
 export interface AuditEventsExport$Params {
-  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.restore' | 'patient.update' | 'payment.record' | 'prescription.allergy_override' | 'prescription.cancel' | 'prescription.validate' | 'record.open' | 'record.update' | 'user.create' | 'user.deactivate' | 'user.reactivate' | 'user.role_change' | 'user.unlock' | 'user.update';
+  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.issue' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.restore' | 'patient.update' | 'payment.record' | 'prescription.allergy_override' | 'prescription.cancel' | 'prescription.validate' | 'record.open' | 'record.update' | 'user.create' | 'user.deactivate' | 'user.reactivate' | 'user.role_change' | 'user.unlock' | 'user.update';
 
 /**
  * Utilisateur

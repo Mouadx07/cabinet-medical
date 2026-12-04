@@ -71,6 +71,10 @@ export type { ConsultationsList$Params as ConsultationsList$Params } from './fn/
 export { consultationsList as consultationsList } from './fn/consultations/consultations-list';
 export type { ConsultationsCreate$Params as ConsultationsCreate$Params } from './fn/consultations/consultations-create';
 export { consultationsCreate as consultationsCreate } from './fn/consultations/consultations-create';
+export type { ConsultationDocumentsList$Params as ConsultationDocumentsList$Params } from './fn/consultations/consultation-documents-list';
+export { consultationDocumentsList as consultationDocumentsList } from './fn/consultations/consultation-documents-list';
+export type { ConsultationDocumentsCreate$Params as ConsultationDocumentsCreate$Params } from './fn/consultations/consultation-documents-create';
+export { consultationDocumentsCreate as consultationDocumentsCreate } from './fn/consultations/consultation-documents-create';
 export type { ConsultationsRetrieve$Params as ConsultationsRetrieve$Params } from './fn/consultations/consultations-retrieve';
 export { consultationsRetrieve as consultationsRetrieve } from './fn/consultations/consultations-retrieve';
 export type { ConsultationsPartialUpdate$Params as ConsultationsPartialUpdate$Params } from './fn/consultations/consultations-partial-update';
@@ -87,6 +91,8 @@ export type { DocumentsDownload$Params as DocumentsDownload$Params } from './fn/
 export { documentsDownload as documentsDownload } from './fn/documents/documents-download';
 export type { DocumentsDownloadLink$Params as DocumentsDownloadLink$Params } from './fn/documents/documents-download-link';
 export { documentsDownloadLink as documentsDownloadLink } from './fn/documents/documents-download-link';
+export type { DocumentsPdf$Params as DocumentsPdf$Params } from './fn/documents/documents-pdf';
+export { documentsPdf as documentsPdf } from './fn/documents/documents-pdf';
 export type { Health$Params as Health$Params } from './fn/health/health';
 export { health as health } from './fn/health/health';
 export type { HomeRetrieve$Params as HomeRetrieve$Params } from './fn/home/home-retrieve';
@@ -161,6 +167,8 @@ export type { PrescriptionsPartialUpdate$Params as PrescriptionsPartialUpdate$Pa
 export { prescriptionsPartialUpdate as prescriptionsPartialUpdate } from './fn/prescriptions/prescriptions-partial-update';
 export type { PrescriptionsCancel$Params as PrescriptionsCancel$Params } from './fn/prescriptions/prescriptions-cancel';
 export { prescriptionsCancel as prescriptionsCancel } from './fn/prescriptions/prescriptions-cancel';
+export type { PrescriptionsPdf$Params as PrescriptionsPdf$Params } from './fn/prescriptions/prescriptions-pdf';
+export { prescriptionsPdf as prescriptionsPdf } from './fn/prescriptions/prescriptions-pdf';
 export type { PrescriptionsRenew$Params as PrescriptionsRenew$Params } from './fn/prescriptions/prescriptions-renew';
 export { prescriptionsRenew as prescriptionsRenew } from './fn/prescriptions/prescriptions-renew';
 export type { PrescriptionsValidate$Params as PrescriptionsValidate$Params } from './fn/prescriptions/prescriptions-validate';

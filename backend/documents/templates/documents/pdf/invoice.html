@@ -1,0 +1,25 @@
+{% extends "documents/pdf/base.html" %}
+{% load pdf_format %}
+{% block title %}Facture{% endblock %}
+{% block heading %}Facture{% endblock %}
+{% block content %}
+  <table class="grid">
+    <tr><th>Acte</th><th class="num">Quantité</th><th class="num">Prix unitaire</th><th class="num">Montant</th></tr>
+    {% for line in lines %}
+      <tr>
+        <td>{{ line.label }}</td>
+        <td class="num">{{ line.quantity }}</td>
+        <td class="num">{{ line.unit_price|mad }}</td>
+        <td class="num">{{ line.amount|mad }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+  <table class="grid" style="width: 70mm; margin: 4mm 0 0 auto;">
+    <tr><td>Sous-total</td><td class="num">{{ subtotal|mad }}</td></tr>
+    {% if discount %}<tr><td>Remise</td><td class="num">{{ discount|mad }}</td></tr>{% endif %}
+    <tr><td><strong>Total</strong></td><td class="num"><strong>{{ total|mad }}</strong></td></tr>
+    <tr><td>Déjà payé</td><td class="num">{{ paid|mad }}</td></tr>
+    <tr><td>Reste à payer</td><td class="num">{{ remaining|mad }}</td></tr>
+  </table>
+  <p class="muted">Statut : {{ status }}</p>
+{% endblock %}

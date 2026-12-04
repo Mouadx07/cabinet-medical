@@ -1,0 +1,14 @@
+{% extends "documents/pdf/base.html" %}
+{% load pdf_format %}
+{% block title %}Certificat d’arrêt de travail{% endblock %}
+{% block heading %}Certificat d’arrêt de travail{% endblock %}
+{% block content %}
+  <p>
+    Je soussigné(e), Dr {{ doctor.name }}, certifie avoir examiné ce jour
+    {{ patient.name }}, né(e) le {{ patient.birth_date|jjmmaaaa }}, dont l’état de santé
+    nécessite un arrêt de travail de <strong>{{ document.leave_days }} jour{{ document.leave_days|pluralize }}</strong>,
+    du {{ document.leave_start|jjmmaaaa }} au {{ leave_end|jjmmaaaa }} inclus, sauf complications.
+  </p>
+  {% if document.body %}<p>{{ document.body|linebreaksbr }}</p>{% endif %}
+  <p>Certificat remis en main propre à l’intéressé(e) pour servir et valoir ce que de droit.</p>
+{% endblock %}

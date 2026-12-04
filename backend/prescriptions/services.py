@@ -37,6 +37,7 @@ from common.errors import BusinessRuleError, ConflictError
 from common.locking import StaleVersionError, update_with_version
 from common.permissions_matrix import require_author
 from consultations.models import Consultation
+from documents import pdf
 from patients.models import Patient
 from patients.services import ensure_editable
 from prescriptions.models import (
@@ -61,6 +62,10 @@ NOT_DRAFT = "Cette ordonnance n’est plus un brouillon : elle ne peut plus êtr
 ALREADY_CANCELLED = "Cette ordonnance est déjà annulée."
 EMPTY = "Ajoutez au moins une ligne avant de valider l’ordonnance."
 NOT_RENEWABLE = "Seule une ordonnance validée peut être renouvelée."
+NOT_PRINTABLE = (
+    "Seule une ordonnance validée s’imprime : un brouillon n’a pas encore de numéro et une "
+    "ordonnance annulée ne doit plus être remise."
+)
 OTHER_PATIENT = "Cette consultation concerne un autre patient."
 TEMPLATE_UNKNOWN = "Modèle introuvable."
 TEMPLATE_NAME_TAKEN = "Vous avez déjà un modèle portant ce nom."
@@ -466,6 +471,25 @@ def cancel(actor: Any, prescription: Prescription, version: int, reason: str) ->
             },
         )
     return cancelled
+
+
+# --- PDF (EF-41, EF-43) ---------------------------------------------------------------------
+
+
+def print_prescription(actor: Any, prescription: Prescription) -> bytes:
+    """The A5 PDF of a validated prescription (EF-41), rendered on demand from its immutable
+    content (RG-17). Each print is audited, number only (EF-43, EF-57 « impression »)."""
+    if prescription.status != PrescriptionStatus.VALIDATED:
+        raise ConflictError("prescription_not_printable", NOT_PRINTABLE)
+    content = pdf.prescription_pdf(prescription)
+    log(
+        actor,
+        AuditAction.DOCUMENT_PRINT,
+        prescription,
+        AuditResult.SUCCESS,
+        {"kind": "prescription", "number": prescription.number},
+    )
+    return content
 
 
 # --- Favorite templates (EF-39) -----------------------------------------------------------
