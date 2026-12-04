@@ -1,5 +1,8 @@
 # Runtime dependencies of the AI service (T-04). Exact pins; upgrade deliberately.
 fastapi==0.165.0
+# Transitive (fastapi requires >=1.44.0, unbounded): 1.46.0 changed the logs API that
+# fastapi/telemetry calls (get_logger TypeError on every request). Pinned below 1.46.
+opentelemetry-api==1.45.3
 pydantic==2.14.4
 pydantic-settings==2.16.3
 httpx==0.29.0

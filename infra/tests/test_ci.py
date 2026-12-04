@@ -90,6 +90,38 @@ def test_enf09_ci_fails_on_high_or_critical_vulnerabilities(jobs: dict[str, Any]
         assert f"medicab/{image}:local" in images
 
 
+DOCKERFILES = {
+    "backend": ROOT / "backend" / "Dockerfile",
+    "ai-service": ROOT / "ai-service" / "Dockerfile",
+    "nginx": ROOT / "frontend" / "Dockerfile",
+}
+
+
+def test_enf09_image_build_refreshes_os_fixes_despite_the_layer_cache(
+    jobs: dict[str, Any],
+) -> None:
+    # The `type=gha` layer cache replays an old `apt-get upgrade` / `apk upgrade` layer, so a
+    # fix published since (e.g. Debian OpenSSL 3.5.10) never reached the image and Trivy
+    # failed. A dated build argument declared before the upgrade invalidates it once a day.
+    assert re.search(
+        r"\$COMPOSE_CI build --build-arg OS_PATCH_DATE=\$\(date -u \+%F\)",
+        _runs(jobs["docker"]),
+    )
+    for name, path in DOCKERFILES.items():
+        lines = read(path).splitlines()
+        upgrade = next(
+            i
+            for i, line in enumerate(lines)
+            if not line.lstrip().startswith("#") and re.search(r"(apt-get|apk) upgrade", line)
+        )
+        declared = [i for i, line in enumerate(lines) if line.strip() == "ARG OS_PATCH_DATE"]
+        assert declared, name
+        # In the stage of the upgrade, before its RUN.
+        run = max(i for i in range(upgrade + 1) if lines[i].startswith("RUN"))
+        stage = max(i for i in range(run + 1) if lines[i].startswith("FROM"))
+        assert any(stage < i < run for i in declared), name
+
+
 def test_d38_ignore_unfixed_only_on_the_image_scan(jobs: dict[str, Any]) -> None:
     # D-38: unfixed findings are tolerated on our images only; every other scan stays strict.
     assert "--ignore-unfixed" in _runs(jobs["docker"])
