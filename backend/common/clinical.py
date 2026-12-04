@@ -42,6 +42,8 @@ CLINICAL_FIELDS: dict[str, tuple[str, ...]] = {
         "amendments",
     ),
     "consultations.amendment": ("text", "motive"),
+    # T-34 (D-11): an AI call record's link to its consultation.
+    "ai_gateway.aicall": ("consultation",),
 }
 
 # D-11 "not clinical" fields, **per model** (the same name can be clinical elsewhere: a

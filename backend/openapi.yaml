@@ -1981,6 +1981,97 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConsultationConflictError'
           description: ''
+  /api/consultations/{id}/ai/soap-draft:
+    post:
+      operationId: consultations_ai_soap_draft
+      description: 'Médecin auteur seulement (IA-01, sinon 403), sur une consultation
+        en brouillon (sinon 409 `consultation_finalized`). Seuls les notes, l’âge
+        et le sexe partent vers le modèle local ; le nom, le prénom, la CIN, le téléphone
+        et l’e-mail du patient présents dans les notes sont masqués (IA-05). Rien
+        n’est enregistré dans la consultation : le médecin accepte chaque section
+        ensuite (IA-03). 10 appels par minute et par utilisateur (IA-08, sinon 429
+        `throttled`). Erreurs contrôlées (IA-04) : 503 `ai_unavailable`, 504 `ai_timeout`,
+        502 `ai_invalid_output` ; 409 `patient_sex_unsupported`.'
+      summary: Générer un brouillon SOAP avec l’assistant IA local (IA-F1)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) consultation.
+        required: true
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SoapDraftNotesRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoapDraftResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '504':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/consultations/{id}/amendments:
     post:
       operationId: consultations_amendments_create
@@ -8592,6 +8683,109 @@ components:
       required:
       - end
       - start
+    SoapConstantes:
+      type: object
+      properties:
+        ta_systolique:
+          type: integer
+          nullable: true
+        ta_diastolique:
+          type: integer
+          nullable: true
+        temperature:
+          type: number
+          format: double
+          nullable: true
+        fc:
+          type: integer
+          nullable: true
+        poids:
+          type: number
+          format: double
+          nullable: true
+        spo2:
+          type: integer
+          nullable: true
+      required:
+      - fc
+      - poids
+      - spo2
+      - ta_diastolique
+      - ta_systolique
+      - temperature
+    SoapDraft:
+      type: object
+      description: IA-F1 output (§7.3). A section absent from the notes is null.
+      properties:
+        subjectif:
+          type: string
+          nullable: true
+          maxLength: 4000
+        objectif:
+          $ref: '#/components/schemas/SoapObjectif'
+        analyse:
+          type: string
+          nullable: true
+          maxLength: 4000
+        plan:
+          type: string
+          nullable: true
+          maxLength: 4000
+        informations_manquantes:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 20
+        avertissements:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          maxItems: 20
+      required:
+      - analyse
+      - avertissements
+      - informations_manquantes
+      - objectif
+      - plan
+      - subjectif
+    SoapDraftNotesRequest:
+      type: object
+      properties:
+        notes:
+          type: string
+          minLength: 1
+          description: Notes du médecin, telles qu’affichées (rien n’est enregistré).
+          maxLength: 10000
+      required:
+      - notes
+    SoapDraftResponse:
+      type: object
+      properties:
+        draft:
+          $ref: '#/components/schemas/SoapDraft'
+        model:
+          type: string
+          description: Modèle local qui a rédigé le brouillon.
+        prompt_version:
+          type: string
+      required:
+      - draft
+      - model
+      - prompt_version
+    SoapObjectif:
+      type: object
+      properties:
+        constantes:
+          $ref: '#/components/schemas/SoapConstantes'
+        examen:
+          type: string
+          nullable: true
+          maxLength: 4000
+      required:
+      - constantes
+      - examen
     StaleVersionError:
       type: object
       description: HTTP 409 when the client sent an outdated `version` (RG-26, D-23).

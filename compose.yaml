@@ -80,6 +80,8 @@ services:
   postgres:
     <<: *defaults
     image: postgres:16-alpine
+    # Default max_connections (100) is enough: the backend opens at most 12 (3 gunicorn
+    # workers × 4 threads, one persistent connection per thread, CONN_MAX_AGE 60).
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-medicab}
       POSTGRES_USER: ${POSTGRES_USER:-medicab}

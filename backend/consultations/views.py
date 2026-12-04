@@ -6,6 +6,7 @@ GET   /api/consultations/<id>                one consultation, its amendments, a
 PATCH /api/consultations/<id>                draft autosave, `version` required (author only)
 POST  /api/consultations/<id>/finalize       lock and timestamp (author only)
 POST  /api/consultations/<id>/amendments     append an amendment to a finalized one (author)
+POST  /api/consultations/<id>/ai/soap-draft  SOAP draft from the notes (author, T-34, §7.2)
 
 No DELETE (RG-27).
 """
@@ -19,6 +20,9 @@ from rest_framework.decorators import action
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from ai_gateway import services as ai_services
+from ai_gateway.serializers import SoapDraftNotesSerializer, SoapDraftResponseSerializer
+from ai_gateway.throttles import AIThrottle
 from common.schemas import ErrorSerializer
 from consultations import services
 from consultations.filters import ConsultationFilter
@@ -69,6 +73,7 @@ class ConsultationViewSet(
         "partial_update": "clinical_drafts.edit",
         "finalize": "clinical_documents.finalize",
         "amendments": "clinical_documents.amend",
+        "soap_draft": "ai.use",
     }
 
     def get_queryset(self) -> QuerySet[Consultation]:
@@ -161,3 +166,39 @@ class ConsultationViewSet(
             AmendmentSerializer(amendment, context=self.get_serializer_context()).data,
             status=status.HTTP_201_CREATED,
         )
+
+    @extend_schema(
+        operation_id="consultations_ai_soap_draft",
+        summary="Générer un brouillon SOAP avec l’assistant IA local (IA-F1)",
+        description=(
+            "Médecin auteur seulement (IA-01, sinon 403), sur une consultation en brouillon "
+            "(sinon 409 `consultation_finalized`). Seuls les notes, l’âge et le sexe partent "
+            "vers le modèle local ; le nom, le prénom, la CIN, le téléphone et l’e-mail du "
+            "patient présents dans les notes sont masqués (IA-05). Rien n’est enregistré dans "
+            "la consultation : le médecin accepte chaque section ensuite (IA-03). 10 appels "
+            "par minute et par utilisateur (IA-08, sinon 429 `throttled`). Erreurs contrôlées "
+            "(IA-04) : 503 `ai_unavailable`, 504 `ai_timeout`, 502 `ai_invalid_output` ; "
+            "409 `patient_sex_unsupported`."
+        ),
+        request=SoapDraftNotesSerializer,
+        responses={
+            200: SoapDraftResponseSerializer,
+            **WRITE_ERRORS,
+            409: ErrorSerializer,
+            429: ErrorSerializer,
+            502: ErrorSerializer,
+            503: ErrorSerializer,
+            504: ErrorSerializer,
+        },
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="ai/soap-draft",
+        throttle_classes=[AIThrottle],
+    )
+    def soap_draft(self, request: Request, pk: Any = None) -> Response:
+        consultation = self.get_object()
+        notes = self._payload(SoapDraftNotesSerializer)["notes"]
+        result = ai_services.generate_soap_draft(request.user, consultation, notes)
+        return Response(SoapDraftResponseSerializer(result).data)

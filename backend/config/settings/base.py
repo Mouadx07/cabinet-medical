@@ -176,6 +176,19 @@ LOGIN_LOCK_DURATION = timedelta(minutes=15)
 # EF-06: password reset links are valid 30 min (single use: the token covers the hash).
 PASSWORD_RESET_TIMEOUT = 30 * 60
 
+# --- AI service (cahier §7, D-29, T-34) ----------------------------------------------------
+# Reached only from Django, on the internal network, with the shared X-Service-Token (IA-01).
+# An empty token means "not configured": every draft then answers `ai_unavailable`.
+AI_SERVICE_URL = env("AI_SERVICE_URL", "http://ai-service:8001")
+AI_SERVICE_TOKEN = env("AI_SERVICE_TOKEN")
+# IA-04: "service down" is known in under 3 s.
+AI_SERVICE_CONNECT_TIMEOUT = 2.0
+# Above the ai-service draft deadline (AI_DRAFT_TIMEOUT = 120 s), below gunicorn --timeout
+# (150 s) and nginx proxy_read_timeout (150 s), so the ai-service answers `ai_timeout` itself.
+AI_SERVICE_READ_TIMEOUT = float(env("AI_SERVICE_READ_TIMEOUT", "130"))
+# IA-08: AI calls per minute and per user (counter in the Redis cache, like D-22).
+AI_THROTTLE_RATE = env("AI_THROTTLE_RATE", "10/min")
+
 # --- E-mail (Mailpit in dev, D-28) ---------------------------------------------------------
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 EMAIL_HOST = env("EMAIL_HOST", "mailpit")
