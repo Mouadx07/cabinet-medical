@@ -3,6 +3,7 @@
 - `GET /health`: for the container health check, no token. Always 200; reports whether
   Ollama is reachable but never fails because of it (D-29, IA-04).
 - `/v1/*`: business routes, all behind the `X-Service-Token` dependency (IA-01).
+- `POST /v1/soap-draft`: SOAP draft from the doctor's notes (§7.2, §7.3, T-33).
 """
 
 import logging
@@ -19,7 +20,9 @@ from app.config import Settings, get_settings
 from app.errors import install_error_handlers
 from app.logging_config import configure_logging
 from app.ollama import OllamaClient
+from app.prompts import SOAP_PROMPT_VERSION, load_prompt
 from app.security import require_service_token
+from app.soap import SoapDraftResponse, SoapRequest, generate_soap_draft
 
 REQUEST_ID_HEADER = "X-Request-ID"
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -41,6 +44,14 @@ v1 = APIRouter(prefix="/v1", dependencies=[Depends(require_service_token)])
 async def ping() -> dict[str, str]:
     """Lets Django check that its token is accepted and the service is reachable."""
     return {"status": "ok"}
+
+
+@v1.post("/soap-draft")
+async def soap_draft(payload: SoapRequest, request: Request, ollama: Ollama) -> SoapDraftResponse:
+    """Draft only: nothing is saved here; the doctor accepts each section in Django (RG-19)."""
+    settings: Settings = request.app.state.settings
+    prompt: str = request.app.state.soap_prompt
+    return await generate_soap_draft(ollama, payload, prompt, settings.ai_draft_timeout)
 
 
 def _request_id(request: Request) -> str:
@@ -93,6 +104,8 @@ def create_app(settings: Settings) -> FastAPI:
         openapi_url=None,
     )
     app.state.settings = settings
+    # Loaded once; a missing prompt file stops the service from starting.
+    app.state.soap_prompt = load_prompt(SOAP_PROMPT_VERSION)
     install_error_handlers(app)
     app.middleware("http")(_log_request)
 

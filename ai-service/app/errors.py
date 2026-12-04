@@ -18,6 +18,12 @@ MESSAGES = {
     "not_found": "L’élément demandé est introuvable.",
     "method_not_allowed": "Cette action n’est pas disponible sur cette ressource.",
     "server_error": "Une erreur inattendue est survenue. Réessayez plus tard.",
+    # AI drafts (IA-02, IA-04): the doctor's notes are never lost.
+    "ai_unavailable": "Assistant indisponible, vos notes sont conservées.",
+    "ai_timeout": "L’assistant n’a pas répondu à temps. Vos notes sont conservées, réessayez.",
+    "ai_invalid_output": (
+        "L’assistant a produit une réponse inexploitable. Vos notes sont conservées, réessayez."
+    ),
 }
 
 _STATUS_CODES = {404: "not_found", 405: "method_not_allowed"}
