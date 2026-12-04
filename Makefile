@@ -7,6 +7,8 @@
 # T-25: deterministic demo seed. T-36: eval-ai. Backup and restore are completed in later tasks.
 # Faster quality gates: check runs its steps in parallel (pytest-xdist, reused test databases)
 # and writes a stamp; check-fast checks only what changed; CI still runs everything from scratch.
+# Verification flow (CLAUDE.md §9): check-task per task (what changed, precisely, + stamp), CI is
+# the full gate on every push, the full `make check` runs once a day and before tagging v1.0.0.
 
 PYTHON ?= python
 PRE_COMMIT := $(PYTHON) -m pre_commit
@@ -40,7 +42,7 @@ COMPOSE := docker compose
 COMPOSE_DEV := $(COMPOSE) -f compose.yaml -f infra/compose/dev.yml
 
 .DEFAULT_GOAL := help
-.PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-stamp eval-ai backup restore hooks
+.PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-task check-stamp eval-ai backup restore hooks
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -79,8 +81,8 @@ lint-frontend: $(FE_STAMP)
 bundle-size: $(FE_STAMP) ## Production build + initial bundle <= 500 KB gzip (ENF-15)
 	cd frontend && npm run build && npm run check:bundle
 
-# Run before every commit. Same gates as before (lint, tests with coverage gates, bundle size,
-# API drift), faster: the API drift check first (it rewrites the generated client the other
+# Full gate: once a day and before tagging v1.0.0 (CI runs the same on every push). Lint, tests
+# with coverage gates, bundle size, API drift: the API drift check first (it rewrites the generated client the other
 # steps read), then lint, backend, AI service, infra and bundle size in parallel (CHECK_JOBS at a
 # time, output grouped per step), then the frontend tests and the timing tests, each on its own
 # (Vitest in jsdom and the response-time tests both time out on a busy CPU). On success the
@@ -88,7 +90,7 @@ bundle-size: $(FE_STAMP) ## Production build + initial bundle <= 500 KB gzip (EN
 CHECK_JOBS ?= 2
 
 .NOTPARALLEL: check
-check: check-begin api-client-check ## Run before every commit: lint + test + bundle size + API drift, then stamp
+check: check-begin api-client-check ## Full gate (daily, before v1.0.0): lint + test + bundle size + API drift, then stamp
 	@$(MAKE) --no-print-directory -j$(CHECK_JOBS) --output-sync=target check-all
 	@$(MAKE) --no-print-directory test-frontend
 	@$(MAKE) --no-print-directory test-backend-slow
@@ -103,7 +105,10 @@ check-all: lint test-backend test-ai test-infra bundle-size
 check-fast: test-db $(FE_STAMP) ## Quick check of what changed since origin/v2 (no coverage gates, no stamp)
 	@sh scripts/check-fast.sh "$(VENV_PY)" "$(PRE_COMMIT)"
 
-check-stamp: ## Is the last green make check still valid? (STAMP VALID / STAMP STALE / NO STAMP)
+check-task: test-db $(FE_STAMP) ## Per-task gate: lint, types and tests of what changed since origin/v2, then stamp
+	@sh scripts/check-task.sh "$(VENV_PY)" "$(PRE_COMMIT)" "$(MAKE)"
+
+check-stamp: ## Is the last green make check / check-task still valid? (STAMP VALID / STAMP STALE / NO STAMP)
 	@sh scripts/check-stamp.sh status
 
 env: ## Create .env from .env.example and generate its empty secrets (never overwrites)

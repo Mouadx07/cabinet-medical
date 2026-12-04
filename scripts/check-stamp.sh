@@ -1,12 +1,13 @@
 #!/bin/sh
-# Stamp of the last green `make check` (.make-check.ok, git-ignored).
+# Stamp of the last green `make check` or `make check-task` (.make-check.ok, git-ignored).
 # It records the code that was checked: HEAD sha + a hash of `git diff HEAD` (and of the
-# untracked, non-ignored files, so a new file also makes the stamp stale), plus whether
-# `make e2e` passed on that same code.
+# untracked, non-ignored files, so a new file also makes the stamp stale), which check wrote it
+# (scope), plus whether `make e2e` passed on that same code.
 #
-# Usage: sh scripts/check-stamp.sh begin|commit|e2e|status
-#   begin   remove the stamp and remember the code about to be checked (start of make check)
-#   commit  write the stamp for the code remembered by `begin` (end of a green make check)
+# Usage: sh scripts/check-stamp.sh begin [scope]|commit|e2e|status
+#   begin   remove the stamp and remember the code about to be checked (start of make check);
+#           scope names the check (default "make check", "make check-task" for check-task)
+#   commit  write the stamp for the code remembered by `begin` (end of a green check)
 #   e2e     record that make e2e passed on the current code
 #   status  print STAMP VALID / STAMP STALE / NO STAMP (exit 0 / 1 / 2)
 set -eu
@@ -36,21 +37,23 @@ field() { sed -n "s/^$1=//p" "$2" | head -n 1; }
 case "${1:-status}" in
   begin)
     rm -f "$STAMP"
-    fingerprint >"$PENDING"
+    { fingerprint; echo "scope=${2:-make check}"; } >"$PENDING"
     ;;
   commit)
     [ -f "$PENDING" ] || { echo "check-stamp: 'begin' manquant" >&2; exit 1; }
-    code=$(cat "$PENDING")
+    code=$(head -n 1 "$PENDING")
+    scope=$(field scope "$PENDING")
     e2e=not-run
     if [ -f "$E2E" ] && [ "$(cat "$E2E")" = "$code" ]; then e2e=passed; fi
     {
       echo "$code" | tr ' ' '\n'
       echo "e2e=$e2e"
+      echo "scope=${scope:-make check}"
       echo "checked_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     } >"$STAMP"
     rm -f "$PENDING"
     if [ "$(fingerprint)" != "$code" ]; then
-      echo "Attention : le code a changé pendant make check ; le tampon est déjà périmé."
+      echo "Attention : le code a changé pendant ${scope:-make check} ; le tampon est déjà périmé."
     fi
     ;;
   e2e)
@@ -67,18 +70,20 @@ case "${1:-status}" in
     fi
     e2e=$(field e2e "$STAMP")
     checked=$(field checked_at "$STAMP")
+    scope=$(field scope "$STAMP")
+    scope=${scope:-make check}
     if [ "$(field head "$STAMP")" != "$(head_sha)" ]; then
-      echo "STAMP STALE (HEAD a changé depuis le make check du $checked)"
+      echo "STAMP STALE (HEAD a changé depuis le $scope du $checked)"
       exit 1
     fi
     if [ "$(field diff "$STAMP")" != "$(diff_hash)" ]; then
-      echo "STAMP STALE (fichiers modifiés depuis le make check du $checked)"
+      echo "STAMP STALE (fichiers modifiés depuis le $scope du $checked)"
       exit 1
     fi
-    echo "STAMP VALID (make check du $checked, e2e: $e2e)"
+    echo "STAMP VALID ($scope du $checked, e2e: $e2e)"
     ;;
   *)
-    echo "usage: sh scripts/check-stamp.sh begin|commit|e2e|status" >&2
+    echo "usage: sh scripts/check-stamp.sh begin [scope]|commit|e2e|status" >&2
     exit 64
     ;;
 esac
