@@ -137,6 +137,16 @@ Service FastAPI (uvicorn) joignable **uniquement depuis Django** (IA-01) : aucun
 - Journaux JSON sur une ligne, avec identifiant de requête ; pour chaque appel au modèle : modèle, version, version du prompt, durée, jetons et résultat, **jamais le contenu** (IA-07).
 - `make venv` crée `ai-service/.venv` ; `make test` lance ses tests (pytest + respx, couverture ≥ 80 %) ; `make lint` vérifie ses types (mypy).
 
+**Passerelle Django (T-34)** : `POST /api/consultations/<id>/ai/soap-draft`, médecin auteur seulement. Django envoie au service uniquement les notes, l’âge et le sexe ; le nom, le prénom, la CIN, le téléphone et l’e-mail du patient présents dans les notes sont remplacés par « [patient] », « [CIN] », « [téléphone] », « [e-mail] » (IA-05). Chaque appel laisse une ligne `AICall` et un événement d’audit, sans contenu (IA-07).
+
+| Variable                  | Défaut                   | Rôle                                                            |
+| ------------------------- | ------------------------ | --------------------------------------------------------------- |
+| `AI_SERVICE_URL`          | `http://ai-service:8001` | Adresse interne du service IA                                   |
+| `AI_SERVICE_READ_TIMEOUT` | `130`                    | Attente maximale de Django (s), au-dessus de `AI_DRAFT_TIMEOUT` |
+| `AI_THROTTLE_RATE`        | `10/min`                 | Appels IA par utilisateur (IA-08), compteur dans Redis          |
+
+Délais en chaîne : service IA 120 s < Django 130 s < gunicorn `--timeout` 150 s = nginx `proxy_read_timeout` 150 s. Gunicorn tourne en `gthread` (3 workers × 4 threads = 12 requêtes simultanées) pour qu’un brouillon long ne bloque pas l’API ; chaque thread garde au plus une connexion PostgreSQL (`CONN_MAX_AGE` 60 s), soit 12 au maximum, bien en dessous du `max_connections` par défaut de PostgreSQL (100).
+
 ## Organisation du dépôt
 
 ```

@@ -1,7 +1,7 @@
 """Trace of every call to the local AI service (cahier §11 "Appel IA", IA-07).
 
 Metadata only: never the prompt, the notes or the generated text. The link to the
-consultation is added by the AI task (D-11 marks it clinical).
+consultation is clinical (D-11): registered in `common.clinical`, never put in audit details.
 """
 
 import uuid
@@ -28,13 +28,23 @@ class AICall(models.Model):
         related_name="+",
         verbose_name="utilisateur",
     )
+    consultation = models.ForeignKey(
+        "consultations.Consultation",
+        verbose_name="consultation",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
     feature = models.CharField("fonction", max_length=32)
-    model = models.CharField("modèle", max_length=100)
+    # Blank when the service did not answer (unavailable, timeout): it reports them in `meta`.
+    model = models.CharField("modèle", max_length=100, blank=True)
     model_version = models.CharField("version du modèle", max_length=100, blank=True)
-    prompt_version = models.CharField("version du prompt", max_length=32)
+    prompt_version = models.CharField("version du prompt", max_length=32, blank=True)
     duration_ms = models.PositiveIntegerField("durée (ms)")
     prompt_tokens = models.PositiveIntegerField("jetons d’entrée", null=True, blank=True)
     completion_tokens = models.PositiveIntegerField("jetons de sortie", null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField("tentatives", null=True, blank=True)
     result = models.CharField("résultat", max_length=16, choices=AICallResult.choices)
     created_at = models.DateTimeField("date", default=timezone.now, db_index=True)
 

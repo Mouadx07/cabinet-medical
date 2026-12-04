@@ -32,8 +32,15 @@ USER medicab
 EXPOSE 8000
 
 ENTRYPOINT ["./docker-entrypoint.sh"]
+# gthread: 3 workers × 4 threads = 12 requests at once, so AI drafts (up to 2 min, T-34) never
+# block the API. --timeout 150 > AI_SERVICE_READ_TIMEOUT (130 s); nginx waits 150 s too.
+# Database: one connection per thread (CONN_MAX_AGE 60) → at most 12, far below the
+# PostgreSQL default max_connections = 100 (README « Service IA »).
 CMD ["gunicorn", "config.wsgi:application", \
      "--bind", "0.0.0.0:8000", \
      "--workers", "3", \
+     "--worker-class", "gthread", \
+     "--threads", "4", \
+     "--timeout", "150", \
      "--forwarded-allow-ips", "*", \
      "--access-logfile", "-"]

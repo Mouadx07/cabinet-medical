@@ -28,3 +28,8 @@ MAIL_SEND_IN_BACKGROUND = False
 # Dummy model and endpoints used to test the shared machinery (locking, errors, pagination).
 INSTALLED_APPS = [*INSTALLED_APPS, "tests_support"]
 ROOT_URLCONF = "tests_support.urls"
+
+# T-34: the AI service is always mocked (respx); these values only have to be stable.
+AI_SERVICE_URL = "http://ai-service.test"
+AI_SERVICE_TOKEN = "test-service-token-0123456789abcdef"  # noqa: S105 - test value
+AI_THROTTLE_RATE = "10/min"
