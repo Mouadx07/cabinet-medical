@@ -137,6 +137,8 @@ Service FastAPI (uvicorn) joignable **uniquement depuis Django** (IA-01) : aucun
 - Journaux JSON sur une ligne, avec identifiant de requête ; pour chaque appel au modèle : modèle, version, version du prompt, durée, jetons et résultat, **jamais le contenu** (IA-07).
 - `make venv` crée `ai-service/.venv` ; `make test` lance ses tests (pytest + respx, couverture ≥ 80 %) ; `make lint` vérifie ses types (mypy).
 
+**Évaluation du modèle (T-36, §7.5, L-12)** : 40 cas fictifs dans `ai-service/eval/cases/` (10/8/6/6/5/5 par catégorie), avec constantes et faits attendus et termes interdits. `make eval-ai MODEL=qwen2.5:7b` passe chaque cas par le même chemin que l’application (prompt, schéma, nouvelle tentative, contrôles RG-15) contre l’Ollama natif (`EVAL_OLLAMA_URL`, défaut `http://localhost:11434`) et écrit `docs/reports/eval-<modèle>.md` (métriques et seuils de §7.5) et `.json` (brouillons bruts pour la double notation humaine). `LIMIT=3` ou `CASES=COMP-01,HP-02` pour une exécution partielle. Modèle absent ou Ollama arrêté : code 2, aucun rapport.
+
 **Passerelle Django (T-34)** : `POST /api/consultations/<id>/ai/soap-draft`, médecin auteur seulement. Django envoie au service uniquement les notes, l’âge et le sexe ; le nom, le prénom, la CIN, le téléphone et l’e-mail du patient présents dans les notes sont remplacés par « [patient] », « [CIN] », « [téléphone] », « [e-mail] » (IA-05). Chaque appel laisse une ligne `AICall` et un événement d’audit, sans contenu (IA-07).
 
 | Variable                  | Défaut                   | Rôle                                                            |

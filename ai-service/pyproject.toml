@@ -6,7 +6,7 @@ testpaths = ["tests"]
 addopts = "--strict-markers --cov --cov-report=term-missing:skip-covered --cov-fail-under=80"
 
 [tool.coverage.run]
-source = ["app"]
+source = ["app", "eval"]
 branch = true
 
 [tool.coverage.report]
