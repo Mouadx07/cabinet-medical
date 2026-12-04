@@ -30,5 +30,8 @@ export const AUDIT_ACTION_ENUM: AuditActionEnum[] = [
   'user.reactivate',
   'user.unlock',
   'ai.call',
-  'record.update'
+  'record.update',
+  'prescription.validate',
+  'prescription.cancel',
+  'prescription.allergy_override'
 ];

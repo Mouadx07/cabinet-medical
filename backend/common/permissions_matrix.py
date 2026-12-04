@@ -139,3 +139,12 @@ def require_own(user: Any, action: str, resource_owner_id: Any) -> None:
     if perm == Perm.YES or (perm == Perm.OWN and resource_owner_id == user.id):
         return
     raise PermissionDenied()
+
+
+def require_author(user: Any, action: str, resource_owner_id: Any) -> None:
+    """For writes that create an object under another one (e.g. a prescription in a
+    consultation): a user whose permission is `author` may only act under their own."""
+    perm = permission_for(user, action)
+    if perm == Perm.YES or (perm == Perm.AUTHOR and resource_owner_id == user.id):
+        return
+    raise PermissionDenied()

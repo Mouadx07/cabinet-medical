@@ -44,6 +44,32 @@ CLINICAL_FIELDS: dict[str, tuple[str, ...]] = {
     "consultations.amendment": ("text", "motive"),
     # T-34 (D-11): an AI call record's link to its consultation.
     "ai_gateway.aicall": ("consultation",),
+    # T-37 (EF-39, EF-40, RG-18): prescriptions, their lines and the doctor's favorites.
+    "prescriptions.prescription": ("lines", "cancel_reason", "allergy_alerts"),
+    "prescriptions.prescriptionline": (
+        "medication",
+        "medication_name",
+        "label",
+        "dosage",
+        "form",
+        "posology",
+        "duration_days",
+        "quantity",
+        "display_name",
+        "override_justification",
+    ),
+    "prescriptions.prescriptiontemplate": ("lines",),
+    "prescriptions.templateline": (
+        "medication",
+        "medication_name",
+        "label",
+        "dosage",
+        "form",
+        "posology",
+        "duration_days",
+        "quantity",
+        "display_name",
+    ),
 }
 
 # D-11 "not clinical" fields, **per model** (the same name can be clinical elsewhere: a

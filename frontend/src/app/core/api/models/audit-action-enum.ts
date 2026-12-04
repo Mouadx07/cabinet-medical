@@ -27,6 +27,9 @@
  * * `user.unlock` - Déverrouillage de compte
  * * `ai.call` - Appel IA
  * * `record.update` - Modification d’un enregistrement
+ * * `prescription.validate` - Validation d’ordonnance
+ * * `prescription.cancel` - Annulation d’ordonnance
+ * * `prescription.allergy_override` - Alerte allergie outrepassée
  */
-export type AuditActionEnum = 'login.success' | 'login.failure' | 'account.locked' | 'patient.create' | 'patient.update' | 'patient.merge' | 'patient.archive' | 'patient.restore' | 'record.open' | 'consultation.finalize' | 'document.amend' | 'document.print' | 'data.export' | 'invoice.issue' | 'credit_note.issue' | 'payment.record' | 'user.role_change' | 'user.create' | 'user.update' | 'user.deactivate' | 'user.reactivate' | 'user.unlock' | 'ai.call' | 'record.update';
+export type AuditActionEnum = 'login.success' | 'login.failure' | 'account.locked' | 'patient.create' | 'patient.update' | 'patient.merge' | 'patient.archive' | 'patient.restore' | 'record.open' | 'consultation.finalize' | 'document.amend' | 'document.print' | 'data.export' | 'invoice.issue' | 'credit_note.issue' | 'payment.record' | 'user.role_change' | 'user.create' | 'user.update' | 'user.deactivate' | 'user.reactivate' | 'user.unlock' | 'ai.call' | 'record.update' | 'prescription.validate' | 'prescription.cancel' | 'prescription.allergy_override';
 
