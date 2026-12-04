@@ -145,8 +145,9 @@ class Amendment(BaseModel):
     """Avenant (RG-16, cahier §11): text, motive (« motif »), author, date, shown below the
     original.
 
-    Append-only: a database trigger refuses UPDATE and DELETE (migration 0002). Today it targets
-    a consultation; prescriptions and documents (T-37, T-38) add their own nullable target.
+    Append-only: a database trigger refuses UPDATE and DELETE (migration 0002). It targets a
+    consultation only: avenants on prescriptions (T-37) and on certificates and letters (T-38,
+    D-53) are deferred.
     """
 
     consultation = models.ForeignKey(

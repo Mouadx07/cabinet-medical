@@ -1,0 +1,17 @@
+{% extends "documents/pdf/base.html" %}
+{% block title %}Ordonnance{% endblock %}
+{% block page_size %}A5{% endblock %}
+{% block page_margin %}10mm 10mm 16mm{% endblock %}
+{% block style %}body { font-size: 8.5pt; } .line { margin-bottom: 3mm; } .line .name { font-weight: bold; }{% endblock %}
+{% block heading %}Ordonnance{% endblock %}
+{% block content %}
+  {% for line in lines %}
+    <div class="line">
+      <div class="name">{{ forloop.counter }}. {{ line.display_name }}{% if line.form %} — {{ line.form }}{% endif %}</div>
+      <div>{{ line.posology }}</div>
+      <div class="muted">
+        {% if line.duration_days %}Pendant {{ line.duration_days }} jour{{ line.duration_days|pluralize }} — {% endif %}Quantité : {{ line.quantity }}
+      </div>
+    </div>
+  {% endfor %}
+{% endblock %}

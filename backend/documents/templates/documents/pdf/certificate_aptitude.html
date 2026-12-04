@@ -1,0 +1,13 @@
+{% extends "documents/pdf/base.html" %}
+{% load pdf_format %}
+{% block title %}Certificat médical{% endblock %}
+{% block heading %}Certificat médical d’aptitude{% endblock %}
+{% block content %}
+  <p>
+    Je soussigné(e), Dr {{ doctor.name }}, certifie avoir examiné ce jour
+    {{ patient.name }}, né(e) le {{ patient.birth_date|jjmmaaaa }}, et n’avoir constaté
+    aucune contre-indication cliniquement décelable à : <strong>{{ document.purpose }}</strong>.
+  </p>
+  {% if document.body %}<p>{{ document.body|linebreaksbr }}</p>{% endif %}
+  <p>Certificat établi à la demande de l’intéressé(e) et remis en main propre pour servir et valoir ce que de droit.</p>
+{% endblock %}

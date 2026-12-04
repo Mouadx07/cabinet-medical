@@ -33,5 +33,6 @@ export const AUDIT_ACTION_ENUM: AuditActionEnum[] = [
   'record.update',
   'prescription.validate',
   'prescription.cancel',
-  'prescription.allergy_override'
+  'prescription.allergy_override',
+  'document.issue'
 ];

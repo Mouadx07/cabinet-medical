@@ -3,9 +3,11 @@
 from django.urls import path
 
 from documents.views import (
+    ConsultationDocumentsView,
     DocumentArchiveView,
     DocumentDownloadLinkView,
     DocumentDownloadView,
+    DocumentPdfView,
     PatientAttachmentsView,
 )
 
@@ -24,6 +26,16 @@ urlpatterns = [
         "api/documents/<uuid:document_id>/download",
         DocumentDownloadView.as_view(),
         name="document-download",
+    ),
+    path(
+        "api/documents/<uuid:document_id>/pdf",
+        DocumentPdfView.as_view(),
+        name="document-pdf",
+    ),
+    path(
+        "api/consultations/<uuid:consultation_id>/documents",
+        ConsultationDocumentsView.as_view(),
+        name="consultation-documents",
     ),
     path(
         "api/documents/<uuid:document_id>/archive",

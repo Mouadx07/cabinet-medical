@@ -1,0 +1,17 @@
+{% extends "documents/pdf/base.html" %}
+{% load pdf_format %}
+{% block title %}Reçu{% endblock %}
+{% block page_size %}A5{% endblock %}
+{% block page_margin %}10mm 10mm 16mm{% endblock %}
+{% block heading %}Reçu de paiement{% endblock %}
+{% block content %}
+  <table class="grid">
+    <tr><td>Facture</td><td>{{ invoice_number }}</td></tr>
+    <tr><td>Date du paiement</td><td>{{ paid_at|jjmmaaaa }}</td></tr>
+    <tr><td>Montant reçu</td><td><strong>{{ amount|mad }}</strong></td></tr>
+    <tr><td>Mode</td><td>{{ mode }}</td></tr>
+    {% if reference %}<tr><td>Référence</td><td>{{ reference }}</td></tr>{% endif %}
+    <tr><td>Encaissé par</td><td>{{ received_by }}</td></tr>
+    <tr><td>Reste à payer</td><td>{{ remaining|mad }}</td></tr>
+  </table>
+{% endblock %}

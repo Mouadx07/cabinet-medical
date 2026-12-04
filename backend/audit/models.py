@@ -45,6 +45,8 @@ class AuditAction(models.TextChoices):
     PRESCRIPTION_VALIDATE = "prescription.validate", "Validation d’ordonnance"
     PRESCRIPTION_CANCEL = "prescription.cancel", "Annulation d’ordonnance"
     PRESCRIPTION_ALLERGY_OVERRIDE = "prescription.allergy_override", "Alerte allergie outrepassée"
+    # Documents (T-38): issuing a certificate or a letter is a finalisation (EF-57).
+    DOCUMENT_ISSUE = "document.issue", "Émission de document"
 
 
 class AuditResult(models.TextChoices):

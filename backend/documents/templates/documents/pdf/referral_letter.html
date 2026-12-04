@@ -1,0 +1,11 @@
+{% extends "documents/pdf/base.html" %}
+{% load pdf_format %}
+{% block title %}Lettre d’orientation{% endblock %}
+{% block heading %}Lettre d’orientation{% endblock %}
+{% block content %}
+  <p>À l’attention de : <strong>{{ document.recipient }}</strong></p>
+  <p>Cher(e) confrère, chère consœur,</p>
+  <p>Je vous adresse {{ patient.name }}, né(e) le {{ patient.birth_date|jjmmaaaa }}, pour avis et prise en charge.</p>
+  <p>{{ document.body|linebreaksbr }}</p>
+  <p>Je vous remercie de bien vouloir me tenir informé(e). Bien confraternellement.</p>
+{% endblock %}

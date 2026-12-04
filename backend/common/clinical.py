@@ -19,7 +19,20 @@ CLINICAL_FIELDS: dict[str, tuple[str, ...]] = {
     "records.antecedent": ("type", "label", "date", "remark"),
     "records.allergy": ("substance", "dci_or_class", "type", "reaction", "severity"),
     "records.currenttreatment": ("medication", "dosage", "start_date", "end_date"),
-    "documents.document": ("type", "title", "file_name", "media_type", "size", "sha256"),
+    # T-38 (EF-42): certificates and referral letters add their texts and leave dates.
+    "documents.document": (
+        "type",
+        "title",
+        "file_name",
+        "media_type",
+        "size",
+        "sha256",
+        "purpose",
+        "recipient",
+        "body",
+        "leave_start",
+        "leave_days",
+    ),
     # T-30 (EF-33 → EF-37, RG-16): every field of a consultation and of its amendments.
     "consultations.consultation": (
         "visit_reason",

@@ -1,0 +1,68 @@
+{% load pdf_format %}<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>{% block title %}{% endblock %} — {{ number }}</title>
+    <style>
+      @page {
+        size: {% block page_size %}A4{% endblock %};
+        margin: {% block page_margin %}16mm 16mm 22mm{% endblock %};
+        @bottom-center { content: element(footer); }
+      }
+      body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; color: black; line-height: 1.35; }
+      .header { display: flex; align-items: flex-start; gap: 4mm; border-bottom: 0.8pt solid black; padding-bottom: 3mm; }
+      .header img.logo { max-height: 16mm; max-width: 30mm; }
+      .clinic-name { font-size: 12pt; font-weight: bold; }
+      .clinic-meta { font-size: 8.5pt; color: dimgray; }
+      .doc-title { margin: 5mm 0 1mm; font-size: 13pt; font-weight: bold; text-align: center; text-transform: uppercase; letter-spacing: 0.4pt; }
+      .doc-ref { text-align: center; font-size: 8.5pt; color: dimgray; margin-bottom: 4mm; }
+      .patient { border: 0.6pt solid silver; padding: 2mm 3mm; margin-bottom: 4mm; }
+      .patient td { padding: 0.4mm 4mm 0.4mm 0; }
+      table { border-collapse: collapse; }
+      table.grid { width: 100%; }
+      table.grid th, table.grid td { text-align: left; vertical-align: top; padding: 1.2mm 1.5mm; border-bottom: 0.4pt solid silver; }
+      table.grid th { font-size: 8.5pt; }
+      .num { text-align: right !important; white-space: nowrap; }
+      .signature { margin-top: 8mm; margin-left: auto; width: 62mm; text-align: center; page-break-inside: avoid; }
+      .signature .images { display: flex; justify-content: center; gap: 3mm; min-height: 18mm; }
+      .signature img { max-height: 22mm; max-width: 30mm; }
+      .muted { color: dimgray; }
+      .footer { position: running(footer); font-size: 7.5pt; color: dimgray; text-align: center; }
+      {% block style %}{% endblock %}
+    </style>
+  </head>
+  <body>
+    <div class="footer">
+      {{ number }} — créé le {{ created_at|jjmmaaaa }}{% if clinic.mentions %} — {{ clinic.mentions }}{% endif %}
+    </div>
+    <div class="header">
+      {% if clinic.logo %}<img class="logo" src="{{ clinic.logo }}" alt="" />{% endif %}
+      <div>
+        <div class="clinic-name">{{ clinic.name }}</div>
+        {% if clinic.address %}<div class="clinic-meta">{{ clinic.address }}</div>{% endif %}
+        {% if clinic.phone %}<div class="clinic-meta">Tél. : {{ clinic.phone }}</div>{% endif %}
+      </div>
+    </div>
+    <div class="doc-title">{% block heading %}{% endblock %}</div>
+    <div class="doc-ref">N° {{ number }} — {{ created_at|jjmmaaaa }}</div>
+    {% if patient %}
+      <table class="patient">
+        <tr><td>Patient</td><td><strong>{{ patient.name }}</strong></td></tr>
+        <tr><td>N° de dossier</td><td>{{ patient.file_number }}</td></tr>
+        <tr><td>Date de naissance</td><td>{{ patient.birth_date|jjmmaaaa }} ({{ patient.sex }})</td></tr>
+      </table>
+    {% endif %}
+    {% block content %}{% endblock %}
+    {% if doctor %}
+      <div class="signature">
+        <div>Fait le {{ created_at|jjmmaaaa }}</div>
+        <div><strong>Dr {{ doctor.name }}</strong></div>
+        <div class="muted">INPE : {{ doctor.inpe|default:"—" }}</div>
+        <div class="images">
+          {% if doctor.signature %}<img src="{{ doctor.signature }}" alt="Signature" />{% endif %}
+          {% if doctor.stamp %}<img src="{{ doctor.stamp }}" alt="Cachet" />{% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </body>
+</html>

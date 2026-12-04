@@ -1233,6 +1233,7 @@ paths:
           - credit_note.issue
           - data.export
           - document.amend
+          - document.issue
           - document.print
           - invoice.issue
           - login.failure
@@ -1282,6 +1283,7 @@ paths:
           * `prescription.validate` - Validation d’ordonnance
           * `prescription.cancel` - Annulation d’ordonnance
           * `prescription.allergy_override` - Alerte allergie outrepassée
+          * `document.issue` - Émission de document
       - in: query
         name: actor
         schema:
@@ -1371,6 +1373,7 @@ paths:
           - credit_note.issue
           - data.export
           - document.amend
+          - document.issue
           - document.print
           - invoice.issue
           - login.failure
@@ -1888,6 +1891,108 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConsultationConflictError'
           description: ''
+  /api/consultations/{consultation_id}/documents:
+    get:
+      operationId: consultation_documents_list
+      summary: Lister les certificats et lettres d’une consultation (EF-42)
+      parameters:
+      - in: path
+        name: consultation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - consultations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGeneratedDocumentList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: consultation_documents_create
+      description: 'Par le médecin de la consultation seulement (sinon 403). Certificat
+        d’aptitude : `purpose` ; arrêt de travail : `leave_start` et `leave_days`
+        (1 à 365) ; lettre d’orientation : `recipient` et `body`. Le document reçoit
+        son numéro (CRT-AAAA-NNNNN pour un certificat, LET-AAAA-NNNNN pour une lettre)
+        et son PDF, figé dès l’émission (RG-16). Émission journalisée (EF-57).'
+      summary: Émettre un certificat ou une lettre d’orientation (EF-42)
+      parameters:
+      - in: path
+        name: consultation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentIssueRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneratedDocument'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/consultations/{id}:
     get:
       operationId: consultations_retrieve
@@ -2207,7 +2312,9 @@ paths:
   /api/documents/{document_id}/archive:
     post:
       operationId: documents_archive
-      description: 'Aucune suppression : le document reste dans la base et dans l’export.'
+      description: 'Aucune suppression : le document reste dans la base et dans l’export.
+        Un certificat ou une lettre émis ne s’archive pas : 400 `document_not_archivable`
+        (RG-16).'
       summary: Archiver une pièce jointe (RG-27)
       parameters:
       - in: path
@@ -2382,6 +2489,66 @@ paths:
         '400':
           content:
             application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/documents/{document_id}/pdf:
+    get:
+      operationId: documents_pdf
+      description: 'Le PDF figé à l’émission. Médecin seulement ; chaque impression
+        est journalisée (EF-57). Une pièce jointe n’est pas servie ici (404) : utilisez
+        son lien signé.'
+      summary: Imprimer un certificat ou une lettre (EF-43)
+      parameters:
+      - in: path
+        name: document_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+      tags:
+      - documents
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
@@ -4268,6 +4435,77 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PrescriptionConflictError'
+          description: ''
+  /api/prescriptions/{id}/pdf:
+    get:
+      operationId: prescriptions_pdf
+      description: 'Format A5 : en-tête du cabinet, identité du patient, date, numéro
+        ORD-AAAA-NNNNN, nom, INPE, signature et cachet du médecin. Médecin seulement
+        (EF-43) ; chaque impression est journalisée (EF-57). Brouillon ou ordonnance
+        annulée : 409 `prescription_not_printable`.'
+      summary: Imprimer l’ordonnance en PDF (EF-41)
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) ordonnance.
+        required: true
+      tags:
+      - prescriptions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
           description: ''
   /api/prescriptions/{id}/renew:
     post:
@@ -6905,6 +7143,7 @@ components:
       - prescription.validate
       - prescription.cancel
       - prescription.allergy_override
+      - document.issue
       type: string
       description: |-
         * `login.success` - Connexion réussie
@@ -6934,6 +7173,7 @@ components:
         * `prescription.validate` - Validation d’ordonnance
         * `prescription.cancel` - Annulation d’ordonnance
         * `prescription.allergy_override` - Alerte allergie outrepassée
+        * `document.issue` - Émission de document
     AuditActor:
       type: object
       properties:
@@ -7780,6 +8020,55 @@ components:
       - title
       - type
       - version
+    DocumentIssueRequest:
+      type: object
+      properties:
+        type:
+          allOf:
+          - $ref: '#/components/schemas/DocumentIssueTypeEnum'
+          description: |-
+            Modèle : certificat d’aptitude, d’arrêt de travail ou lettre d’orientation.
+
+            * `certificate_aptitude` - Certificat médical d’aptitude
+            * `certificate_sick_leave` - Certificat d’arrêt de travail
+            * `referral_letter` - Lettre d’orientation
+        purpose:
+          type: string
+          description: 'Aptitude : activité visée (ex. « la pratique du football »).
+            Obligatoire.'
+          maxLength: 150
+        recipient:
+          type: string
+          description: 'Lettre : confrère ou spécialité destinataire. Obligatoire.'
+          maxLength: 150
+        body:
+          type: string
+          description: 'Lettre : motif et résumé clinique (obligatoire). Certificats
+            : remarque.'
+          maxLength: 2000
+        leave_start:
+          type: string
+          format: date
+          nullable: true
+          description: 'Arrêt de travail : premier jour. Obligatoire.'
+        leave_days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          nullable: true
+          description: 'Arrêt de travail : nombre de jours, 1 à 365. Obligatoire.'
+      required:
+      - type
+    DocumentIssueTypeEnum:
+      enum:
+      - certificate_aptitude
+      - certificate_sick_leave
+      - referral_letter
+      type: string
+      description: |-
+        * `certificate_aptitude` - Certificat médical d’aptitude
+        * `certificate_sick_leave` - Certificat d’arrêt de travail
+        * `referral_letter` - Lettre d’orientation
     DocumentStatusEnum:
       enum:
       - active
@@ -7791,8 +8080,15 @@ components:
     DocumentTypeEnum:
       enum:
       - attachment
+      - certificate_aptitude
+      - certificate_sick_leave
+      - referral_letter
       type: string
-      description: '* `attachment` - Pièce jointe'
+      description: |-
+        * `attachment` - Pièce jointe
+        * `certificate_aptitude` - Certificat médical d’aptitude
+        * `certificate_sick_leave` - Certificat d’arrêt de travail
+        * `referral_letter` - Lettre d’orientation
     DownloadLink:
       type: object
       properties:
@@ -7893,6 +8189,114 @@ components:
           type: integer
           minimum: 1
       required:
+      - version
+    GeneratedDocument:
+      type: object
+      description: 'An issued certificate or referral letter, without its PDF. Clinical:
+        doctor only.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          type: string
+          format: uuid
+          readOnly: true
+        consultation:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/DocumentTypeEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+          title: Titre
+        number:
+          type: string
+          readOnly: true
+          nullable: true
+          title: Numéro
+        purpose:
+          type: string
+          readOnly: true
+          title: Objet de l’aptitude
+        recipient:
+          type: string
+          readOnly: true
+          title: Destinataire
+        body:
+          type: string
+          readOnly: true
+          title: Texte
+        leave_start:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          title: Début de l’arrêt
+        leave_days:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Jours d’arrêt
+        leave_end:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: Dernier jour de l’arrêt, inclus (arrêt de travail seulement).
+        file_name:
+          type: string
+          readOnly: true
+          title: Nom du fichier
+        size:
+          type: integer
+          readOnly: true
+          title: Taille (octets)
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DocumentStatusEnum'
+          readOnly: true
+          title: Statut
+        author:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Auteur
+        author_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - author
+      - author_name
+      - body
+      - consultation
+      - created_at
+      - file_name
+      - id
+      - leave_days
+      - leave_end
+      - leave_start
+      - number
+      - patient
+      - purpose
+      - recipient
+      - size
+      - status
+      - title
+      - type
       - version
     Health:
       type: object
@@ -8620,6 +9024,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Document'
+    PaginatedGeneratedDocumentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GeneratedDocument'
     PaginatedMedicationList:
       type: object
       required:
