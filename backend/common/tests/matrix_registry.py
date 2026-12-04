@@ -340,6 +340,58 @@ def _consultation_scoped(
     ]
 
 
+# --- T-37 prescriptions (§3.2: author-only drafts, validation and cancellation, RG-30) --------
+
+
+def _prescription_draft(owner: User) -> Any:
+    from prescriptions.tests.factories import PrescriptionFactory
+
+    return PrescriptionFactory.create(consultation=_draft(owner))
+
+
+def _prescription_with_line(owner: User) -> Any:
+    from prescriptions.tests.factories import PrescriptionLineFactory
+
+    return PrescriptionLineFactory.create(prescription=_prescription_draft(owner)).prescription
+
+
+def _prescription_validated(owner: User) -> Any:
+    from prescriptions.tests.factories import PrescriptionFactory, PrescriptionLineFactory
+
+    prescription = PrescriptionFactory.create(consultation=_draft(owner), status="validated")
+    PrescriptionLineFactory.create(prescription=prescription)
+    return prescription
+
+
+def _new_prescription(owner: User) -> dict[str, Any]:
+    return {"consultation": str(_draft(owner).pk)}
+
+
+def _own_template(owner: User) -> Any:
+    from prescriptions.tests.factories import PrescriptionTemplateFactory
+
+    return PrescriptionTemplateFactory.create(doctor=owner)
+
+
+NEW_TEMPLATE_LINE = {"label": "Sérum physiologique", "posology": "2 fois par jour"}
+
+
+def _prescription_scoped(
+    action: str,
+    method: Any,
+    path: str,
+    payload: dict[str, Any] | None = None,
+    make_object: Any = None,
+    make_payload: Any = None,
+) -> list[EndpointCase]:
+    return [
+        EndpointCase(
+            action, method, path, payload, make_object, scope=scope, make_payload=make_payload
+        )
+        for scope in ("self", "other")
+    ]
+
+
 ENDPOINT_CASES: list[EndpointCase] = [
     # T-08: account administration, Admin only (EF-08 → EF-11, D-40).
     EndpointCase("accounts.manage", "get", "/api/users"),
@@ -585,5 +637,69 @@ ENDPOINT_CASES: list[EndpointCase] = [
         "/api/consultations/{obj}/amendments",
         {"text": "Correction du diagnostic.", "motive": "Erreur de saisie"},
         _finalized,
+    ),
+    # T-37: prescriptions (EF-39, EF-40, EF-44, RG-17, RG-18).
+    EndpointCase(RECORD_VIEW, "get", "/api/prescriptions"),
+    EndpointCase(RECORD_VIEW, "get", "/api/prescriptions/{obj}", make_object=_prescription_draft),
+    *_prescription_scoped(
+        "clinical_drafts.edit", "post", "/api/prescriptions", make_payload=_new_prescription
+    ),
+    *_prescription_scoped(
+        "clinical_drafts.edit",
+        "patch",
+        "/api/prescriptions/{obj}",
+        {"version": 1, "lines": []},
+        _prescription_draft,
+    ),
+    *_prescription_scoped(
+        "clinical_documents.finalize",
+        "post",
+        "/api/prescriptions/{obj}/validate",
+        {"version": 1},
+        _prescription_with_line,
+    ),
+    *_prescription_scoped(
+        "clinical_documents.amend",
+        "post",
+        "/api/prescriptions/{obj}/cancel",
+        {"version": 1, "reason": "Erreur de saisie"},
+        _prescription_draft,
+    ),
+    *_prescription_scoped(
+        "clinical_drafts.edit",
+        "post",
+        "/api/prescriptions/{obj}/renew",
+        {},
+        _prescription_validated,
+    ),
+    EndpointCase("clinical_drafts.edit", "get", "/api/medications"),
+    EndpointCase("clinical_drafts.edit", "get", "/api/prescription-templates"),
+    EndpointCase(
+        "clinical_drafts.edit",
+        "post",
+        "/api/prescription-templates",
+        {"name": "Rhinite", "lines": [NEW_TEMPLATE_LINE]},
+    ),
+    # Another doctor's favorite is not found (404, queryset scoped to the caller): "self" only;
+    # the scoping is tested in prescriptions.tests.
+    EndpointCase(
+        "clinical_drafts.edit",
+        "get",
+        "/api/prescription-templates/{obj}",
+        make_object=_own_template,
+    ),
+    EndpointCase(
+        "clinical_drafts.edit",
+        "patch",
+        "/api/prescription-templates/{obj}",
+        {"version": 1, "name": "Renommé"},
+        _own_template,
+    ),
+    EndpointCase(
+        "clinical_drafts.edit",
+        "post",
+        "/api/prescription-templates/{obj}/archive",
+        {"version": 1},
+        _own_template,
     ),
 ]

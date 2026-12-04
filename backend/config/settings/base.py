@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "records",
     "scheduling",
     "consultations",
+    "prescriptions",
     "documents",
     "billing",
     "audit",

@@ -41,6 +41,10 @@ class AuditAction(models.TextChoices):
     USER_UNLOCK = "user.unlock", "Déverrouillage de compte"
     AI_CALL = "ai.call", "Appel IA"
     RECORD_UPDATE = "record.update", "Modification d’un enregistrement"
+    # Prescriptions (T-37): validation is a finalisation (EF-57), the override is RG-18 (D-52).
+    PRESCRIPTION_VALIDATE = "prescription.validate", "Validation d’ordonnance"
+    PRESCRIPTION_CANCEL = "prescription.cancel", "Annulation d’ordonnance"
+    PRESCRIPTION_ALLERGY_OVERRIDE = "prescription.allergy_override", "Alerte allergie outrepassée"
 
 
 class AuditResult(models.TextChoices):

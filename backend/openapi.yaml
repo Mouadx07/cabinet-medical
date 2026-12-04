@@ -1243,6 +1243,9 @@ paths:
           - patient.restore
           - patient.update
           - payment.record
+          - prescription.allergy_override
+          - prescription.cancel
+          - prescription.validate
           - record.open
           - record.update
           - user.create
@@ -1276,6 +1279,9 @@ paths:
           * `user.unlock` - Déverrouillage de compte
           * `ai.call` - Appel IA
           * `record.update` - Modification d’un enregistrement
+          * `prescription.validate` - Validation d’ordonnance
+          * `prescription.cancel` - Annulation d’ordonnance
+          * `prescription.allergy_override` - Alerte allergie outrepassée
       - in: query
         name: actor
         schema:
@@ -1375,6 +1381,9 @@ paths:
           - patient.restore
           - patient.update
           - payment.record
+          - prescription.allergy_override
+          - prescription.cancel
+          - prescription.validate
           - record.open
           - record.update
           - user.create
@@ -2419,6 +2428,93 @@ paths:
                 $ref: '#/components/schemas/Error'
           description: ''
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/medications:
+    get:
+      operationId: medications_list
+      description: 'Médicaments actifs, 25 par page. `search` : DCI, nom ou classe,
+        sans tenir compte des accents ni de la casse.'
+      summary: Rechercher dans le catalogue des médicaments
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - medications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMedicationList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/medications/{id}:
+    get:
+      operationId: medications_retrieve
+      summary: Consulter un médicament du catalogue
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) médicament.
+        required: true
+      tags:
+      - medications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Medication'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
           content:
             application/json:
               schema:
@@ -3647,6 +3743,656 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+          description: ''
+  /api/prescription-templates:
+    get:
+      operationId: prescription_templates_list
+      summary: Lister vos modèles d’ordonnance favoris (EF-39)
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - prescription-templates
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPrescriptionTemplateList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: prescription_templates_create
+      summary: Créer un modèle favori (EF-39)
+      tags:
+      - prescription-templates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionTemplate'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/prescription-templates/{id}:
+    get:
+      operationId: prescription_templates_retrieve
+      summary: Consulter un de vos modèles
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) modèle d’ordonnance.
+        required: true
+      tags:
+      - prescription-templates
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionTemplate'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: prescription_templates_partial_update
+      description: Renommer et/ou remplacer les lignes ; `version` obligatoire (RG-26).
+      summary: Modifier un modèle favori
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) modèle d’ordonnance.
+        required: true
+      tags:
+      - prescription-templates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTemplateUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionTemplate'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionConflictError'
+          description: ''
+  /api/prescription-templates/{id}/archive:
+    post:
+      operationId: prescription_templates_archive
+      summary: Archiver un modèle favori (RG-27)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) modèle d’ordonnance.
+        required: true
+      tags:
+      - prescription-templates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrescriptionVersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionTemplate'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionConflictError'
+          description: ''
+  /api/prescriptions:
+    get:
+      operationId: prescriptions_list
+      description: '25 par page, les plus récentes d’abord. Filtres : patient, consultation,
+        médecin, statut. Une ordonnance annulée reste listée avec son motif (RG-17).'
+      summary: Lister les ordonnances
+      parameters:
+      - in: query
+        name: consultation
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: doctor
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: patient
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: string
+          title: Statut
+          enum:
+          - cancelled
+          - draft
+          - validated
+        description: |-
+          * `draft` - Brouillon
+          * `validated` - Validée
+          * `cancelled` - Annulée
+      tags:
+      - prescriptions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPrescriptionList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: prescriptions_create
+      description: 'Dans une consultation, par son médecin seulement (sinon 403, RG-17).
+        `template` : un de vos modèles favoris, dont les lignes sont recopiées.'
+      summary: Créer une ordonnance brouillon (EF-39)
+      tags:
+      - prescriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrescriptionCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prescription'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionConflictError'
+          description: ''
+  /api/prescriptions/{id}:
+    get:
+      operationId: prescriptions_retrieve
+      description: '`allergy_alerts` liste les lignes qui correspondent à une allergie
+        (RG-18).'
+      summary: Consulter une ordonnance
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) ordonnance.
+        required: true
+      tags:
+      - prescriptions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prescription'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: prescriptions_partial_update
+      description: 'Auteur seulement. Remplace toutes les lignes ; `version` obligatoire
+        (RG-26). Une ligne qui correspond à une allergie du patient (DCI ou classe)
+        est refusée : 409 `allergy_alert` avec `alerts`, sauf si elle porte `override_justification`
+        (au moins 10 caractères, journalisée sans son texte, RG-18). Ordonnance validée
+        ou annulée : 409 `prescription_not_draft` (RG-17).'
+      summary: Enregistrer les lignes du brouillon (EF-39, EF-40)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) ordonnance.
+        required: true
+      tags:
+      - prescriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPrescriptionUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prescription'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionConflictError'
+          description: ''
+  /api/prescriptions/{id}/cancel:
+    post:
+      operationId: prescriptions_cancel
+      description: 'Auteur seulement, avec un motif. L’ordonnance reste visible, barrée,
+        avec son motif ; ses traitements en cours sont archivés. Déjà annulée : 409
+        `prescription_cancelled`.'
+      summary: Annuler l’ordonnance (RG-17)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) ordonnance.
+        required: true
+      tags:
+      - prescriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrescriptionCancelRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prescription'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionConflictError'
+          description: ''
+  /api/prescriptions/{id}/renew:
+    post:
+      operationId: prescriptions_renew
+      description: Crée une ordonnance brouillon identique à une ordonnance validée
+        (sinon 409 `prescription_not_renewable`), dans `consultation` (par défaut
+        celle de l’originale) du même patient, dont vous devez être le médecin (sinon
+        403). Les justifications d’allergie ne sont pas recopiées.
+      summary: Renouveler l’ordonnance (EF-44)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) ordonnance.
+        required: true
+      tags:
+      - prescriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenewRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prescription'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionConflictError'
+          description: ''
+  /api/prescriptions/{id}/validate:
+    post:
+      operationId: prescriptions_validate
+      description: Auteur seulement, au moins une ligne (sinon 400 `prescription_empty`).
+        Les alertes allergie sont revérifiées (409 `allergy_alert`). Attribue le numéro
+        ORD-AAAA-NNNNN ; l’ordonnance devient immuable et ses lignes s’ajoutent aux
+        traitements en cours (EF-21).
+      summary: Valider l’ordonnance (RG-17)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) ordonnance.
+        required: true
+      tags:
+      - prescriptions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrescriptionVersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prescription'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrescriptionConflictError'
           description: ''
   /api/settings/acts:
     get:
@@ -5440,6 +6186,25 @@ components:
       - substance
       - type
       - updated_at
+    AllergyAlert:
+      type: object
+      description: 'EF-40: a line matching an allergy of the patient (RG-18).'
+      properties:
+        line:
+          type: integer
+          description: Index de la ligne (à partir de 0).
+        allergy:
+          type: string
+          format: uuid
+        substance:
+          type: string
+        matched_on:
+          $ref: '#/components/schemas/MatchedOnEnum'
+      required:
+      - allergy
+      - line
+      - matched_on
+      - substance
     AllergyRequest:
       type: object
       description: 'A structured allergy (EF-20). Clinical: doctor only (RG-30).'
@@ -6137,6 +6902,9 @@ components:
       - user.unlock
       - ai.call
       - record.update
+      - prescription.validate
+      - prescription.cancel
+      - prescription.allergy_override
       type: string
       description: |-
         * `login.success` - Connexion réussie
@@ -6163,6 +6931,9 @@ components:
         * `user.unlock` - Déverrouillage de compte
         * `ai.call` - Appel IA
         * `record.update` - Modification d’un enregistrement
+        * `prescription.validate` - Validation d’ordonnance
+        * `prescription.cancel` - Annulation d’ordonnance
+        * `prescription.allergy_override` - Alerte allergie outrepassée
     AuditActor:
       type: object
       properties:
@@ -7233,6 +8004,43 @@ components:
       description: |-
         * `change` - change
         * `note` - note
+    LineInputRequest:
+      type: object
+      description: 'One line as sent by the client (EF-39): catalog medication or
+        free label.'
+      properties:
+        medication:
+          type: string
+          format: uuid
+          nullable: true
+        label:
+          type: string
+          default: ''
+          maxLength: 200
+        dosage:
+          type: string
+          default: ''
+          maxLength: 60
+        form:
+          type: string
+          default: ''
+          maxLength: 60
+        posology:
+          type: string
+          minLength: 1
+          maxLength: 300
+        duration_days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          nullable: true
+        quantity:
+          type: integer
+          maximum: 999
+          minimum: 1
+          default: 1
+      required:
+      - posology
     LoginRequest:
       type: object
       properties:
@@ -7249,6 +8057,14 @@ components:
       required:
       - email
       - password
+    MatchedOnEnum:
+      enum:
+      - dci
+      - class
+      type: string
+      description: |-
+        * `dci` - dci
+        * `class` - class
     Me:
       type: object
       description: The connected user, as the frontend needs it (launcher by role,
@@ -7316,6 +8132,40 @@ components:
       - antecedents
       - patient_id
       - treatments
+    Medication:
+      type: object
+      description: A catalog entry (not patient data).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        brand_name:
+          type: string
+          readOnly: true
+          title: Nom commercial
+        dci:
+          type: string
+          readOnly: true
+        therapeutic_class:
+          type: string
+          readOnly: true
+          title: Classe
+        form:
+          type: string
+          readOnly: true
+          title: Forme
+        strength:
+          type: string
+          readOnly: true
+          title: Dosage
+      required:
+      - brand_name
+      - dci
+      - form
+      - id
+      - strength
+      - therapeutic_class
     MergeRequest:
       type: object
       description: 'EF-16: the kept file is the one in the URL; both versions are
@@ -7770,6 +8620,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Document'
+    PaginatedMedicationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Medication'
     PaginatedPatientList:
       type: object
       required:
@@ -7793,6 +8666,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Patient'
+    PaginatedPrescriptionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Prescription'
+    PaginatedPrescriptionTemplateList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrescriptionTemplate'
     PaginatedTimelineEntryList:
       type: object
       required:
@@ -8244,6 +9163,34 @@ components:
         version:
           type: integer
           minimum: 1
+    PatchedPrescriptionUpdateRequest:
+      type: object
+      description: 'Draft save: the whole list of lines, `version` required (RG-26).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrescriptionLineInputRequest'
+          maxItems: 30
+    PatchedTemplateUpdateRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineInputRequest'
+          maxItems: 30
+          minItems: 1
     PatchedUserUpdateRequest:
       type: object
       description: Administrative fields only. The role and the status have their
@@ -8562,6 +9509,337 @@ components:
       - id
       - last_name
       - status
+    Prescription:
+      type: object
+      description: A prescription with its lines and its current allergy alerts (EF-40).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        consultation:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          type: string
+          format: uuid
+          readOnly: true
+        doctor:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Médecin
+        doctor_name:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PrescriptionStatusEnum'
+          readOnly: true
+          title: Statut
+        number:
+          type: string
+          readOnly: true
+          nullable: true
+          title: Numéro
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Validée à
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Annulée à
+        cancel_reason:
+          type: string
+          readOnly: true
+          title: Motif d’annulation
+        renewed_from:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Renouvelle
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PrescriptionLine'
+          readOnly: true
+        allergy_alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllergyAlert'
+          readOnly: true
+          description: Lignes qui correspondent à une allergie du patient (RG-18).
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - allergy_alerts
+      - cancel_reason
+      - cancelled_at
+      - consultation
+      - created_at
+      - doctor
+      - doctor_name
+      - id
+      - lines
+      - number
+      - patient
+      - renewed_from
+      - status
+      - updated_at
+      - validated_at
+    PrescriptionCancelRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 300
+      required:
+      - reason
+      - version
+    PrescriptionConflictError:
+      type: object
+      description: |-
+        HTTP 409 of the prescription endpoints: the standard error, plus `alerts` on an allergy
+        alert (RG-18), or `modified_by`/`modified_at` on a stale version (RG-26, D-23).
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllergyAlert'
+        modified_by:
+          type: string
+        modified_at:
+          type: string
+          format: date-time
+      required:
+      - code
+      - fields
+      - message
+    PrescriptionCreateRequest:
+      type: object
+      properties:
+        consultation:
+          type: string
+          format: uuid
+        template:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - consultation
+    PrescriptionLine:
+      type: object
+      description: |-
+        Removes fields the requesting role may not see — they are absent, not null.
+
+        - Clinical fields (registered in `common.clinical.CLINICAL_FIELDS` for `Meta.model`) are
+          only for roles allowed `records.view_clinical` in the matrix — the doctor (RG-30).
+          Anyone else who *sends* one gets 403: per §3.2 they have no
+          right to write clinical data, so the request is refused rather than silently trimmed.
+        - `Meta.role_field_whitelist = {Role.RESPONSABLE: [...]}` keeps only the listed fields for
+          that role, e.g. a patient embedded in the agenda or an invoice (D-10).
+
+        Without a request in the context the serializer fails closed (treated as a non-doctor).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+        medication:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Médicament
+        medication_name:
+          type: string
+          nullable: true
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+          title: Libellé libre
+        dosage:
+          type: string
+          readOnly: true
+        form:
+          type: string
+          readOnly: true
+          title: Forme
+        posology:
+          type: string
+          readOnly: true
+          title: Posologie
+        duration_days:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Durée (jours)
+        quantity:
+          type: integer
+          readOnly: true
+          title: Quantité
+        display_name:
+          type: string
+          readOnly: true
+        override_justification:
+          type: string
+          readOnly: true
+          title: Justification de l’alerte allergie
+      required:
+      - display_name
+      - dosage
+      - duration_days
+      - form
+      - id
+      - label
+      - medication
+      - medication_name
+      - override_justification
+      - position
+      - posology
+      - quantity
+    PrescriptionLineInputRequest:
+      type: object
+      description: 'One line as sent by the client (EF-39): catalog medication or
+        free label.'
+      properties:
+        medication:
+          type: string
+          format: uuid
+          nullable: true
+        label:
+          type: string
+          default: ''
+          maxLength: 200
+        dosage:
+          type: string
+          default: ''
+          maxLength: 60
+        form:
+          type: string
+          default: ''
+          maxLength: 60
+        posology:
+          type: string
+          minLength: 1
+          maxLength: 300
+        duration_days:
+          type: integer
+          maximum: 365
+          minimum: 1
+          nullable: true
+        quantity:
+          type: integer
+          maximum: 999
+          minimum: 1
+          default: 1
+        override_justification:
+          type: string
+          default: ''
+          maxLength: 1000
+      required:
+      - posology
+    PrescriptionStatusEnum:
+      enum:
+      - draft
+      - validated
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Brouillon
+        * `validated` - Validée
+        * `cancelled` - Annulée
+    PrescriptionTemplate:
+      type: object
+      description: |-
+        Removes fields the requesting role may not see — they are absent, not null.
+
+        - Clinical fields (registered in `common.clinical.CLINICAL_FIELDS` for `Meta.model`) are
+          only for roles allowed `records.view_clinical` in the matrix — the doctor (RG-30).
+          Anyone else who *sends* one gets 403: per §3.2 they have no
+          right to write clinical data, so the request is refused rather than silently trimmed.
+        - `Meta.role_field_whitelist = {Role.RESPONSABLE: [...]}` keeps only the listed fields for
+          that role, e.g. a patient embedded in the agenda or an invoice (D-10).
+
+        Without a request in the context the serializer fails closed (treated as a non-doctor).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Nom
+        is_archived:
+          type: boolean
+          readOnly: true
+          title: Archivé
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateLine'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - created_at
+      - id
+      - is_archived
+      - lines
+      - name
+      - updated_at
+    PrescriptionVersionRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - version
     RecordExport:
       type: object
       properties:
@@ -8611,6 +9889,15 @@ components:
       - timeline
       - treatments
       - vitals
+    RenewRequest:
+      type: object
+      properties:
+        consultation:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'Consultation de la nouvelle ordonnance (par défaut : celle
+            de l’originale).'
     RoleChangeRequest:
       type: object
       description: 'Body of the status actions: the version the client read (RG-26).'
@@ -8854,6 +10141,92 @@ components:
       - changed_by_name
       - from_status
       - to_status
+    TemplateCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineInputRequest'
+          maxItems: 30
+          minItems: 1
+      required:
+      - lines
+      - name
+    TemplateLine:
+      type: object
+      description: |-
+        Removes fields the requesting role may not see — they are absent, not null.
+
+        - Clinical fields (registered in `common.clinical.CLINICAL_FIELDS` for `Meta.model`) are
+          only for roles allowed `records.view_clinical` in the matrix — the doctor (RG-30).
+          Anyone else who *sends* one gets 403: per §3.2 they have no
+          right to write clinical data, so the request is refused rather than silently trimmed.
+        - `Meta.role_field_whitelist = {Role.RESPONSABLE: [...]}` keeps only the listed fields for
+          that role, e.g. a patient embedded in the agenda or an invoice (D-10).
+
+        Without a request in the context the serializer fails closed (treated as a non-doctor).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+        medication:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Médicament
+        medication_name:
+          type: string
+          nullable: true
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+          title: Libellé libre
+        dosage:
+          type: string
+          readOnly: true
+        form:
+          type: string
+          readOnly: true
+          title: Forme
+        posology:
+          type: string
+          readOnly: true
+          title: Posologie
+        duration_days:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Durée (jours)
+        quantity:
+          type: integer
+          readOnly: true
+          title: Quantité
+        display_name:
+          type: string
+          readOnly: true
+      required:
+      - display_name
+      - dosage
+      - duration_days
+      - form
+      - id
+      - label
+      - medication
+      - medication_name
+      - position
+      - posology
+      - quantity
     TimelineEntry:
       type: object
       properties:

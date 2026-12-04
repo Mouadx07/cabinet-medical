@@ -17,7 +17,8 @@ from common.seed import PATIENT_COUNT, patient_rows, run_seed, stable_id
 from consultations.models import Consultation, ConsultationStatus
 from patients.models import Patient, PatientStatus
 from patients.services import find_duplicates, merge_patients
-from records.models import Allergy, Antecedent
+from prescriptions.models import Medication, Prescription, PrescriptionLine
+from records.models import Allergy, Antecedent, CurrentTreatment
 from scheduling.models import Appointment, AppointmentStatusHistory
 from settings_app.models import (
     Act,
@@ -56,6 +57,10 @@ SEEDED_MODELS: list[type[Model]] = [
     Consultation,
     Antecedent,
     Allergy,
+    Medication,
+    Prescription,
+    PrescriptionLine,
+    CurrentTreatment,
 ]
 # Fingerprint of the 200 generated patients: changes only if the generator or its lists change.
 PATIENTS_SHA256 = "d82c078335c7be500cc4d6d67152a7ba26fbea2a66e38f4b65e062f05c081985"
@@ -383,3 +388,30 @@ def test_rg16_seed_never_changes_a_finalized_consultation_and_keeps_doctors_ones
     consultation_again = Consultation.objects.get(pk=consultation.pk)
     assert consultation_again.version == consultation.version
     assert consultation_again.systolic == consultation.systolic
+
+
+def test_t37_seed_gives_validated_prescriptions_without_allergy_conflicts(
+    demo_password: str,
+) -> None:
+    from prescriptions.services import prescription_alerts
+
+    seed()
+
+    prescriptions = Prescription.objects.select_related("consultation__patient")
+    assert prescriptions.count() > 20
+    assert not prescriptions.exclude(status="validated").exists()
+    numbers = list(prescriptions.order_by("validated_at", "id").values_list("number", flat=True))
+    assert len(set(numbers)) == len(numbers)
+    assert all(str(number).startswith("ORD-") for number in numbers)
+    assert Medication.objects.filter(is_active=True).count() >= 50
+    for prescription in prescriptions:
+        assert prescription.pk == stable_id("prescription", str(prescription.consultation_id))
+        assert prescription.lines.exists()
+        assert prescription_alerts(prescription) == []  # RG-18: no demo override
+    # EF-21: each line of a validated prescription is a current treatment.
+    from_prescriptions = CurrentTreatment.objects.filter(prescription_line__isnull=False)
+    assert from_prescriptions.count() == PrescriptionLine.objects.count()
+
+    report = run_seed(demo_password, SEED_TODAY)
+
+    assert "prescriptions" not in report.created

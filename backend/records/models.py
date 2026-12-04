@@ -96,12 +96,21 @@ class Allergy(RecordEntry):
 
 
 class CurrentTreatment(RecordEntry):
-    """EF-21: entered by hand here; T-37 adds the entries of validated prescriptions."""
+    """EF-21: entered by hand, or added by a validated prescription (T-37), one per line;
+    cancelling the prescription archives them."""
 
     medication = models.CharField("médicament", max_length=200)
     dosage = models.CharField("posologie", max_length=200, blank=True)
     start_date = models.DateField("début")
     end_date = models.DateField("fin", null=True, blank=True)
+    prescription_line = models.ForeignKey(
+        "prescriptions.PrescriptionLine",
+        verbose_name="ligne d’ordonnance",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="current_treatments",
+    )
 
     class Meta:
         verbose_name = "traitement en cours"

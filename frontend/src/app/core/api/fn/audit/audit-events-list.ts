@@ -36,8 +36,11 @@ export interface AuditEventsList$Params {
  * * `user.unlock` - Déverrouillage de compte
  * * `ai.call` - Appel IA
  * * `record.update` - Modification d’un enregistrement
+ * * `prescription.validate` - Validation d’ordonnance
+ * * `prescription.cancel` - Annulation d’ordonnance
+ * * `prescription.allergy_override` - Alerte allergie outrepassée
  */
-  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.restore' | 'patient.update' | 'payment.record' | 'record.open' | 'record.update' | 'user.create' | 'user.deactivate' | 'user.reactivate' | 'user.role_change' | 'user.unlock' | 'user.update';
+  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.restore' | 'patient.update' | 'payment.record' | 'prescription.allergy_override' | 'prescription.cancel' | 'prescription.validate' | 'record.open' | 'record.update' | 'user.create' | 'user.deactivate' | 'user.reactivate' | 'user.role_change' | 'user.unlock' | 'user.update';
   actor?: string;
   date_from?: string;
   date_to?: string;
