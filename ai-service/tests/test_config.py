@@ -14,6 +14,7 @@ def clean_env(monkeypatch):
         "OLLAMA_MODEL",
         "OLLAMA_READ_TIMEOUT",
         "OLLAMA_CONNECT_TIMEOUT",
+        "AI_DRAFT_TIMEOUT",
     ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("AI_SERVICE_TOKEN", TEST_TOKEN)
@@ -27,18 +28,22 @@ def test_d29_settings_defaults(clean_env):
     assert settings.ollama_model == "qwen2.5:7b"
     assert settings.ollama_connect_timeout == 2.0
     assert settings.ollama_health_timeout == 2.0
-    assert settings.ollama_read_timeout == 60.0
+    # Raised from 60 s after the real qwen2.5:7b run of T-33 (97 s cold, 47 s warm).
+    assert settings.ollama_read_timeout == 120.0
+    assert settings.ai_draft_timeout == 120.0
     assert settings.ai_service_token.get_secret_value() == TEST_TOKEN
 
 
 def test_d29_settings_read_from_environment(clean_env):
-    clean_env.setenv("OLLAMA_READ_TIMEOUT", "120")
+    clean_env.setenv("OLLAMA_READ_TIMEOUT", "150")
+    clean_env.setenv("AI_DRAFT_TIMEOUT", "180")
     clean_env.setenv("OLLAMA_MODEL", "llama3.2:3b")
     clean_env.setenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
     settings = Settings()
 
-    assert settings.ollama_read_timeout == 120.0
+    assert settings.ollama_read_timeout == 150.0
+    assert settings.ai_draft_timeout == 180.0
     assert settings.ollama_model == "llama3.2:3b"
     assert settings.ollama_base_url == "http://localhost:11434"
 

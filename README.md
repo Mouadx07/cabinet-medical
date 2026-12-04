@@ -125,12 +125,13 @@ L’API expose `/api/health` ; le schéma OpenAPI et Swagger UI (`/api/schema`, 
 
 Service FastAPI (uvicorn) joignable **uniquement depuis Django** (IA-01) : aucun port publié, réseau interne plus un réseau de sortie pour joindre Ollama sur l’hôte (`host.docker.internal`). Toutes les routes `/v1/*` exigent l’en-tête `X-Service-Token` (valeur de `AI_SERVICE_TOKEN`, 32 caractères minimum ; sans elle le service refuse de démarrer).
 
-| Variable              | Défaut                              | Rôle                                                    |
-| --------------------- | ----------------------------------- | ------------------------------------------------------- |
-| `AI_SERVICE_TOKEN`    | — (obligatoire)                     | Jeton partagé avec Django                               |
-| `OLLAMA_BASE_URL`     | `http://host.docker.internal:11434` | Ollama natif sur l’hôte (D-29)                          |
-| `OLLAMA_MODEL`        | `qwen2.5:7b`                        | Modèle utilisé                                          |
-| `OLLAMA_READ_TIMEOUT` | `60`                                | Attente maximale d’une génération (s) ; connexion : 2 s |
+| Variable              | Défaut                              | Rôle                                                     |
+| --------------------- | ----------------------------------- | -------------------------------------------------------- |
+| `AI_SERVICE_TOKEN`    | — (obligatoire)                     | Jeton partagé avec Django                                |
+| `OLLAMA_BASE_URL`     | `http://host.docker.internal:11434` | Ollama natif sur l’hôte (D-29)                           |
+| `OLLAMA_MODEL`        | `qwen2.5:7b`                        | Modèle utilisé                                           |
+| `OLLAMA_READ_TIMEOUT` | `120`                               | Attente maximale d’une génération (s) ; connexion : 2 s  |
+| `AI_DRAFT_TIMEOUT`    | `120`                               | Durée maximale d’un brouillon SOAP, reprise comprise (s) |
 
 - `GET /health` (sans jeton, pour le contrôle de santé du conteneur) répond toujours 200 : `{"status":"ok","ollama":"up"|"down","model":"…"}`. Ollama arrêté n’empêche jamais le service de démarrer (IA-04).
 - Journaux JSON sur une ligne, avec identifiant de requête ; pour chaque appel au modèle : modèle, version, version du prompt, durée, jetons et résultat, **jamais le contenu** (IA-07).

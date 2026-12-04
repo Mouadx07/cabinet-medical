@@ -116,7 +116,8 @@ services:
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?AI_SERVICE_TOKEN manquant dans .env (lancer make up)}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
-      OLLAMA_READ_TIMEOUT: ${OLLAMA_READ_TIMEOUT:-60}
+      OLLAMA_READ_TIMEOUT: ${OLLAMA_READ_TIMEOUT:-120}
+      AI_DRAFT_TIMEOUT: ${AI_DRAFT_TIMEOUT:-120}
     # No `ports`: reachable only from the backend on the internal network (IA-01, D-29).
     expose: ['8001']
     extra_hosts:
