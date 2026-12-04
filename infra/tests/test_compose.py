@@ -89,6 +89,7 @@ def test_ia05_ai_service_gets_no_database_or_django_secret(services: dict[str, A
         "OLLAMA_BASE_URL",
         "OLLAMA_MODEL",
         "OLLAMA_READ_TIMEOUT",
+        "AI_DRAFT_TIMEOUT",
     }
 
 
