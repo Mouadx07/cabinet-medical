@@ -6,6 +6,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# OS_PATCH_DATE: CI passes the build date so the cached upgrade layer (BuildKit `type=gha`)
+# is rebuilt at least once a day and picks up fixes published since (ENF-09).
+ARG OS_PATCH_DATE
 # OS security fixes released after the base image was published (ENF-09, Trivy in CI).
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
