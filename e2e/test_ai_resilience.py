@@ -126,8 +126,10 @@ def test_ca06_ia04_ollama_unreachable_alters_no_data(
     expect(page).to_have_url(WORKSPACE)
     consultation_id = page.url.rsplit("/", 1)[-1]
     workspace = ConsultationPage(page)
-    page.get_by_label("Motif").fill("Douleur abdominale")
-    page.get_by_label("Anamnèse").fill("Douleur epigastrique depuis 2 jours, sans vomissement.")
+    page.get_by_label("Motif", exact=True).fill("Douleur abdominale")
+    page.get_by_label("Anamnèse", exact=True).fill(
+        "Douleur epigastrique depuis 2 jours, sans vomissement."
+    )
     workspace.wait_for_autosave()
     before = snapshot(consultation_id)
 
@@ -140,15 +142,15 @@ def test_ca06_ia04_ollama_unreachable_alters_no_data(
         "Assistant indisponible, vos notes sont conservées."
     )
     expect(workspace.assistant.get_by_role("button", name="Réessayer")).to_be_visible()
-    expect(page.get_by_label("Anamnèse")).to_have_value(
+    expect(page.get_by_label("Anamnèse", exact=True)).to_have_value(
         "Douleur epigastrique depuis 2 jours, sans vomissement."
     )
 
     # Nothing changed in the database, and the reloaded workspace shows the same draft.
     assert snapshot(consultation_id) == before
     page.reload()
-    expect(page.get_by_label("Motif")).to_have_value("Douleur abdominale")
-    expect(page.get_by_label("Anamnèse")).to_have_value(
+    expect(page.get_by_label("Motif", exact=True)).to_have_value("Douleur abdominale")
+    expect(page.get_by_label("Anamnèse", exact=True)).to_have_value(
         "Douleur epigastrique depuis 2 jours, sans vomissement."
     )
     workspace.expect_draft()

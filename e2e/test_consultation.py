@@ -125,8 +125,8 @@ def test_ef36_close_tab_mid_edit_reopen_nothing_lost(
 ):
     page = doctor_page
     url = open_new_consultation(page, case)
-    page.get_by_label("Motif").fill("Suivi tension")
-    page.get_by_label("Anamnèse").fill("Céphalées matinales depuis une semaine.")
+    page.get_by_label("Motif", exact=True).fill("Suivi tension")
+    page.get_by_label("Anamnèse", exact=True).fill("Céphalées matinales depuis une semaine.")
     page.get_by_label("Systolique (mmHg)").fill("145")
     page.get_by_label("Diastolique (mmHg)").fill("92")
     # EF-35: the abnormal blood pressure is highlighted as typed.
@@ -142,8 +142,8 @@ def test_ef36_close_tab_mid_edit_reopen_nothing_lost(
     record_console_errors(reopened, console_errors)
     try:
         reopened.goto(url)
-        expect(reopened.get_by_label("Motif")).to_have_value("Suivi tension")
-        expect(reopened.get_by_label("Anamnèse")).to_have_value(
+        expect(reopened.get_by_label("Motif", exact=True)).to_have_value("Suivi tension")
+        expect(reopened.get_by_label("Anamnèse", exact=True)).to_have_value(
             "Céphalées matinales depuis une semaine."
         )
         expect(reopened.get_by_label("Systolique (mmHg)")).to_have_value("145")
@@ -168,8 +168,8 @@ def test_ef37_finalize_makes_fields_read_only(
 ):
     page = doctor_page
     open_new_consultation(page, case)
-    page.get_by_label("Motif").fill("Certificat de sport")
-    page.get_by_label("Conduite à tenir").fill("Apte au sport.")
+    page.get_by_label("Motif", exact=True).fill("Certificat de sport")
+    page.get_by_label("Conduite à tenir", exact=True).fill("Apte au sport.")
 
     page.get_by_role("button", name="Finaliser", exact=True).click()
     dialog = page.get_by_role("alertdialog", name="Finaliser la consultation ?")
@@ -182,13 +182,13 @@ def test_ef37_finalize_makes_fields_read_only(
     expect(page.get_by_test_id("finalized-banner")).to_contain_text("Consultation finalisée le")
     for label in ("Motif", "Conduite à tenir", "Systolique (mmHg)", "Poids (kg)"):
         expect(page.get_by_label(label)).not_to_be_editable()
-    expect(page.get_by_label("Conduite à tenir")).to_have_value("Apte au sport.")
+    expect(page.get_by_label("Conduite à tenir", exact=True)).to_have_value("Apte au sport.")
     expect(page.get_by_role("button", name="Finaliser", exact=True)).to_have_count(0)
 
     # Still locked after a reload (the server holds it).
     page.reload()
-    expect(page.get_by_label("Motif")).not_to_be_editable()
-    expect(page.get_by_label("Motif")).to_have_value("Certificat de sport")
+    expect(page.get_by_label("Motif", exact=True)).not_to_be_editable()
+    expect(page.get_by_label("Motif", exact=True)).to_have_value("Certificat de sport")
     assert console_errors == []
 
 
@@ -260,9 +260,9 @@ def test_rg19_accept_two_sections_reject_one_consultation_stays_draft(
 
     page.route(AI_ROUTE, answer)
     url = open_new_consultation(page, case)
-    page.get_by_label("Motif").fill("Suivi HTA")
-    page.get_by_label("Anamnèse").fill("cephalees matinales 1 sem")
-    page.get_by_label("Conduite à tenir").fill("bilan renal")
+    page.get_by_label("Motif", exact=True).fill("Suivi HTA")
+    page.get_by_label("Anamnèse", exact=True).fill("cephalees matinales 1 sem")
+    page.get_by_label("Conduite à tenir", exact=True).fill("bilan renal")
     page.get_by_label("Diagnostic", exact=True).fill("HTA mal controlee")
 
     panel = page.get_by_role("complementary", name="Assistant IA")
@@ -279,8 +279,12 @@ def test_rg19_accept_two_sections_reject_one_consultation_stays_draft(
     expect(panel.get_by_test_id("ai-progress")).to_have_text("2 / 4 acceptées")
     expect(panel.get_by_test_id("ai-section-subjectif")).to_have_attribute("data-state", "accepted")
     expect(panel.get_by_test_id("ai-section-analyse")).to_have_attribute("data-state", "rejected")
-    expect(page.get_by_label("Anamnèse")).to_have_value(SOAP_DRAFT["draft"]["subjectif"])
-    expect(page.get_by_label("Conduite à tenir")).to_have_value(SOAP_DRAFT["draft"]["plan"])
+    expect(page.get_by_label("Anamnèse", exact=True)).to_have_value(
+        SOAP_DRAFT["draft"]["subjectif"]
+    )
+    expect(page.get_by_label("Conduite à tenir", exact=True)).to_have_value(
+        SOAP_DRAFT["draft"]["plan"]
+    )
     # The rejected section left the doctor's own diagnosis as typed.
     expect(page.get_by_label("Diagnostic", exact=True)).to_have_value("HTA mal controlee")
     expect(page.locator("#note-anamnesis-tag")).to_have_text("Issu d’un brouillon IA")
@@ -293,7 +297,9 @@ def test_rg19_accept_two_sections_reject_one_consultation_stays_draft(
         re.compile(r"Enregistré à \d{2}:\d{2}"), timeout=15_000
     )
     page.goto(url)
-    expect(page.get_by_label("Anamnèse")).to_have_value(SOAP_DRAFT["draft"]["subjectif"])
+    expect(page.get_by_label("Anamnèse", exact=True)).to_have_value(
+        SOAP_DRAFT["draft"]["subjectif"]
+    )
     expect(page.locator("#note-anamnesis-tag")).to_have_text("Issu d’un brouillon IA")
     expect(page.locator("#note-plan-tag")).to_have_text("Issu d’un brouillon IA")
     expect(page.get_by_role("button", name="Finaliser", exact=True)).to_be_enabled()
@@ -319,14 +325,14 @@ def test_ia04_unavailable_assistant_keeps_the_notes(
         ),
     )
     open_new_consultation(page, case)
-    page.get_by_label("Anamnèse").fill("Toux sèche depuis 3 jours.")
+    page.get_by_label("Anamnèse", exact=True).fill("Toux sèche depuis 3 jours.")
     panel = page.get_by_role("complementary", name="Assistant IA")
     panel.get_by_role("button", name="Générer le brouillon").click()
 
     expect(panel.get_by_role("alert")).to_contain_text(
         "Assistant indisponible, vos notes sont conservées."
     )
-    expect(page.get_by_label("Anamnèse")).to_have_value("Toux sèche depuis 3 jours.")
+    expect(page.get_by_label("Anamnèse", exact=True)).to_have_value("Toux sèche depuis 3 jours.")
     expect(panel.get_by_role("button", name="Réessayer")).to_be_visible()
     # Chromium logs the mocked 503 itself; nothing else may fail.
     assert [e for e in console_errors if "status of 503" not in e] == []
