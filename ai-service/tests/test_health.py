@@ -9,29 +9,52 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
-from tests.conftest import TAGS, TEST_TOKEN
+from tests.conftest import PS_GPU, TAGS, TEST_TOKEN
+
+# Dictation fields of `/health` on a CPU host with no model downloaded (T-51).
+WHISPER_CPU = {
+    "whisper_model": "faster-whisper-small",
+    "whisper_status": "missing",
+    "whisper_device": "cpu",
+    "whisper_compute_type": "int8",
+}
 
 
 def test_ia04_health_reports_ollama_up(client, ollama_mock):
     ollama_mock.get("/api/tags").respond(200, json=TAGS)
+    ollama_mock.get("/api/ps").respond(200, json=PS_GPU)
 
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "ollama": "up", "model": "qwen2.5:7b"}
+    assert response.json() == {
+        "status": "ok",
+        "ollama": "up",
+        "model": "qwen2.5:7b",
+        "ollama_processor": "gpu",
+        **WHISPER_CPU,
+    }
 
 
 def test_ia04_health_ollama_unreachable_returns_200_down(client, ollama_mock):
     ollama_mock.get("/api/tags").mock(side_effect=httpx.ConnectError("refused"))
+    ollama_mock.get("/api/ps").mock(side_effect=httpx.ConnectError("refused"))
 
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "ollama": "down", "model": "qwen2.5:7b"}
+    assert response.json() == {
+        "status": "ok",
+        "ollama": "down",
+        "model": "qwen2.5:7b",
+        "ollama_processor": "unavailable",
+        **WHISPER_CPU,
+    }
 
 
 def test_ia04_health_ollama_timeout_returns_200_down(client, ollama_mock):
     ollama_mock.get("/api/tags").mock(side_effect=httpx.ReadTimeout("slow"))
+    ollama_mock.get("/api/ps").mock(side_effect=httpx.ReadTimeout("slow"))
 
     response = client.get("/health")
 
@@ -41,6 +64,7 @@ def test_ia04_health_ollama_timeout_returns_200_down(client, ollama_mock):
 
 def test_ia04_health_ollama_error_status_returns_200_down(client, ollama_mock):
     ollama_mock.get("/api/tags").respond(500, text="boom")
+    ollama_mock.get("/api/ps").respond(500, text="boom")
 
     response = client.get("/health")
 
@@ -50,6 +74,7 @@ def test_ia04_health_ollama_error_status_returns_200_down(client, ollama_mock):
 
 def test_ia04_health_ollama_garbage_body_returns_200_down(client, ollama_mock):
     ollama_mock.get("/api/tags").respond(200, text="not json")
+    ollama_mock.get("/api/ps").respond(200, text="not json")
 
     assert client.get("/health").json()["ollama"] == "down"
 
@@ -60,6 +85,7 @@ def test_ia04_health_hung_ollama_answers_down_under_3s(client, ollama_mock):
         return httpx.Response(200, json=TAGS)
 
     ollama_mock.get("/api/tags").mock(side_effect=hang)
+    ollama_mock.get("/api/ps").mock(side_effect=hang)
 
     started = time.perf_counter()
     response = client.get("/health")

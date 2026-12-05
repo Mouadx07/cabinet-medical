@@ -1,5 +1,6 @@
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 
@@ -16,6 +17,7 @@ import { aPatient } from '../patients/testing/patients-fixtures';
 import { ConsultationWorkspacePage } from './consultation-workspace.page';
 import { CONSULTATION_ID, PATIENT_ID, aConsultation } from './testing/consultation-fixtures';
 import { aSoapDraftResponse } from './ai/testing/soap-draft-fixtures';
+import { DictationButton } from './ai/dictation-button';
 
 const text = fr.pages.consultations;
 const URL = `/api/consultations/${CONSULTATION_ID}`;
@@ -610,5 +612,104 @@ describe('ConsultationWorkspacePage (EF-33 → EF-37, RG-15, RG-16, RG-26, D-42)
     await open(aConsultation({ doctor: 'someone-else', doctor_name: 'Dr Alaoui' }));
     expect(root.querySelector('[data-testid="prescribe"]')).toBeNull();
     expect(root.querySelector('[data-testid="document-write"]')).toBeNull();
+  });
+
+  // --- T-51 dictation (M-15, IA-F2, IA-10) -------------------------------------------------
+
+  function dictation(): DictationButton | null {
+    const found = fixture.debugElement.query(By.directive(DictationButton));
+    return found ? (found.componentInstance as DictationButton) : null;
+  }
+
+  /** What the « Dicter » button emits once the server has transcribed the recording. */
+  async function dictate(spoken: string): Promise<void> {
+    const button = dictation();
+    expect(button).not.toBeNull();
+    button?.transcribed.emit(spoken);
+    await done();
+  }
+
+  it('test_ia_f2_dicter_button_sits_in_the_notes_heading', async () => {
+    await open();
+    const notes = query(root, '[data-testid="notes"]');
+    expect(notes.querySelector('[data-testid="dictation-start"]')).not.toBeNull();
+    expect(query(root, '[data-testid="dictation-start"]').getAttribute('aria-label')).toBe(
+      text.dictation.startLabel(text.notes.anamnesis),
+    );
+  });
+
+  it('test_ia_f2_dictated_text_is_inserted_at_the_cursor_and_autosaved', async () => {
+    await open(aConsultation({ plan: 'Bilan rénal. Contrôle 4 sem.' }));
+    const plan = input('note-plan') as unknown as HTMLTextAreaElement;
+    plan.dispatchEvent(new Event('focus'));
+    plan.setSelectionRange(12, 12);
+    await done();
+    expect(query(root, '[data-testid="dictation-start"]').getAttribute('aria-label')).toBe(
+      text.dictation.startLabel(text.notes.plan),
+    );
+
+    await dictate('Ionogramme sanguin.');
+
+    const value = 'Bilan rénal. Ionogramme sanguin. Contrôle 4 sem.';
+    expect(plan.value).toBe(value);
+    expect(success).toHaveBeenCalledWith(text.dictation.inserted(text.notes.plan));
+    // Dictation is the doctor's own text: never tagged as an AI draft (RG-19).
+    expect(root.querySelector('#note-plan-tag')).toBeNull();
+    await tick();
+    const request = patch();
+    expect(request.request.body).toEqual({ version: 1, plan: value });
+    request.flush(aConsultation({ plan: value, version: 2 }));
+    await done();
+  });
+
+  it('test_ia_f2_selected_text_is_replaced_by_the_dictation', async () => {
+    await open(aConsultation({ examination: 'TA 120/80, FC 70.' }));
+    const exam = input('note-examination') as unknown as HTMLTextAreaElement;
+    exam.dispatchEvent(new Event('focus'));
+    exam.setSelectionRange(3, 9);
+    await done();
+
+    await dictate('145/92');
+
+    expect(exam.value).toBe('TA 145/92, FC 70.');
+    await tick();
+    patch().flush(aConsultation({ version: 2 }));
+    await done();
+  });
+
+  it('test_ia_f2_without_a_cursor_the_text_goes_at_the_end_of_anamnese', async () => {
+    await open(aConsultation({ anamnesis: 'Toux sèche.' }));
+
+    await dictate('Depuis trois jours.');
+
+    expect(input('note-anamnesis').value).toBe('Toux sèche. Depuis trois jours.');
+    await tick();
+    patch().flush(aConsultation({ version: 2 }));
+    await done();
+  });
+
+  it('test_ia_f2_icd10_code_never_receives_dictation', async () => {
+    await open(aConsultation({ anamnesis: '' }));
+    input('note-icd10_code').dispatchEvent(new Event('focus'));
+    await done();
+
+    await dictate('Céphalées.');
+
+    expect(input('note-icd10_code').value).toBe('');
+    expect(input('note-anamnesis').value).toBe('Céphalées.');
+    await tick();
+    patch().flush(aConsultation({ version: 2 }));
+    await done();
+  });
+
+  it('test_ia_f2_no_dictation_on_a_finalized_or_another_doctors_consultation', async () => {
+    await open(aConsultation({ status: 'finalized', finalized_at: '2026-12-01T10:00:00Z' }));
+    expect(dictation()).toBeNull();
+    expect(root.querySelector('[data-testid="dictation-start"]')).toBeNull();
+  });
+
+  it('test_ia_f2_no_dictation_for_another_doctor', async () => {
+    await open(aConsultation({ doctor: 'someone-else', doctor_name: 'Dr Alaoui' }));
+    expect(dictation()).toBeNull();
   });
 });

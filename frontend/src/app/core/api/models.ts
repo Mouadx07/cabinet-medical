@@ -200,6 +200,7 @@ export type { TemplateCreateRequest } from './models/template-create-request';
 export type { TemplateLine } from './models/template-line';
 export type { TimelineEntry } from './models/timeline-entry';
 export type { TimelineEntryKindEnum } from './models/timeline-entry-kind-enum';
+export type { TranscriptionResponse } from './models/transcription-response';
 export type { TrendPoint } from './models/trend-point';
 export type { User } from './models/user';
 export type { UserCreateRequest } from './models/user-create-request';

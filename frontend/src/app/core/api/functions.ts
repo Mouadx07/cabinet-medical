@@ -91,6 +91,8 @@ export type { ConsultationsPartialUpdate$Params as ConsultationsPartialUpdate$Pa
 export { consultationsPartialUpdate as consultationsPartialUpdate } from './fn/consultations/consultations-partial-update';
 export type { ConsultationsAiSoapDraft$Params as ConsultationsAiSoapDraft$Params } from './fn/consultations/consultations-ai-soap-draft';
 export { consultationsAiSoapDraft as consultationsAiSoapDraft } from './fn/consultations/consultations-ai-soap-draft';
+export type { ConsultationsAiTranscribe$Params as ConsultationsAiTranscribe$Params } from './fn/consultations/consultations-ai-transcribe';
+export { consultationsAiTranscribe as consultationsAiTranscribe } from './fn/consultations/consultations-ai-transcribe';
 export type { ConsultationsAmendmentsCreate$Params as ConsultationsAmendmentsCreate$Params } from './fn/consultations/consultations-amendments-create';
 export { consultationsAmendmentsCreate as consultationsAmendmentsCreate } from './fn/consultations/consultations-amendments-create';
 export type { ConsultationsFinalize$Params as ConsultationsFinalize$Params } from './fn/consultations/consultations-finalize';

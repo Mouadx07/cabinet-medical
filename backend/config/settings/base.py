@@ -199,6 +199,8 @@ AI_SERVICE_CONNECT_TIMEOUT = 2.0
 AI_SERVICE_READ_TIMEOUT = float(env("AI_SERVICE_READ_TIMEOUT", "130"))
 # IA-08: AI calls per minute and per user (counter in the Redis cache, like D-22).
 AI_THROTTLE_RATE = env("AI_THROTTLE_RATE", "10/min")
+# Dictation (T-51, D-59): one recording ≤ 60 s; same body cap as the ai-service (3 MiB).
+AI_TRANSCRIBE_MAX_BYTES = 3 * 1024 * 1024
 
 # --- E-mail (Mailpit in dev, D-28) ---------------------------------------------------------
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"

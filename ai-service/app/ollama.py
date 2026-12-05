@@ -19,6 +19,8 @@ from app.config import Settings
 logger = logging.getLogger("medicab_ai.ollama")
 
 OllamaStatus = Literal["up", "down"]
+# Where Ollama keeps the configured model, from `/api/ps` (`size_vram` vs `size`).
+OllamaProcessor = Literal["gpu", "cpu", "mixed", "not_loaded", "unavailable"]
 MODEL_VERSION_LENGTH = 12
 
 
@@ -107,6 +109,22 @@ class OllamaClient:
         self._remember_version(models)
         return "up"
 
+    async def processor(self) -> OllamaProcessor:
+        """GPU, CPU or both for the loaded model (`/api/ps`), for `/health`. Never raises."""
+        try:
+            async with asyncio.timeout(self._health_budget):
+                response = await self._http.get("/api/ps", timeout=self._health_timeout)
+            response.raise_for_status()
+            models = response.json().get("models", [])
+        except (httpx.HTTPError, TimeoutError, ValueError, AttributeError):
+            return "unavailable"
+        if not isinstance(models, list):
+            return "unavailable"
+        for entry in models:
+            if isinstance(entry, dict) and self.model in (entry.get("name"), entry.get("model")):
+                return _processor(entry.get("size"), entry.get("size_vram"))
+        return "not_loaded"
+
     async def model_version(self) -> str | None:
         """Short digest of the configured model, cached; None when unknown. Never raises."""
         if self._model_version is None:
@@ -177,6 +195,15 @@ class OllamaClient:
 
 def _elapsed_ms(started: float) -> int:
     return round((time.perf_counter() - started) * 1000)
+
+
+def _processor(size: object, size_vram: object) -> OllamaProcessor:
+    total, vram = _int_or_none(size), _int_or_none(size_vram)
+    if total is None or vram is None:
+        return "unavailable"
+    if vram <= 0:
+        return "cpu"
+    return "gpu" if vram >= total else "mixed"
 
 
 def _int_or_none(value: object) -> int | None:

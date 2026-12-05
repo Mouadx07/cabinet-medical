@@ -15,6 +15,7 @@ from django.utils import timezone
 class AICallResult(models.TextChoices):
     SUCCESS = "success", "Succès"
     INVALID_OUTPUT = "invalid_output", "Réponse invalide"
+    INVALID_INPUT = "invalid_input", "Entrée refusée"
     UNAVAILABLE = "unavailable", "Service indisponible"
     TIMEOUT = "timeout", "Délai dépassé"
     ERROR = "error", "Erreur"

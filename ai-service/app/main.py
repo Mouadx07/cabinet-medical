@@ -4,8 +4,10 @@
   Ollama is reachable but never fails because of it (D-29, IA-04).
 - `/v1/*`: business routes, all behind the `X-Service-Token` dependency (IA-01).
 - `POST /v1/soap-draft`: SOAP draft from the doctor's notes (§7.2, §7.3, T-33).
+- `POST /v1/transcribe`: French dictation, raw audio body, never stored (T-51, IA-10).
 """
 
+import asyncio
 import logging
 import re
 import time
@@ -15,14 +17,18 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
+from pydantic import BaseModel
 
 from app.config import Settings, get_settings
-from app.errors import install_error_handlers
+from app.errors import ServiceError, install_error_handlers
 from app.logging_config import configure_logging
 from app.ollama import OllamaClient
 from app.prompts import SOAP_PROMPT_VERSION, load_prompt
 from app.security import require_service_token
 from app.soap import SoapDraftResponse, SoapRequest, generate_soap_draft
+from app.transcription import WhisperTranscriber
+
+AUDIO_CONTENT_TYPE = "application/octet-stream"
 
 REQUEST_ID_HEADER = "X-Request-ID"
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -36,6 +42,14 @@ def get_ollama(request: Request) -> OllamaClient:
 
 
 Ollama = Annotated[OllamaClient, Depends(get_ollama)]
+
+
+def get_transcriber(request: Request) -> WhisperTranscriber:
+    transcriber: WhisperTranscriber = request.app.state.transcriber
+    return transcriber
+
+
+Transcriber = Annotated[WhisperTranscriber, Depends(get_transcriber)]
 
 v1 = APIRouter(prefix="/v1", dependencies=[Depends(require_service_token)])
 
@@ -52,6 +66,57 @@ async def soap_draft(payload: SoapRequest, request: Request, ollama: Ollama) -> 
     settings: Settings = request.app.state.settings
     prompt: str = request.app.state.soap_prompt
     return await generate_soap_draft(ollama, payload, prompt, settings.ai_draft_timeout)
+
+
+async def _read_audio(request: Request, limit: int) -> bytes:
+    """The raw body, in memory only and capped while it streams (never spooled to disk)."""
+    media_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if media_type != AUDIO_CONTENT_TYPE:
+        raise ServiceError(415, "unsupported_media_type")
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > limit:
+        raise ServiceError(413, "audio_too_large")
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > limit:
+            raise ServiceError(413, "audio_too_large")
+        chunks.append(chunk)
+    if size == 0:
+        raise ServiceError(422, "audio_empty")
+    return b"".join(chunks)
+
+
+class TranscriptMeta(BaseModel):
+    model: str
+    device: str
+    compute_type: str
+    audio_seconds: float
+    duration_ms: int
+
+
+class TranscribeResponse(BaseModel):
+    text: str
+    meta: TranscriptMeta
+
+
+@v1.post("/transcribe")
+async def transcribe(request: Request, transcriber: Transcriber) -> TranscribeResponse:
+    """Dictation (IA-F2): text only, inserted by the doctor; nothing is saved here (IA-10)."""
+    settings: Settings = request.app.state.settings
+    audio = await _read_audio(request, settings.transcribe_max_bytes)
+    result = await transcriber.transcribe(audio)
+    return TranscribeResponse(
+        text=result.text,
+        meta=TranscriptMeta(
+            model=result.model,
+            device=result.device,
+            compute_type=result.compute_type,
+            audio_seconds=result.audio_seconds,
+            duration_ms=result.duration_ms,
+        ),
+    )
 
 
 def _request_id(request: Request) -> str:
@@ -90,6 +155,8 @@ def create_app(settings: Settings) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.ollama = OllamaClient(settings)
+        if settings.whisper_prefetch:
+            app.state.transcriber.prefetch()
         try:
             yield
         finally:
@@ -104,14 +171,26 @@ def create_app(settings: Settings) -> FastAPI:
         openapi_url=None,
     )
     app.state.settings = settings
+    app.state.transcriber = WhisperTranscriber(settings)
     # Loaded once; a missing prompt file stops the service from starting.
     app.state.soap_prompt = load_prompt(SOAP_PROMPT_VERSION)
     install_error_handlers(app)
     app.middleware("http")(_log_request)
 
     @app.get("/health")
-    async def health(ollama: Ollama) -> dict[str, Any]:
-        return {"status": "ok", "ollama": await ollama.ping(), "model": ollama.model}
+    async def health(ollama: Ollama, transcriber: Transcriber) -> dict[str, Any]:
+        # Both probes share the same 2 s budget, in parallel (IA-04, D-29).
+        status, processor = await asyncio.gather(ollama.ping(), ollama.processor())
+        return {
+            "status": "ok",
+            "ollama": status,
+            "model": ollama.model,
+            "ollama_processor": processor if status == "up" else "unavailable",
+            "whisper_model": transcriber.model_name,
+            "whisper_status": transcriber.status,
+            "whisper_device": transcriber.device,
+            "whisper_compute_type": transcriber.compute_type,
+        }
 
     app.include_router(v1)
     return app

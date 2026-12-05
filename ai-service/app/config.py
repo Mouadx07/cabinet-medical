@@ -5,6 +5,7 @@ health timeouts are capped at 2 s so that "Ollama down" is known in under 3 s (I
 """
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -28,6 +29,22 @@ class Settings(BaseSettings):
     # Total budget of one SOAP draft, retry included (IA-06: p95 ≤ 20 s on the reference
     # machine). Keep it ≥ ollama_read_timeout, or a slow first attempt ends as `ai_timeout`.
     ai_draft_timeout: float = Field(default=120.0, gt=0)
+
+    # Dictation (T-51, IA-10, M-15): faster-whisper, French. `auto` picks CUDA when ctranslate2
+    # sees an NVIDIA GPU, otherwise the CPU (the reference machine has no GPU, cahier §7.4).
+    ai_device: Literal["auto", "cpu", "cuda"] = "auto"
+    whisper_model: str = "small"
+    # Named volume (D-59): downloaded once in the background, then used offline.
+    whisper_model_dir: str = "/models/whisper"
+    whisper_prefetch: bool = True
+    # 4 threads (faster-whisper's default). One per vCPU oversubscribes hyper-threaded hosts:
+    # 12 threads made a 11 s dictation take 21 s instead of 2.5 s in Docker on WSL2 (T-51).
+    whisper_cpu_threads: int = Field(default=4, ge=1)
+    # D-59: one dictation lasts at most 60 s, so IA-10 (≤ 1.5 x the audio) stays under
+    # Django's 130 s read timeout. The body cap leaves room for any browser codec.
+    transcribe_max_seconds: float = Field(default=60.0, gt=0)
+    transcribe_max_bytes: int = Field(default=3 * 1024 * 1024, gt=0)
+    transcribe_timeout: float = Field(default=120.0, gt=0)
 
     log_level: str = "INFO"
 

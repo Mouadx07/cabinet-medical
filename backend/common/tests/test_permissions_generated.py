@@ -78,6 +78,18 @@ SOAP_ANSWER = {
 }
 
 
+TRANSCRIPT_ANSWER = {
+    "text": "Toux sèche depuis trois jours.",
+    "meta": {
+        "model": "faster-whisper-small",
+        "device": "cpu",
+        "compute_type": "int8",
+        "audio_seconds": 4.2,
+        "duration_ms": 1500,
+    },
+}
+
+
 @pytest.fixture(autouse=True)
 def ai_service() -> Iterator[respx.MockRouter]:
     """The ai-service is always mocked in tests: an allowed doctor gets a SOAP draft (ai.use)."""
@@ -85,10 +97,15 @@ def ai_service() -> Iterator[respx.MockRouter]:
         router.post(f"{settings.AI_SERVICE_URL}/v1/soap-draft").mock(
             return_value=httpx.Response(200, json=SOAP_ANSWER)
         )
+        router.post(f"{settings.AI_SERVICE_URL}/v1/transcribe").mock(
+            return_value=httpx.Response(200, json=TRANSCRIPT_ANSWER)
+        )
         yield router
 
 
 def _call(client: APIClient, case: EndpointCase, url: str, caller):
+    if case.audio is not None:
+        return client.post(url, case.audio, content_type="application/octet-stream")
     payload = case.payload
     if case.make_payload is not None:
         payload = case.make_payload(_owner(case, caller))

@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 import pytest
+import yaml
 
 from conftest import ROOT
 
@@ -93,6 +94,8 @@ def test_ia05_ai_service_gets_no_database_or_django_secret(services: dict[str, A
         "OLLAMA_MODEL",
         "OLLAMA_READ_TIMEOUT",
         "AI_DRAFT_TIMEOUT",
+        "AI_DEVICE",
+        "WHISPER_MODEL",
     }
 
 
@@ -157,3 +160,64 @@ def test_d58_postgres_runs_as_postgres_without_gosu() -> None:
     dockerfile = (ROOT / "infra" / "postgres" / "Dockerfile").read_text(encoding="utf-8")
     assert "rm -f /usr/local/bin/gosu" in dockerfile
     assert re.search(r"^USER postgres$", dockerfile, re.MULTILINE)
+
+
+# T-51 / D-59: one `make up`, CUDA when an NVIDIA GPU is present, CPU otherwise.
+GPU_OVERRIDE = ROOT / "infra" / "compose" / "gpu.yml"
+
+
+def _gpu_override() -> dict[str, Any]:
+    data: dict[str, Any] = yaml.safe_load(GPU_OVERRIDE.read_text(encoding="utf-8"))
+    return data
+
+
+def test_ia10_base_compose_is_cpu_only(
+    compose: dict[str, Any], compose_dev: dict[str, Any]
+) -> None:
+    for stack in (compose, compose_dev):
+        text = yaml.safe_dump(stack)
+        assert "nvidia" not in text
+        assert "ENABLE_CUDA" not in text
+        for service in stack["services"].values():
+            assert "devices" not in service.get("deploy", {}).get("resources", {}).get(
+                "reservations", {}
+            )
+
+
+def test_ia10_ai_service_device_auto_and_model_volume(services: dict[str, Any]) -> None:
+    ai = services["ai-service"]
+    assert ai["environment"]["AI_DEVICE"] == "${AI_DEVICE:-auto}"
+    assert "whisper-models:/models" in ai["volumes"]
+
+
+def test_ia10_gpu_override_reserves_nvidia_and_builds_with_cuda() -> None:
+    override = _gpu_override()
+    assert set(override["services"]) == {"ai-service"}
+    ai = override["services"]["ai-service"]
+    assert ai["build"]["args"]["ENABLE_CUDA"] == "1"
+    [device] = ai["deploy"]["resources"]["reservations"]["devices"]
+    assert device == {"driver": "nvidia", "count": "all", "capabilities": ["gpu"]}
+    # Only the GPU: no port, network or environment change (D-28, D-29).
+    assert set(ai) == {"build", "deploy"}
+
+
+def test_ia10_make_adds_gpu_override_only_when_nvidia_smi_works() -> None:
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    assert re.search(
+        r"GPU := \$\(shell nvidia-smi -L >/dev/null 2>&1 && echo 1 \|\| echo 0\)", makefile
+    )
+    assert "GPU_COMPOSE := $(if $(filter 1,$(GPU)),-f infra/compose/gpu.yml,)" in makefile
+    assert "COMPOSE := docker compose -f compose.yaml $(GPU_COMPOSE)" in makefile
+    assert (
+        "COMPOSE_DEV := docker compose -f compose.yaml -f infra/compose/dev.yml $(GPU_COMPOSE)"
+        in makefile
+    )
+
+
+def test_ia10_ai_service_image_is_cpu_unless_enable_cuda() -> None:
+    dockerfile = (ROOT / "ai-service" / "Dockerfile").read_text(encoding="utf-8")
+    assert "ARG ENABLE_CUDA=0" in dockerfile
+    assert (
+        'if [ "$ENABLE_CUDA" = "1" ]; then pip install -r requirements-cuda.txt; fi' in dockerfile
+    )
+    assert "chown -R medicab /models" in dockerfile

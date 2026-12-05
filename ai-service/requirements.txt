@@ -7,3 +7,10 @@ pydantic==2.14.4
 pydantic-settings==2.16.3
 httpx==0.29.0
 uvicorn[standard]==0.55.0
+# Dictation (T-51, M-15, IA-10): local Whisper, French.
+faster-whisper==1.2.1
+# Transitive, pinned: ctranslate2 4.x needs CUDA 12 + cuDNN 9 on a GPU (Dockerfile ENABLE_CUDA).
+ctranslate2==4.9.2
+# Transitive (faster-whisper requires av>=11, unbounded): av 19 removed the `metadata_errors`
+# argument that faster-whisper 1.2.1 passes to av.open (TypeError on every decode).
+av==18.1.1

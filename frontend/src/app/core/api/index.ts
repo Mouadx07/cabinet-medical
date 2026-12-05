@@ -206,6 +206,7 @@ export type { TemplateCreateRequest } from './models/template-create-request';
 export type { TemplateLine } from './models/template-line';
 export type { TimelineEntry } from './models/timeline-entry';
 export type { TimelineEntryKindEnum } from './models/timeline-entry-kind-enum';
+export type { TranscriptionResponse } from './models/transcription-response';
 export type { TrendPoint } from './models/trend-point';
 export type { User } from './models/user';
 export type { UserCreateRequest } from './models/user-create-request';
@@ -305,6 +306,8 @@ export type { ConsultationsPartialUpdate$Params as ConsultationsPartialUpdate$Pa
 export { consultationsPartialUpdate as consultationsPartialUpdate } from './fn/consultations/consultations-partial-update';
 export type { ConsultationsAiSoapDraft$Params as ConsultationsAiSoapDraft$Params } from './fn/consultations/consultations-ai-soap-draft';
 export { consultationsAiSoapDraft as consultationsAiSoapDraft } from './fn/consultations/consultations-ai-soap-draft';
+export type { ConsultationsAiTranscribe$Params as ConsultationsAiTranscribe$Params } from './fn/consultations/consultations-ai-transcribe';
+export { consultationsAiTranscribe as consultationsAiTranscribe } from './fn/consultations/consultations-ai-transcribe';
 export type { ConsultationsAmendmentsCreate$Params as ConsultationsAmendmentsCreate$Params } from './fn/consultations/consultations-amendments-create';
 export { consultationsAmendmentsCreate as consultationsAmendmentsCreate } from './fn/consultations/consultations-amendments-create';
 export type { ConsultationsFinalize$Params as ConsultationsFinalize$Params } from './fn/consultations/consultations-finalize';
