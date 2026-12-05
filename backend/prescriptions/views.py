@@ -32,7 +32,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, extend_schema_view
-from rest_framework import mixins, status, viewsets
+from rest_framework import generics, mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
@@ -274,6 +274,12 @@ class MedicationViewSet(
 
     def get_queryset(self) -> QuerySet[Medication]:
         return Medication.objects.filter(is_active=True).order_by("dci", "strength", "form", "id")
+
+    def get_object(self) -> Medication:
+        """A catalogue entry has no author: the role check of `clinical_drafts.edit` (doctors
+        only) is the whole permission, so there is no object-level ownership check (T-46).
+        An unknown, inactive or malformed id is a 404."""
+        return generics.get_object_or_404(self.get_queryset(), pk=self.kwargs["pk"])
 
 
 @extend_schema_view(

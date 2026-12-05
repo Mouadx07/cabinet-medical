@@ -265,7 +265,7 @@ def _attachment(owner: User) -> Any:
 
 
 def _signed_download(owner: User) -> Any:
-    """`{obj}` becomes `<id>/download?token=…`: a link issued to the caller (EF-24)."""
+    """An attachment and a link issued to the caller (EF-24): `url_query` carries the token."""
     from types import SimpleNamespace
 
     from documents import links
@@ -273,7 +273,7 @@ def _signed_download(owner: User) -> Any:
 
     document = AttachmentFactory.create()
     token, _expires = links.make_token(document.pk, owner.pk)
-    return SimpleNamespace(pk=f"{document.pk}/download?token={token}")
+    return SimpleNamespace(pk=document.pk, url_query=f"token={token}")
 
 
 def _upload_payload(owner: User) -> dict[str, Any]:
@@ -439,6 +439,29 @@ def _new_invoice(owner: User) -> dict[str, Any]:
         "patient": str(PatientFactory.create().pk),
         "lines": [{"act": str(_billing_act().pk), "quantity": 1}],
     }
+
+
+# --- T-46 sweep: the endpoints no earlier task registered (CA-02, ENF-06) ----------------------
+
+
+def _medication(owner: User) -> Any:
+    from prescriptions.tests.factories import MedicationFactory
+
+    return MedicationFactory.create()
+
+
+def _certificate(owner: User) -> Any:
+    """A certificate issued in a consultation of a doctor (EF-42), printable by any doctor."""
+    from documents import services
+
+    consultation = _draft(_agenda_doctor(owner))
+    return services.issue_document(
+        consultation.doctor, consultation, "certificate_aptitude", purpose="la pratique du judo"
+    )
+
+
+SOAP_NOTES = {"notes": "Toux sèche depuis 3 jours, T° 38,2. Probable virose."}
+NEW_CERTIFICATE = {"type": "certificate_aptitude", "purpose": "la pratique du football"}
 
 
 ENDPOINT_CASES: list[EndpointCase] = [
@@ -653,7 +676,7 @@ ENDPOINT_CASES: list[EndpointCase] = [
         make_payload=_upload_payload,
     ),
     EndpointCase(RECORD_VIEW, "post", "/api/documents/{obj}/download-link", None, _attachment),
-    EndpointCase(RECORD_VIEW, "get", "/api/documents/{obj}", make_object=_signed_download),
+    EndpointCase(RECORD_VIEW, "get", "/api/documents/{obj}/download", make_object=_signed_download),
     EndpointCase(RECORD_EDIT, "post", "/api/documents/{obj}/archive", {"version": 1}, _attachment),
     EndpointCase(
         "patients.export_record", "get", "/api/patients/{obj}/export", make_object=_record_patient
@@ -796,4 +819,22 @@ ENDPOINT_CASES: list[EndpointCase] = [
         {"version": 1},
         _draft,
     ),
+    # T-46: endpoints no earlier task registered.
+    EndpointCase("audit.view", "get", "/api/audit/facets"),
+    # ai.use is « Oui » for every doctor (§3.2); the draft itself must be the caller's
+    # (clinical_drafts.edit): another doctor's draft is refused in common/tests/test_idor.py.
+    EndpointCase("ai.use", "post", "/api/consultations/{obj}/ai/soap-draft", SOAP_NOTES, _draft),
+    EndpointCase(
+        RECORD_VIEW, "get", "/api/prescriptions/{obj}/pdf", make_object=_prescription_validated
+    ),
+    EndpointCase("clinical_drafts.edit", "get", "/api/medications/{obj}", make_object=_medication),
+    EndpointCase(RECORD_VIEW, "get", "/api/consultations/{obj}/documents", make_object=_draft),
+    *_consultation_scoped(
+        "clinical_documents.finalize",
+        "post",
+        "/api/consultations/{obj}/documents",
+        NEW_CERTIFICATE,
+        _draft,
+    ),
+    EndpointCase(RECORD_VIEW, "get", "/api/documents/{obj}/pdf", make_object=_certificate),
 ]

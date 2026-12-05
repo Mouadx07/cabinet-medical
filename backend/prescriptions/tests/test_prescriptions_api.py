@@ -112,6 +112,25 @@ def test_ef39_medication_search_hides_inactive_entries(doctor_client):
     assert response.json()["results"] == []
 
 
+def test_ef39_any_doctor_reads_a_catalogue_medication_by_id(client_for, other_doctor, paracetamol):
+    """T-46 bug: the entry has no author, so the author check of drafting answered a 500."""
+    response = client_for(other_doctor).get(f"/api/medications/{paracetamol.pk}")
+
+    assert response.status_code == 200, response.content
+    assert response.json()["dci"] == "Paracétamol"
+
+
+def test_ef39_inactive_or_malformed_medication_id_is_404(doctor_client, paracetamol):
+    Medication.objects.filter(pk=paracetamol.pk).update(is_active=False)
+
+    inactive = doctor_client.get(f"/api/medications/{paracetamol.pk}")
+    malformed = doctor_client.get("/api/medications/pas-un-uuid")
+
+    assert inactive.status_code == 404
+    assert malformed.status_code == 404
+    assert malformed.json()["code"] == "not_found"
+
+
 # --- Create (EF-39, RG-17) ------------------------------------------------------------------
 
 
