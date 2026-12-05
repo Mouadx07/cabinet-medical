@@ -67,9 +67,12 @@ make seed
 
 - 5 comptes (tableau ci-dessous), profil des médecins avec leur INPE ;
 - le cabinet « Cabinet médical Al Amal » : horaires (lundi–vendredi 9 h–18 h avec pause, samedi 9 h–13 h), 10 actes, 3 types de rendez-vous reliés à leur acte, jours fériés marocains 2026–2027 ;
-- 200 patients (dossiers `P-2025-00001` à `P-2025-00200`), dont 2 archivés et 1 doublon suspecté (`P-2025-00200`, même identité que `P-2025-00023`).
+- 200 patients (dossiers `P-2025-00001` à `P-2025-00200`), dont 2 archivés et 1 doublon suspecté (`P-2025-00200`, même identité que `P-2025-00023`), avec antécédents et allergies ;
+- un catalogue de médicaments ;
+- 3 mois d’historique autour du jour de référence `SEED_TODAY` (par défaut aujourd’hui ; `make seed SEED_TODAY=2026-12-11`) : rendez-vous de tous les statuts (passés, du jour en salle d’attente, à venir sur 30 jours), une consultation finalisée par visite, des ordonnances validées ;
+- la facturation de ces visites : factures émises (`FAC-AAAA-NNNNN`) payées, partiellement payées ou impayées, paiements en espèces, carte, chèque ou virement, avoirs (`AV-AAAA-NNNNN`, avec remboursement quand la facture était payée) ; le jour de référence, quelques brouillons et des visites encore « à facturer ».
 
-Les antécédents, allergies, médicaments et l’historique de rendez-vous, consultations, ordonnances et factures s’ajoutent au seed avec les tâches qui construisent ces données.
+Le seed ne modifie jamais une consultation finalisée, une ordonnance validée ni une facture émise : il ajoute seulement ce qui manque.
 
 Mot de passe de tous les comptes de démonstration : **`Cabinet-AlAmal-Demo-2026`** (variable `DEMO_PASSWORD` de `.env`, jamais dans le code ; à changer ou à ne pas utiliser hors démonstration).
 

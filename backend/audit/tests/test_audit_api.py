@@ -9,7 +9,7 @@ from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from accounts.models import Role
+from accounts.models import Role, User
 from accounts.tests.factories import UserFactory
 from audit.models import AuditAction, AuditEvent, AuditResult
 
@@ -221,3 +221,52 @@ def test_d22_audit_event_records_real_ip_and_request_id():
     event = AuditEvent.objects.get(action=AuditAction.DATA_EXPORT)
     assert event.ip == "198.51.100.4"
     assert event.request_id == "req-12345678"
+
+
+FACETS_URL = "/api/audit/facets"
+
+
+@pytest.mark.parametrize("role", [Role.RESPONSABLE, Role.ADMIN])
+def test_ef59_facets_list_every_account_and_the_logged_resource_types(role):
+    client, viewer = _client(role)
+    assert isinstance(viewer, User)
+    gone = UserFactory.create(
+        role=Role.SECRETAIRE, first_name="Zineb", last_name="Amrani", is_active=False
+    )
+    _event(resource_type="patients.patient")
+    _event(resource_type="patients.patient")
+    _event(resource_type="cash_closing")
+    _event(resource_type="legacy.thing")
+    _event(resource_type="")
+
+    response = client.get(FACETS_URL)
+
+    assert response.status_code == 200
+    body = response.json()
+    actors = {row["id"]: row for row in body["actors"]}
+    assert set(actors) >= {str(viewer.pk), str(gone.pk)}
+    assert actors[str(gone.pk)] == {
+        "id": str(gone.pk),
+        "name": "Zineb Amrani",
+        "role": "SECRETAIRE",
+        "is_active": False,
+    }
+    assert body["resource_types"] == [
+        {"value": "cash_closing", "label": "Clôture de caisse"},
+        {"value": "legacy.thing", "label": "legacy.thing"},
+        {"value": "patients.patient", "label": "Patient"},
+    ]
+
+
+@pytest.mark.parametrize("role", [Role.SECRETAIRE, Role.MEDECIN])
+def test_ef59_facets_are_refused_to_secretary_and_doctor(role):
+    client, _ = _client(role)
+
+    response = client.get(FACETS_URL)
+
+    assert response.status_code == 403
+    assert "actors" not in response.json()
+
+
+def test_ef59_facets_need_authentication():
+    assert APIClient().get(FACETS_URL).status_code == 401

@@ -8,6 +8,7 @@ import json
 from collections.abc import Iterator
 from typing import Any, ClassVar, cast
 
+from django.apps import apps
 from django.db.models import QuerySet
 from django.http import Http404, StreamingHttpResponse
 from django.urls import URLPattern, path
@@ -27,6 +28,7 @@ from audit.filters import AuditEventFilter
 from audit.models import AuditAction, AuditEvent, AuditResult
 from audit.serializers import (
     AuditEventSerializer,
+    AuditFacetsSerializer,
     ChatterEntrySerializer,
     ChatterPageSerializer,
     ChatterQuerySerializer,
@@ -90,6 +92,61 @@ class AuditEventListView(generics.ListAPIView[AuditEvent]):
     )
     def get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return super().get(request, *args, **kwargs)
+
+
+# Resource types that are not a model (`log(..., resource_type=...)`).
+RESOURCE_LABELS = {
+    "cash_closing": "Clôture de caisse",
+    "dashboard": "Tableau de bord",
+}
+
+
+def resource_label(value: str) -> str:
+    """French label of a logged resource type: the model's verbose name, else the raw value."""
+    if value in RESOURCE_LABELS:
+        return RESOURCE_LABELS[value]
+    try:
+        model = apps.get_model(value)
+    except (LookupError, ValueError):
+        return value
+    return str(model._meta.verbose_name).capitalize()
+
+
+class AuditFacetsView(APIView):
+    """EF-59: the choices of the « Utilisateur » and « Ressource » filters. The Responsable
+    cannot list the accounts (`accounts.manage`), so the log offers them here, without
+    anything but the name and the role."""
+
+    permission_classes = [HasAction("audit.view")]
+
+    @extend_schema(
+        operation_id="audit_facets",
+        summary="Choix des filtres du journal d’audit",
+        responses={200: AuditFacetsSerializer, **ERRORS},
+    )
+    def get(self, request: Request) -> Response:
+        actors = [
+            {
+                "id": user.pk,
+                "name": user.get_full_name() or user.email,
+                "role": user.role,
+                "is_active": user.is_active,
+            }
+            for user in User.objects.order_by("last_name", "first_name", "email")
+        ]
+        values = (
+            AuditEvent.objects.exclude(resource_type="")
+            .values_list("resource_type", flat=True)
+            .order_by()
+            .distinct()
+        )
+        resource_types = sorted(
+            ({"value": value, "label": resource_label(value)} for value in values),
+            key=lambda row: row["label"].casefold(),
+        )
+        return Response(
+            AuditFacetsSerializer({"actors": actors, "resource_types": resource_types}).data
+        )
 
 
 class CSVRenderer(BaseRenderer):

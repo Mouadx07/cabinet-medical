@@ -152,6 +152,13 @@ describe('app routes', () => {
           checked_at: '2026-12-05T09:00:00Z',
         }),
       );
+    // T-44: the Journal d’audit app loads its events and the choices of its filters.
+    backend
+      .match((req) => req.url === '/api/audit/events')
+      .forEach((req) => req.flush({ count: 0, next: null, previous: null, results: [] }));
+    backend
+      .match((req) => req.url === '/api/audit/facets')
+      .forEach((req) => req.flush({ actors: [], resource_types: [] }));
     backend.verify();
   });
 
@@ -194,12 +201,12 @@ describe('app routes', () => {
   });
 
   it('ENF-27 an app still to build renders the app placeholder', async () => {
-    // Agenda, billing (T-41), then dashboards (T-43) were the example until built; audit is
-    // still to build (T-44).
-    await signInAs('ADMIN');
-    const { text } = await navigate('/apps/audit');
+    // Agenda, billing (T-41), dashboards (T-43), then audit (T-44) were the example until
+    // built; the consultation list (the app's home) is still to build.
+    await signInAs('MEDECIN');
+    const { text } = await navigate('/apps/consultations');
 
-    expect(text).toContain(fr.apps.audit);
+    expect(text).toContain(fr.apps.consultations);
     expect(text).toContain(fr.pages.appPlaceholder.pending);
   });
 
