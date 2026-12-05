@@ -86,6 +86,7 @@ import { ConsultationDocuments } from '../prescriptions/consultation-documents';
 import { prescriptionUrl } from '../prescriptions/prescriptions.model';
 import { AcceptedSection, AiDraftPanel } from './ai/ai-draft-panel';
 import { DictationButton } from './ai/dictation-button';
+import { PatientSummaryPanel } from './ai/patient-summary-panel';
 import { DEFAULT_DICTATION_FIELD, insertAt, isDictationField } from './ai/dictation.model';
 import {
   ConsultationDraftValue,
@@ -157,8 +158,8 @@ function buildForm(): ConsultationForm {
  * Consultation workspace (EF-33 → EF-37, cahier §9.3 « Espace consultation », D-42):
  * identity bar with the allergies (always in view) and the Brouillon → Finalisée stepper;
  * left the vitals (live RG-15 checks, abnormal values highlighted, BMI, blood-pressure trend
- * with its 140 threshold) and the doctor's notes (EF-34 sections); right the AI assistant
- * panel (T-35): an accepted section replaces its field's text and tags it « Issu d'un
+ * with its 140 threshold) and the doctor's notes (EF-34 sections); right, for the author's
+ * draft, the record summary (IA-F3, T-52, read only), then the AI assistant panel (T-35): an accepted section replaces its field's text and tags it « Issu d'un
  * brouillon IA » (`ai_sections`, RG-19, D-51), saved by the autosave like any edit; the
  * consultation stays a draft until the doctor finalizes it (§7.2 step 7, IA-03). The draft autosaves every 10 s (EF-36), also when the tab is hidden
  * or closed (keepalive request), and before leaving. « Finaliser » asks for confirmation,
@@ -178,6 +179,7 @@ function buildForm(): ConsultationForm {
     ModalDialog,
     NgTemplateOutlet,
     PatientIdentityBar,
+    PatientSummaryPanel,
     ReactiveFormsModule,
     RouterLink,
     SaveIndicator,
@@ -589,12 +591,17 @@ function buildForm(): ConsultationForm {
           }
         </form>
 
-        <mc-ai-draft-panel
-          [consultationId]="current.id"
-          [notes]="aiNotes()"
-          [editable]="editable()"
-          (accepted)="acceptAi($event)"
-        />
+        <div class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-4">
+          @if (editable()) {
+            <mc-ai-summary-panel [consultationId]="current.id" />
+          }
+          <mc-ai-draft-panel
+            [consultationId]="current.id"
+            [notes]="aiNotes()"
+            [editable]="editable()"
+            (accepted)="acceptAi($event)"
+          />
+        </div>
       </div>
 
       <mc-consultation-documents [consultationId]="current.id" [isAuthor]="isAuthor()" />

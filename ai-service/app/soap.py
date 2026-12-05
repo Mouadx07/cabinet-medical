@@ -143,7 +143,7 @@ class _InvalidOutput(Exception):
 
 
 @dataclass
-class _Usage:
+class CallUsage:
     attempts: int = 0
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
@@ -185,7 +185,9 @@ def apply_vitals_checks(draft: SoapDraft, notes: str) -> SoapDraft:
     )
 
 
-async def _draft(ollama: OllamaClient, messages: list[dict[str, str]], usage: _Usage) -> SoapDraft:
+async def _draft(
+    ollama: OllamaClient, messages: list[dict[str, str]], usage: CallUsage
+) -> SoapDraft:
     for attempt in range(1, MAX_ATTEMPTS + 1):
         usage.attempts = attempt
         chat = await ollama.chat(
@@ -206,7 +208,7 @@ async def _draft(ollama: OllamaClient, messages: list[dict[str, str]], usage: _U
 async def generate_soap_draft(
     ollama: OllamaClient, request: SoapRequest, system_prompt: str, deadline: float
 ) -> SoapDraftResponse:
-    usage = _Usage()
+    usage = CallUsage()
     started = time.perf_counter()
     result = "error"
     try:

@@ -2406,6 +2406,89 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/consultations/{id}/ai/summary:
+    post:
+      operationId: consultations_ai_patient_summary
+      description: 'Médecin auteur seulement (IA-01, sinon 403), sur une consultation
+        en brouillon (sinon 409 `consultation_finalized`). Le modèle local reçoit
+        l’âge, le sexe et les 10 dernières consultations finalisées du patient (date,
+        motif, diagnostic et CIM-10, conduite à tenir, avenants), sous des références
+        opaques ; le nom, la CIN, le téléphone et l’e-mail présents dans les textes
+        sont masqués (IA-05). Réponse : 5 phrases au plus, chacune avec ses consultations
+        sources. Brouillon en lecture seule : rien n’est enregistré (RG-19). Sans
+        consultation finalisée, le modèle n’est pas appelé et `sentences` est vide.
+        10 appels par minute et par utilisateur (IA-08, sinon 429 `throttled`). Erreurs
+        contrôlées (IA-04) : 503 `ai_unavailable`, 504 `ai_timeout`, 502 `ai_invalid_output`
+        ; 409 `patient_sex_unsupported`.'
+      summary: Synthèse du dossier avant la consultation, par l’assistant IA local
+        (IA-F3)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) consultation.
+        required: true
+      tags:
+      - consultations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientSummaryResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '504':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/consultations/{id}/ai/transcribe:
     post:
       operationId: consultations_ai_transcribe
@@ -12182,6 +12265,30 @@ components:
       - id
       - last_name
       - status
+    PatientSummaryResponse:
+      type: object
+      properties:
+        sentences:
+          type: array
+          items:
+            $ref: '#/components/schemas/SummarySentence'
+          description: 5 phrases au plus, chacune avec ses consultations sources.
+        consultations_count:
+          type: integer
+          description: 'Consultations finalisées envoyées au modèle (10 au plus, 0
+            : aucune).'
+        model:
+          type: string
+          nullable: true
+          description: Modèle local ; null quand il n’y avait rien à résumer.
+        prompt_version:
+          type: string
+          nullable: true
+      required:
+      - consultations_count
+      - model
+      - prompt_version
+      - sentences
     Payment:
       type: object
       properties:
@@ -12910,6 +13017,33 @@ components:
       - changed_by_name
       - from_status
       - to_status
+    SummarySentence:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Une phrase du brouillon de synthèse.
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SummarySource'
+      required:
+      - sources
+      - text
+    SummarySource:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Consultation finalisée d’où vient la phrase.
+        date:
+          type: string
+          format: date
+          description: Date de cette consultation (Africa/Casablanca).
+      required:
+      - date
+      - id
     SystemHealth:
       type: object
       properties:

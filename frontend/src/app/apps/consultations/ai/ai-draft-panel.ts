@@ -90,8 +90,7 @@ function pendingDecisions(): Record<SoapSection, SectionDecision> {
     'data-testid': 'ai-panel',
     role: 'complementary',
     '[attr.aria-label]': 'heading',
-    class:
-      'flex flex-col gap-3 rounded-panel border border-border bg-surface px-5 py-4 lg:sticky lg:top-4',
+    class: 'flex flex-col gap-3 rounded-panel border border-border bg-surface px-5 py-4',
   },
   template: `
     <div class="flex flex-wrap items-center gap-2">

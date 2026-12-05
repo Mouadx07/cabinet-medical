@@ -23,6 +23,7 @@ logger = logging.getLogger("medicab.ai_gateway")
 SERVICE_TOKEN_HEADER: Final = "X-Service-Token"  # noqa: S105 - header name, not a secret
 REQUEST_ID_HEADER: Final = "X-Request-ID"
 SOAP_DRAFT_PATH: Final = "/v1/soap-draft"
+PATIENT_SUMMARY_PATH: Final = "/v1/patient-summary"
 TRANSCRIBE_PATH: Final = "/v1/transcribe"
 AUDIO_CONTENT_TYPE: Final = "application/octet-stream"
 
@@ -68,6 +69,11 @@ def _error_code(response: httpx.Response) -> str:
 def post_soap_draft(payload: dict[str, Any]) -> dict[str, Any]:
     """POST the minimized payload; return the parsed JSON body of a 200 answer."""
     return _post(SOAP_DRAFT_PATH, json=payload)
+
+
+def post_patient_summary(payload: dict[str, Any]) -> dict[str, Any]:
+    """POST the minimized record (T-52, IA-F3); return the parsed JSON body of a 200 answer."""
+    return _post(PATIENT_SUMMARY_PATH, json=payload)
 
 
 def post_transcription(audio: bytes) -> dict[str, Any]:

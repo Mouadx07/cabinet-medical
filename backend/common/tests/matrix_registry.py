@@ -829,6 +829,8 @@ ENDPOINT_CASES: list[EndpointCase] = [
     EndpointCase(
         "ai.use", "post", "/api/consultations/{obj}/ai/transcribe", make_object=_draft, audio=AUDIO
     ),
+    # T-52: the record summary (IA-F3); a draft without history never calls the model.
+    EndpointCase("ai.use", "post", "/api/consultations/{obj}/ai/summary", {}, _draft),
     EndpointCase(
         RECORD_VIEW, "get", "/api/prescriptions/{obj}/pdf", make_object=_prescription_validated
     ),

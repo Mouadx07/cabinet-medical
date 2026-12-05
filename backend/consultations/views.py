@@ -8,6 +8,7 @@ POST  /api/consultations/<id>/finalize       lock and timestamp (author only)
 POST  /api/consultations/<id>/finalize-and-invoice  finalize + draft invoice (author, EF-38)
 POST  /api/consultations/<id>/amendments     append an amendment to a finalized one (author)
 POST  /api/consultations/<id>/ai/soap-draft  SOAP draft from the notes (author, T-34, §7.2)
+POST  /api/consultations/<id>/ai/summary     record summary with sources, read only (T-52)
 POST  /api/consultations/<id>/ai/transcribe  dictation, raw audio body, never stored (T-51)
 
 No DELETE (RG-27).
@@ -26,6 +27,7 @@ from rest_framework.response import Response
 from ai_gateway import services as ai_services
 from ai_gateway.parsers import AUDIO_MEDIA_TYPE, AudioParser
 from ai_gateway.serializers import (
+    PatientSummaryResponseSerializer,
     SoapDraftNotesSerializer,
     SoapDraftResponseSerializer,
     TranscriptionResponseSerializer,
@@ -88,6 +90,7 @@ class ConsultationViewSet(
         "amendments": "clinical_documents.amend",
         "soap_draft": "ai.use",
         "transcribe": "ai.use",
+        "patient_summary": "ai.use",
     }
 
     def get_queryset(self) -> QuerySet[Consultation]:
@@ -236,6 +239,44 @@ class ConsultationViewSet(
         notes = self._payload(SoapDraftNotesSerializer)["notes"]
         result = ai_services.generate_soap_draft(request.user, consultation, notes)
         return Response(SoapDraftResponseSerializer(result).data)
+
+    @extend_schema(
+        operation_id="consultations_ai_patient_summary",
+        summary="Synthèse du dossier avant la consultation, par l’assistant IA local (IA-F3)",
+        description=(
+            "Médecin auteur seulement (IA-01, sinon 403), sur une consultation en brouillon "
+            "(sinon 409 `consultation_finalized`). Le modèle local reçoit l’âge, le sexe et "
+            "les 10 dernières consultations finalisées du patient (date, motif, diagnostic et "
+            "CIM-10, conduite à tenir, avenants), sous des références opaques ; le nom, la "
+            "CIN, le téléphone et l’e-mail présents dans les textes sont masqués (IA-05). "
+            "Réponse : 5 phrases au plus, chacune avec ses consultations sources. Brouillon "
+            "en lecture seule : rien n’est enregistré (RG-19). Sans consultation finalisée, "
+            "le modèle n’est pas appelé et `sentences` est vide. 10 appels par minute et par "
+            "utilisateur (IA-08, sinon 429 `throttled`). Erreurs contrôlées (IA-04) : 503 "
+            "`ai_unavailable`, 504 `ai_timeout`, 502 `ai_invalid_output` ; 409 "
+            "`patient_sex_unsupported`."
+        ),
+        request=None,
+        responses={
+            200: PatientSummaryResponseSerializer,
+            **OBJECT_ERRORS,
+            409: ErrorSerializer,
+            429: ErrorSerializer,
+            502: ErrorSerializer,
+            503: ErrorSerializer,
+            504: ErrorSerializer,
+        },
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="ai/summary",
+        throttle_classes=[AIThrottle],
+    )
+    def patient_summary(self, request: Request, pk: Any = None) -> Response:
+        consultation = self.get_object()
+        result = ai_services.generate_patient_summary(request.user, consultation)
+        return Response(PatientSummaryResponseSerializer(result).data)
 
     @extend_schema(
         operation_id="consultations_ai_transcribe",
