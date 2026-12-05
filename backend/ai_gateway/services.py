@@ -3,6 +3,8 @@
 - `record_ai_call`: the `AICall` row and its audit event "appel IA" (metadata only).
 - `generate_soap_draft`: owner check, minimized payload, call to the ai-service, trace.
   Nothing is written to the consultation: the doctor accepts sections later (IA-03, RG-19).
+- `transcribe`: dictation (T-51, IA-10). Same owner and draft checks; the audio stays in
+  memory and is dropped with the request; only the call's metadata is recorded.
 """
 
 import time
@@ -16,7 +18,11 @@ from ai_gateway import client
 from ai_gateway.errors import MASKED_NOTES_TOO_LONG, PATIENT_SEX_UNSUPPORTED, AIGatewayError
 from ai_gateway.masking import mask_patient_identifiers
 from ai_gateway.models import AICall, AICallResult
-from ai_gateway.serializers import NOTES_MAX_LENGTH, AIServiceAnswerSerializer
+from ai_gateway.serializers import (
+    NOTES_MAX_LENGTH,
+    AIServiceAnswerSerializer,
+    AIServiceTranscriptSerializer,
+)
 from audit.models import AuditAction, AuditResult
 from audit.services import log
 from common.errors import ConflictError
@@ -27,6 +33,7 @@ from patients.models import Sex
 from patients.validators import age_on
 
 SOAP_DRAFT: Final = "soap_draft"
+TRANSCRIPTION: Final = "transcription"
 
 # The ai-service accepts only "M" | "F" (T-33). Every patient value is mapped explicitly;
 # anything else never reaches the service.
@@ -92,15 +99,20 @@ def _elapsed_ms(started: float) -> int:
     return round((time.monotonic() - started) * 1000)
 
 
+def ensure_author_draft(user: Any, consultation: Consultation) -> None:
+    """The AI works only on the caller's own draft (§3.2 « Auteur », RG-16)."""
+    if not is_owner(user, consultation):
+        raise PermissionDenied()
+    if consultation.is_finalized:
+        raise ConflictError("consultation_finalized", CONSULTATION_FINALIZED)
+
+
 def generate_soap_draft(user: Any, consultation: Consultation, notes: str) -> dict[str, Any]:
     """SOAP draft for the author of a draft consultation (§7.2 steps 2-3).
 
     The view has already checked the role (`ai.use`); this checks the ownership.
     """
-    if not is_owner(user, consultation):
-        raise PermissionDenied()
-    if consultation.is_finalized:
-        raise ConflictError("consultation_finalized", CONSULTATION_FINALIZED)
+    ensure_author_draft(user, consultation)
     payload = build_soap_payload(consultation, notes)
 
     started = time.monotonic()
@@ -141,3 +153,43 @@ def generate_soap_draft(user: Any, consultation: Consultation, notes: str) -> di
         "model": meta["model"],
         "prompt_version": meta["prompt_version"],
     }
+
+
+def transcribe(user: Any, consultation: Consultation, audio: bytes) -> dict[str, Any]:
+    """French text of a dictation for the author of a draft (T-51, IA-F2, IA-10).
+
+    The text is only returned: the doctor inserts it in a field and saves the draft as usual
+    (RG-19). Nothing about the audio or the text is stored, the trace holds metadata only.
+    """
+    ensure_author_draft(user, consultation)
+    if not audio:
+        raise AIGatewayError("audio_empty")
+    started = time.monotonic()
+    try:
+        body = client.post_transcription(audio)
+        answer = AIServiceTranscriptSerializer(data=body)
+        if not answer.is_valid():
+            raise client.AIServiceFailure(client.INVALID_OUTPUT, AICallResult.INVALID_OUTPUT)
+    except client.AIServiceFailure as failure:
+        record_ai_call(
+            user,
+            feature=TRANSCRIPTION,
+            model="",
+            prompt_version="",
+            duration_ms=_elapsed_ms(started),
+            result=failure.result,
+            consultation=consultation,
+        )
+        raise AIGatewayError(failure.code) from None
+
+    meta = answer.validated_data["meta"]
+    record_ai_call(
+        user,
+        feature=TRANSCRIPTION,
+        model=meta["model"],
+        prompt_version="",
+        duration_ms=meta["duration_ms"],
+        result=AICallResult.SUCCESS,
+        consultation=consultation,
+    )
+    return {"text": answer.validated_data["text"], "audio_seconds": meta["audio_seconds"]}

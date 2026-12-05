@@ -24,6 +24,12 @@ MESSAGES = {
     "ai_invalid_output": (
         "L’assistant a produit une réponse inexploitable. Vos notes sont conservées, réessayez."
     ),
+    # Dictation (T-51, IA-10): the audio is never stored.
+    "audio_empty": "L’enregistrement est vide. Dictez à nouveau.",
+    "audio_invalid": "L’enregistrement audio est illisible. Dictez à nouveau.",
+    "audio_too_long": "La dictée dépasse 60 secondes. Dictez en plusieurs fois.",
+    "audio_too_large": "L’enregistrement audio est trop volumineux. Dictez en plusieurs fois.",
+    "unsupported_media_type": "Format de requête non pris en charge.",
 }
 
 _STATUS_CODES = {404: "not_found", 405: "method_not_allowed"}

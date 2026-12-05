@@ -125,6 +125,13 @@ services:
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
       OLLAMA_READ_TIMEOUT: ${OLLAMA_READ_TIMEOUT:-120}
       AI_DRAFT_TIMEOUT: ${AI_DRAFT_TIMEOUT:-120}
+      # Dictation (T-51, D-59): `auto` = CUDA when the container sees an NVIDIA GPU (only
+      # with infra/compose/gpu.yml, added by `make up` when nvidia-smi works), else CPU.
+      AI_DEVICE: ${AI_DEVICE:-auto}
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+    # Whisper model, downloaded once at first start, then used offline (D-59).
+    volumes:
+      - whisper-models:/models
     # No `ports`: reachable only from the backend on the internal network (IA-01, D-29).
     expose: ['8001']
     extra_hosts:
@@ -185,3 +192,4 @@ volumes:
   tls: {}
   api-static: {}
   ollama: {}
+  whisper-models: {}

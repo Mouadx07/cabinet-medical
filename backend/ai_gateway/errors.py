@@ -15,12 +15,21 @@ AI_MESSAGES: Final = {
     "ai_invalid_output": (
         "L’assistant a produit une réponse inexploitable. Vos notes sont conservées, réessayez."
     ),
+    # Dictation (T-51, IA-10): same wording as the ai-service; the audio is never stored.
+    "audio_empty": "L’enregistrement est vide. Dictez à nouveau.",
+    "audio_invalid": "L’enregistrement audio est illisible. Dictez à nouveau.",
+    "audio_too_long": "La dictée dépasse 60 secondes. Dictez en plusieurs fois.",
+    "audio_too_large": "L’enregistrement audio est trop volumineux. Dictez en plusieurs fois.",
 }
 
 AI_STATUS: Final = {
     "ai_unavailable": status.HTTP_503_SERVICE_UNAVAILABLE,
     "ai_timeout": status.HTTP_504_GATEWAY_TIMEOUT,
     "ai_invalid_output": status.HTTP_502_BAD_GATEWAY,
+    "audio_empty": status.HTTP_400_BAD_REQUEST,
+    "audio_invalid": status.HTTP_400_BAD_REQUEST,
+    "audio_too_long": status.HTTP_400_BAD_REQUEST,
+    "audio_too_large": status.HTTP_400_BAD_REQUEST,
 }
 
 PATIENT_SEX_UNSUPPORTED: Final = (
@@ -35,7 +44,7 @@ MASKED_NOTES_TOO_LONG: Final = (
 
 
 class AIGatewayError(BusinessRuleError):
-    """The AI service gave no usable answer: 502, 503 or 504 with an `ai_*` code."""
+    """No usable answer: 502, 503 or 504 with an `ai_*` code, or 400 with an `audio_*` code."""
 
     def __init__(self, code: str) -> None:
         super().__init__(code, AI_MESSAGES[code])

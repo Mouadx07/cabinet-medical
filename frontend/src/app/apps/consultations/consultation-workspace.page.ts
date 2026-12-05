@@ -85,6 +85,8 @@ import {
 import { ConsultationDocuments } from '../prescriptions/consultation-documents';
 import { prescriptionUrl } from '../prescriptions/prescriptions.model';
 import { AcceptedSection, AiDraftPanel } from './ai/ai-draft-panel';
+import { DictationButton } from './ai/dictation-button';
+import { DEFAULT_DICTATION_FIELD, insertAt, isDictationField } from './ai/dictation.model';
 import {
   ConsultationDraftValue,
   aiSectionsOf,
@@ -168,6 +170,7 @@ function buildForm(): ConsultationForm {
   imports: [
     AiDraftPanel,
     ConsultationDocuments,
+    DictationButton,
     FormField,
     LucideLock,
     LucideRotateCw,
@@ -427,7 +430,16 @@ function buildForm(): ConsultationForm {
             aria-labelledby="notes-heading"
             class="flex flex-col gap-4 rounded-panel border border-border bg-surface px-5 py-4"
           >
-            <h2 id="notes-heading" class="text-15 font-bold">{{ text.notes.heading }}</h2>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="notes-heading" class="text-15 font-bold">{{ text.notes.heading }}</h2>
+              @if (editable()) {
+                <mc-dictation-button
+                  [consultationId]="current.id"
+                  [targetLabel]="textLabels[dictationField()]"
+                  (transcribed)="insertDictation($event)"
+                />
+              }
+            </div>
             <div class="grid gap-x-4 gap-y-3 md:grid-cols-2">
               @for (field of textFields; track field) {
                 <mc-form-field
@@ -449,6 +461,7 @@ function buildForm(): ConsultationForm {
                       [attr.aria-describedby]="noteDescribedBy(field)"
                       class="block min-h-24 w-full resize-y rounded-control border border-border-strong bg-surface px-3 py-2 text-sm text-text aria-[invalid=true]:border-danger read-only:bg-surface-muted"
                       (input)="onEdit()"
+                      (focus)="rememberCursor(field)"
                       (blur)="touch(field)"
                     ></textarea>
                   } @else {
@@ -462,6 +475,7 @@ function buildForm(): ConsultationForm {
                       [attr.aria-describedby]="noteDescribedBy(field)"
                       [class]="inputClass"
                       (input)="onEdit()"
+                      (focus)="rememberCursor(field)"
                       (blur)="touch(field)"
                     />
                   }
@@ -727,6 +741,9 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
   readonly autosave = signal<Autosave<ConsultationDraftValue> | null>(null);
   /** Fields accepted from an AI draft (RG-19): saved as `ai_sections`, tagged on screen. */
   protected readonly aiSections = signal<readonly TextField[]>([]);
+  /** T-51: dictated text goes to the last note field the doctor was in (Anamnèse at first). */
+  protected readonly dictationField = signal<TextField>(DEFAULT_DICTATION_FIELD);
+  private readonly cursorKnown = new Set<TextField>();
   protected readonly stale = signal<StaleVersion | null>(null);
   protected readonly finalizeOpen = signal(false);
   /** « Finaliser » or « Terminer et facturer » (EF-38): same checks, same dialog. */
@@ -1041,6 +1058,46 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
       this.aiSections.update((fields) => [...fields, accepted.field]);
     }
     this.onEdit();
+  }
+
+  protected rememberCursor(field: TextField): void {
+    if (!isDictationField(field)) return;
+    this.dictationField.set(field);
+    this.cursorKnown.add(field);
+  }
+
+  /**
+   * T-51 (IA-F2): the dictated text goes in at the cursor (or replaces the selection) of the
+   * last note field used, at the end if the doctor never was in it. Like typing: the field is
+   * saved by the autosave, never tagged as an AI draft, and the caret ends after the text.
+   */
+  protected insertDictation(spoken: string): void {
+    if (!this.editable()) return;
+    const field = this.dictationField();
+    const control = this.form.controls[field];
+    const element = this.host.nativeElement.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      `#note-${field}`,
+    );
+    const current = control.value ?? '';
+    const known = this.cursorKnown.has(field) && element !== null;
+    const start = known ? (element.selectionStart ?? current.length) : current.length;
+    const end = known ? (element.selectionEnd ?? start) : current.length;
+    const result = insertAt(current, start, end, spoken);
+    control.setValue(result.value);
+    control.markAsDirty();
+    control.markAsTouched();
+    this.onEdit();
+    this.notifications.success(text.dictation.inserted(TEXT_LABELS[field]));
+    afterNextRender(
+      () => {
+        const target = this.host.nativeElement.querySelector<
+          HTMLInputElement | HTMLTextAreaElement
+        >(`#note-${field}`);
+        target?.focus();
+        target?.setSelectionRange(result.caret, result.caret);
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Fields refused by the server stay out of the next saves until they are edited. */

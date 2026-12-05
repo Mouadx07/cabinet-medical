@@ -51,5 +51,6 @@ def test_ia01_every_v1_route_requires_service_token(app, client):
 
 def test_ia01_health_does_not_require_token(client, ollama_mock):
     ollama_mock.get("/api/tags").respond(200, json={"models": []})
+    ollama_mock.get("/api/ps").respond(200, json={"models": []})
 
     assert client.get("/health").status_code == 200

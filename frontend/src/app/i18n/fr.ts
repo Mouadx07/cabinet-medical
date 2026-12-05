@@ -1083,6 +1083,25 @@ export const fr = {
         icd10Hint: 'Facultatif, par exemple I10.',
         plan: 'Conduite à tenir',
       },
+      /** T-51 (M-15, IA-F2, IA-10): local dictation, text inserted at the cursor. */
+      dictation: {
+        start: 'Dicter',
+        startLabel: (field: string) => `Dicter dans « ${field} »`,
+        stop: 'Arrêter la dictée',
+        recording: (time: string) => `Enregistrement en cours · ${time}`,
+        recordingLive: 'Enregistrement en cours. Arrêtez la dictée pour la transcrire.',
+        limit: 'Arrêt automatique à 1:00.',
+        transcribing: 'Transcription en cours…',
+        inserted: (field: string) => `Texte dicté inséré dans « ${field} ».`,
+        nothingHeard: 'Aucune parole détectée. Rapprochez-vous du micro et dictez à nouveau.',
+        micDenied:
+          'Accès au micro refusé. Autorisez le micro pour ce site dans votre navigateur, puis réessayez.',
+        micMissing: 'Aucun micro détecté. Branchez un micro puis réessayez.',
+        micUnavailable:
+          'Le micro est indisponible. Fermez les autres applications qui l’utilisent, puis réessayez.',
+        unsupported: 'La dictée n’est pas prise en charge par ce navigateur.',
+        privacy: 'L’audio est transcrit localement et n’est jamais enregistré.',
+      },
       ai: {
         heading: 'Assistant IA',
         draftHeading: 'Brouillon IA · compte rendu SOAP',

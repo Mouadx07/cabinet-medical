@@ -28,6 +28,9 @@ ALLOWED_FIELDS = frozenset(
         "attempts",
         "ollama",
         "error_type",
+        "device",
+        "compute_type",
+        "audio_seconds",
     }
 )
 

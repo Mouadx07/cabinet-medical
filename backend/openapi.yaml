@@ -2406,6 +2406,103 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/consultations/{id}/ai/transcribe:
+    post:
+      operationId: consultations_ai_transcribe
+      description: 'Médecin auteur seulement (sinon 403), sur une consultation en
+        brouillon (sinon 409 `consultation_finalized`). Corps : l’enregistrement brut
+        du micro (WebM/Opus, Ogg/Opus, MP4/AAC ou WAV), 60 s et 3 Mio au plus. L’audio
+        reste en mémoire et n’est jamais stocké (IA-10) ; le texte est renvoyé seulement,
+        le médecin l’insère dans ses notes. 10 appels par minute et par utilisateur
+        (IA-08, sinon 429 `throttled`). Erreurs : 400 `audio_empty`, `audio_invalid`,
+        `audio_too_long`, `audio_too_large` ; 415 `unsupported_media_type` ; 503 `ai_unavailable`,
+        504 `ai_timeout`, 502 `ai_invalid_output` (IA-04).'
+      summary: Transcrire une dictée avec l’assistant IA local (IA-F2)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) consultation.
+        required: true
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TranscriptionResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '504':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/consultations/{id}/amendments:
     post:
       operationId: consultations_amendments_create
@@ -12958,6 +13055,20 @@ components:
         * `consultation` - consultation
         * `document` - document
         * `vitals` - vitals
+    TranscriptionResponse:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Texte dicté, en français, à insérer par le médecin (rien n’est
+            enregistré).
+        audio_seconds:
+          type: number
+          format: double
+          description: Durée de l’enregistrement, en secondes.
+      required:
+      - audio_seconds
+      - text
     TrendPoint:
       type: object
       properties:

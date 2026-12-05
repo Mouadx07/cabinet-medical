@@ -38,8 +38,15 @@ PYTEST_XDIST ?= -n $(PYTEST_WORKERS)
 PYTEST_DB ?= --reuse-db
 
 # Compose stack (compose.yaml) and its development override with hot reload.
-COMPOSE := docker compose
-COMPOSE_DEV := $(COMPOSE) -f compose.yaml -f infra/compose/dev.yml
+# GPU (T-51, D-59): when `nvidia-smi` works on the host, every stack command adds
+# infra/compose/gpu.yml (CUDA build of the ai-service + NVIDIA reservation); otherwise the
+# CPU-only compose.yaml runs unchanged. Force with `make up GPU=1` or `make up GPU=0`.
+ifeq ($(origin GPU),undefined)
+  GPU := $(shell nvidia-smi -L >/dev/null 2>&1 && echo 1 || echo 0)
+endif
+GPU_COMPOSE := $(if $(filter 1,$(GPU)),-f infra/compose/gpu.yml,)
+COMPOSE := docker compose -f compose.yaml $(GPU_COMPOSE)
+COMPOSE_DEV := docker compose -f compose.yaml -f infra/compose/dev.yml $(GPU_COMPOSE)
 
 .DEFAULT_GOAL := help
 .PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-task check-stamp eval-ai backup restore hooks

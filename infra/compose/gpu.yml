@@ -1,0 +1,17 @@
+# GPU override (T-51, D-59): added by `make up` / `make dev` only when `nvidia-smi` works on
+# the host. compose.yaml alone stays CPU-only and runs anywhere (reference machine: no GPU).
+# Builds the ai-service with the CUDA 12 / cuDNN 9 libraries and gives it the NVIDIA GPUs;
+# `AI_DEVICE=auto` then runs Whisper on CUDA (float16). Ollama runs natively on the host
+# (D-29) and uses the GPU on its own.
+services:
+  ai-service:
+    build:
+      args:
+        ENABLE_CUDA: '1'
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

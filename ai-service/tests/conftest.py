@@ -5,6 +5,8 @@ TEST_TOKEN = "test-service-token-0123456789abcdef"  # noqa: S105 - fictitious te
 OLLAMA_URL = "http://ollama.test:11434"
 os.environ["AI_SERVICE_TOKEN"] = TEST_TOKEN
 os.environ["OLLAMA_BASE_URL"] = OLLAMA_URL
+# Never download a Whisper model during tests (T-51).
+os.environ["WHISPER_PREFETCH"] = "false"
 
 import pytest  # noqa: E402
 import respx  # noqa: E402
@@ -21,6 +23,11 @@ TAGS = {
     ]
 }
 
+# `/api/ps`: the configured model fully in VRAM (T-51, `ollama_processor`).
+PS_GPU = {
+    "models": [{"name": "qwen2.5:7b", "model": "qwen2.5:7b", "size": 6_000, "size_vram": 6_000}]
+}
+
 
 @pytest.fixture
 def anyio_backend() -> str:
@@ -28,8 +35,14 @@ def anyio_backend() -> str:
 
 
 @pytest.fixture
-def settings() -> Settings:
-    return Settings(ai_service_token=TEST_TOKEN, ollama_base_url=OLLAMA_URL)
+def settings(tmp_path) -> Settings:
+    # CPU and an empty model folder: same result on a host with or without a GPU (T-51).
+    return Settings(
+        ai_service_token=TEST_TOKEN,
+        ollama_base_url=OLLAMA_URL,
+        ai_device="cpu",
+        whisper_model_dir=str(tmp_path / "models"),
+    )
 
 
 @pytest.fixture

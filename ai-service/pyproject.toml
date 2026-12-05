@@ -22,3 +22,8 @@ strict = true
 module = ["tests.*"]
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
+
+# No type information shipped (T-51): used through the protocols of app/transcription.py.
+[[tool.mypy.overrides]]
+module = ["ctranslate2", "faster_whisper"]
+ignore_missing_imports = true

@@ -30,6 +30,7 @@ class EndpointCase:
     scope: Literal["self", "other"] = "self"
     format: Literal["json", "multipart"] = "json"
     make_payload: Callable[[User], dict[str, Any]] | None = None  # built for the owner
+    audio: bytes | None = None  # raw application/octet-stream body (T-51 dictation)
 
     @property
     def scoped(self) -> bool:
@@ -461,6 +462,7 @@ def _certificate(owner: User) -> Any:
 
 
 SOAP_NOTES = {"notes": "Toux sèche depuis 3 jours, T° 38,2. Probable virose."}
+AUDIO = b"RIFF fake recording, the ai-service is mocked"
 NEW_CERTIFICATE = {"type": "certificate_aptitude", "purpose": "la pratique du football"}
 
 
@@ -824,6 +826,9 @@ ENDPOINT_CASES: list[EndpointCase] = [
     # ai.use is « Oui » for every doctor (§3.2); the draft itself must be the caller's
     # (clinical_drafts.edit): another doctor's draft is refused in common/tests/test_idor.py.
     EndpointCase("ai.use", "post", "/api/consultations/{obj}/ai/soap-draft", SOAP_NOTES, _draft),
+    EndpointCase(
+        "ai.use", "post", "/api/consultations/{obj}/ai/transcribe", make_object=_draft, audio=AUDIO
+    ),
     EndpointCase(
         RECORD_VIEW, "get", "/api/prescriptions/{obj}/pdf", make_object=_prescription_validated
     ),

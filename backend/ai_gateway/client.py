@@ -23,16 +23,23 @@ logger = logging.getLogger("medicab.ai_gateway")
 SERVICE_TOKEN_HEADER: Final = "X-Service-Token"  # noqa: S105 - header name, not a secret
 REQUEST_ID_HEADER: Final = "X-Request-ID"
 SOAP_DRAFT_PATH: Final = "/v1/soap-draft"
+TRANSCRIBE_PATH: Final = "/v1/transcribe"
+AUDIO_CONTENT_TYPE: Final = "application/octet-stream"
 
 UNAVAILABLE: Final = "ai_unavailable"
 TIMEOUT: Final = "ai_timeout"
 INVALID_OUTPUT: Final = "ai_invalid_output"
 
-# Error codes of the ai-service that Django passes on as they are (T-33).
+# Error codes of the ai-service that Django passes on as they are (T-33, T-51).
 _PASSED_ON: Final = {
     UNAVAILABLE: AICallResult.UNAVAILABLE,
     TIMEOUT: AICallResult.TIMEOUT,
     INVALID_OUTPUT: AICallResult.INVALID_OUTPUT,
+    # Dictation: the recording itself is refused (T-51); the doctor records again.
+    "audio_empty": AICallResult.INVALID_INPUT,
+    "audio_invalid": AICallResult.INVALID_INPUT,
+    "audio_too_long": AICallResult.INVALID_INPUT,
+    "audio_too_large": AICallResult.INVALID_INPUT,
 }
 
 
@@ -60,6 +67,15 @@ def _error_code(response: httpx.Response) -> str:
 
 def post_soap_draft(payload: dict[str, Any]) -> dict[str, Any]:
     """POST the minimized payload; return the parsed JSON body of a 200 answer."""
+    return _post(SOAP_DRAFT_PATH, json=payload)
+
+
+def post_transcription(audio: bytes) -> dict[str, Any]:
+    """POST the raw recording (T-51); kept in memory, never written anywhere (IA-10)."""
+    return _post(TRANSCRIBE_PATH, content=audio, headers={"Content-Type": AUDIO_CONTENT_TYPE})
+
+
+def _post(path: str, **request: Any) -> dict[str, Any]:
     token = str(settings.AI_SERVICE_TOKEN or "")
     if not token:
         logger.error("AI_SERVICE_TOKEN is not configured: AI drafts are unavailable")
@@ -72,7 +88,7 @@ def post_soap_draft(payload: dict[str, Any]) -> dict[str, Any]:
         with httpx.Client(
             base_url=str(settings.AI_SERVICE_URL), timeout=_timeout(), headers=headers
         ) as client:
-            response = client.post(SOAP_DRAFT_PATH, json=payload)
+            response = client.post(path, **request)
     except httpx.TimeoutException as exc:
         if isinstance(exc, httpx.ConnectTimeout | httpx.PoolTimeout):
             raise AIServiceFailure(UNAVAILABLE, AICallResult.UNAVAILABLE) from None

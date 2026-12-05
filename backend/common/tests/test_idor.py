@@ -107,6 +107,25 @@ def test_enf06_doctor_cannot_act_on_another_doctors_consultation_draft(
     assert not ai_service.calls  # nothing of the colleague's patient left for the AI
 
 
+def test_enf06_doctor_cannot_dictate_into_another_doctors_consultation_draft(
+    client_for: Callable[[User], APIClient],
+    doctor: User,
+    colleague: User,
+    ai_service: respx.MockRouter,
+) -> None:
+    draft = _consultation(colleague)
+
+    response = client_for(doctor).post(
+        f"/api/consultations/{draft.pk}/ai/transcribe",
+        b"RIFF fake recording",
+        content_type="application/octet-stream",
+    )
+
+    assert response.status_code == 403, response.content
+    assert response.json()["code"] == "permission_denied"
+    assert not ai_service.calls  # the audio never leaves Django (T-51)
+
+
 def test_enf06_patch_cannot_reassign_own_draft_to_another_doctor_or_patient(
     client_for: Callable[[User], APIClient], doctor: User, colleague: User
 ) -> None:

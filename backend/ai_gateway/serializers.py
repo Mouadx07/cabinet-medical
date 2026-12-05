@@ -1,4 +1,4 @@
-"""SOAP draft request and response (cahier §7.3, T-34).
+"""SOAP draft (cahier §7.3, T-34) and dictation (T-51) requests and responses.
 
 The ai-service validates its output strictly (IA-02); Django checks it again against the
 same shape before showing it (defence in depth). Unknown keys are dropped.
@@ -85,3 +85,33 @@ class SoapDraftResponseSerializer(serializers.Serializer[Any]):
     draft = SoapDraftSerializer()
     model = serializers.CharField(help_text="Modèle local qui a rédigé le brouillon.")
     prompt_version = serializers.CharField()
+
+
+# --- Dictation (T-51, IA-F2, IA-10) ----------------------------------------------------------
+
+
+class TranscriptMetaSerializer(serializers.Serializer[Any]):
+    """What the ai-service reports about a transcription (IA-07). Never the text."""
+
+    model = serializers.CharField(max_length=100)
+    device = serializers.ChoiceField(choices=["cpu", "cuda"])
+    compute_type = serializers.CharField(max_length=20)
+    audio_seconds = serializers.FloatField(min_value=0)
+    duration_ms = serializers.IntegerField(min_value=0)
+
+
+class AIServiceTranscriptSerializer(serializers.Serializer[Any]):
+    """Body of a 200 from the ai-service `POST /v1/transcribe`."""
+
+    text = serializers.CharField(
+        max_length=NOTES_MAX_LENGTH, allow_blank=True, trim_whitespace=False
+    )
+    meta = TranscriptMetaSerializer()
+
+
+class TranscriptionResponseSerializer(serializers.Serializer[Any]):
+    text = serializers.CharField(
+        allow_blank=True,
+        help_text="Texte dicté, en français, à insérer par le médecin (rien n’est enregistré).",
+    )
+    audio_seconds = serializers.FloatField(help_text="Durée de l’enregistrement, en secondes.")

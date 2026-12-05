@@ -8,6 +8,7 @@ POST  /api/consultations/<id>/finalize       lock and timestamp (author only)
 POST  /api/consultations/<id>/finalize-and-invoice  finalize + draft invoice (author, EF-38)
 POST  /api/consultations/<id>/amendments     append an amendment to a finalized one (author)
 POST  /api/consultations/<id>/ai/soap-draft  SOAP draft from the notes (author, T-34, §7.2)
+POST  /api/consultations/<id>/ai/transcribe  dictation, raw audio body, never stored (T-51)
 
 No DELETE (RG-27).
 """
@@ -15,6 +16,7 @@ No DELETE (RG-27).
 from typing import Any, ClassVar
 
 from django.db.models import QuerySet
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -22,7 +24,12 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from ai_gateway import services as ai_services
-from ai_gateway.serializers import SoapDraftNotesSerializer, SoapDraftResponseSerializer
+from ai_gateway.parsers import AUDIO_MEDIA_TYPE, AudioParser
+from ai_gateway.serializers import (
+    SoapDraftNotesSerializer,
+    SoapDraftResponseSerializer,
+    TranscriptionResponseSerializer,
+)
 from ai_gateway.throttles import AIThrottle
 from billing import services as billing
 from billing.serializers import InvoiceSerializer
@@ -80,6 +87,7 @@ class ConsultationViewSet(
         "finalize_and_invoice": "clinical_documents.finalize",
         "amendments": "clinical_documents.amend",
         "soap_draft": "ai.use",
+        "transcribe": "ai.use",
     }
 
     def get_queryset(self) -> QuerySet[Consultation]:
@@ -228,3 +236,44 @@ class ConsultationViewSet(
         notes = self._payload(SoapDraftNotesSerializer)["notes"]
         result = ai_services.generate_soap_draft(request.user, consultation, notes)
         return Response(SoapDraftResponseSerializer(result).data)
+
+    @extend_schema(
+        operation_id="consultations_ai_transcribe",
+        summary="Transcrire une dictée avec l’assistant IA local (IA-F2)",
+        description=(
+            "Médecin auteur seulement (sinon 403), sur une consultation en brouillon (sinon 409 "
+            "`consultation_finalized`). Corps : l’enregistrement brut du micro (WebM/Opus, "
+            "Ogg/Opus, MP4/AAC ou WAV), 60 s et 3 Mio au plus. L’audio reste en mémoire et "
+            "n’est jamais stocké (IA-10) ; le texte est renvoyé seulement, le médecin "
+            "l’insère dans ses notes. 10 appels par minute et par utilisateur (IA-08, sinon "
+            "429 `throttled`). Erreurs : 400 `audio_empty`, `audio_invalid`, `audio_too_long`, "
+            "`audio_too_large` ; 415 `unsupported_media_type` ; 503 `ai_unavailable`, 504 "
+            "`ai_timeout`, 502 `ai_invalid_output` (IA-04)."
+        ),
+        request={AUDIO_MEDIA_TYPE: OpenApiTypes.BINARY},
+        responses={
+            200: TranscriptionResponseSerializer,
+            **OBJECT_ERRORS,
+            400: ErrorSerializer,
+            409: ErrorSerializer,
+            415: ErrorSerializer,
+            429: ErrorSerializer,
+            502: ErrorSerializer,
+            503: ErrorSerializer,
+            504: ErrorSerializer,
+        },
+    )
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="ai/transcribe",
+        parser_classes=[AudioParser],
+        throttle_classes=[AIThrottle],
+    )
+    def transcribe(self, request: Request, pk: Any = None) -> Response:
+        consultation = self.get_object()
+        # Checked before the body is read: another doctor's audio is never even read.
+        ai_services.ensure_author_draft(request.user, consultation)
+        audio = request.data if isinstance(request.data, bytes) else b""
+        result = ai_services.transcribe(request.user, consultation, audio)
+        return Response(TranscriptionResponseSerializer(result).data)
