@@ -49,3 +49,16 @@ def _clear_cache() -> None:
     from django.core.cache import cache
 
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _offline_health_probes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The system health (EF-56) never reaches the network in tests: the AI service and the
+    mail server answer « up » unless a test replaces the probe. The probes themselves are
+    tested directly (dashboards/tests/test_health.py)."""
+    from dashboards import health
+
+    monkeypatch.setitem(
+        health.NETWORK_PROBES, "ai", lambda: (health.ServiceStatus.UP, health.ServiceStatus.UP)
+    )
+    monkeypatch.setitem(health.NETWORK_PROBES, "mail", lambda: health.ServiceStatus.UP)

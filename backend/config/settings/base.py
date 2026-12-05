@@ -199,6 +199,13 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "no-reply@medicab.local")
 # Lock and reset e-mails leave after the response (no timing leak, D-16; accounts.mailer).
 MAIL_SEND_IN_BACKGROUND = True
 
+# --- System health (EF-56, T-42) ----------------------------------------------------------
+# Deployed version, shown on the administrator's dashboard and in the OpenAPI schema.
+APP_VERSION = env("APP_VERSION", "0.1.0")
+# Where the backup container (T-49) writes the encrypted dumps; the newest file's date is the
+# « dernière sauvegarde ». Missing or empty: no backup yet.
+BACKUP_DIR = env("BACKUP_DIR", "/backups")
+
 # --- OpenAPI (ENF-29) ----------------------------------------------------------------------
 # /api/schema and /api/docs are served only when enabled (on in dev/test, off by default in
 # prod; set API_DOCS_ENABLED=true to show them in the demo environment).
@@ -206,7 +213,7 @@ API_DOCS_ENABLED = env_bool("API_DOCS_ENABLED", False)
 SPECTACULAR_SETTINGS = {
     "TITLE": "MediCAB API",
     "DESCRIPTION": "API du système d’information du cabinet médical MediCAB.",
-    "VERSION": "0.1.0",
+    "VERSION": APP_VERSION,
     "SERVE_INCLUDE_SCHEMA": False,
     # Reachable without login when API_DOCS_ENABLED is on (explicit public marker, T-10).
     "SERVE_PERMISSIONS": ["common.permissions.PublicEndpoint"],
@@ -226,6 +233,11 @@ SPECTACULAR_SETTINGS = {
         "HomeCardKeyEnum": "dashboards.serializers.CARD_KEYS",
         "NotificationKeyEnum": "dashboards.serializers.NOTICE_KEYS",
         "AppIdEnum": "dashboards.serializers.APP_IDS",
+        "DashboardKindEnum": "dashboards.serializers.DASHBOARD_KINDS",
+        "PeriodKeyEnum": "dashboards.serializers.PERIOD_KEYS",
+        "KpiUnitEnum": "dashboards.serializers.KPI_UNITS",
+        "HealthServiceKeyEnum": "dashboards.serializers.SERVICE_KEYS",
+        "HealthServiceStatusEnum": "dashboards.serializers.SERVICE_STATUSES",
         "PatientStatusEnum": "patients.models.PatientStatus",
         "AppointmentStatusEnum": "scheduling.models.AppointmentStatus",
         "ClosureKindEnum": "settings_app.models.ClosureKind",

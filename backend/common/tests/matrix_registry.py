@@ -537,6 +537,10 @@ ENDPOINT_CASES: list[EndpointCase] = [
     # T-13: launcher cards and systray bell, every role (D-04, D-42).
     EndpointCase("home.view", "get", "/api/home"),
     EndpointCase("home.view", "get", "/api/notifications"),
+    # T-42 dashboards (EF-52 → EF-56): each allowed role gets its own activity dashboard.
+    EndpointCase("dashboard.own_activity", "get", "/api/dashboards/activity"),
+    EndpointCase("dashboard.financial", "get", "/api/dashboards/activity/export"),
+    EndpointCase("dashboard.system_health", "get", "/api/dashboards/system-health"),
     # T-24: clinic settings, Responsable only (§3.2, D-02, D-09).
     EndpointCase("settings.manage", "get", "/api/settings/clinic"),
     EndpointCase(

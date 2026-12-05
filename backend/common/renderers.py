@@ -1,4 +1,4 @@
-"""Renderers of the file endpoints (PDF export, attachment download).
+"""Renderers of the file endpoints (PDF and CSV exports, attachment download).
 
 The file itself is returned as a plain `HttpResponse`; these renderers only let DRF's content
 negotiation accept a client asking for that file type. An error raised before the file is
@@ -32,3 +32,8 @@ class AnyFileRenderer(JSONErrorFileRenderer):
 
     media_type = "*/*"
     format = "file"
+
+
+class CSVRenderer(JSONErrorFileRenderer):
+    media_type = "text/csv"
+    format = "csv"

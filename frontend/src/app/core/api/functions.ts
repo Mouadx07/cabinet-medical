@@ -95,6 +95,12 @@ export type { ConsultationsFinalize$Params as ConsultationsFinalize$Params } fro
 export { consultationsFinalize as consultationsFinalize } from './fn/consultations/consultations-finalize';
 export type { ConsultationsFinalizeAndInvoice$Params as ConsultationsFinalizeAndInvoice$Params } from './fn/consultations/consultations-finalize-and-invoice';
 export { consultationsFinalizeAndInvoice as consultationsFinalizeAndInvoice } from './fn/consultations/consultations-finalize-and-invoice';
+export type { DashboardsActivity$Params as DashboardsActivity$Params } from './fn/dashboards/dashboards-activity';
+export { dashboardsActivity as dashboardsActivity } from './fn/dashboards/dashboards-activity';
+export type { DashboardsActivityExport$Params as DashboardsActivityExport$Params } from './fn/dashboards/dashboards-activity-export';
+export { dashboardsActivityExport as dashboardsActivityExport } from './fn/dashboards/dashboards-activity-export';
+export type { DashboardsSystemHealth$Params as DashboardsSystemHealth$Params } from './fn/dashboards/dashboards-system-health';
+export { dashboardsSystemHealth as dashboardsSystemHealth } from './fn/dashboards/dashboards-system-health';
 export type { DocumentsArchive$Params as DocumentsArchive$Params } from './fn/documents/documents-archive';
 export { documentsArchive as documentsArchive } from './fn/documents/documents-archive';
 export type { DocumentsDownload$Params as DocumentsDownload$Params } from './fn/documents/documents-download';

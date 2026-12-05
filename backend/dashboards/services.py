@@ -12,24 +12,36 @@ fills the provider of the data it builds:
 - waiting_room, arrived_patients: waiting room (T-28)
 - drafts_to_finalize, stale_drafts: consultations (T-30, done)
 - to_invoice, collected_month, unpaid: billing (T-40, done)
-- services (AI, Ollama, mail): system health (T-42); last_backup: backups (T-49)
+- services (API, database, cache, AI, Ollama, mail): system health (T-42, `health`);
+  last_backup: backups (T-49)
 
 Cards and notifications carry counts and amounts only, never clinical content.
+
+The dashboards app (EF-52 → EF-56, T-42) is served below the launcher part: one activity
+dashboard per role (`ACTIVITY_DASHBOARDS`), its CSV export, and the system health. The
+formulas live in `dashboards.kpis`, the probes in `dashboards.health`.
 """
 
+import csv
+import io
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any
+from uuid import UUID
 
 from django.db.models import Count, Q
 from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from accounts.models import Role, User
+from audit.models import AuditAction, AuditResult
+from audit.services import log
 from billing import services as billing
 from common.permissions_matrix import Perm, permission_for
-from common.views import cache_ok, database_ok
 from consultations.models import Consultation, ConsultationStatus
+from dashboards import health, kpis
+from dashboards.kpis import Definition, Kpi, Period, PeriodKey, Unit
 from documents.templatetags.pdf_format import NBSP, mad
 from scheduling.models import Appointment, AppointmentStatus
 from scheduling.services import UPCOMING_STATUSES, day_bounds
@@ -153,16 +165,11 @@ def stale_drafts_count(user: User) -> int:
     return _own_drafts(user).filter(created_at__lt=timezone.now() - STALE_DRAFT_AGE).count()
 
 
-# Dependencies the backend can check today; T-42 adds AI, Ollama and mail.
-SERVICE_CHECKS: dict[str, Callable[[], bool]] = {
-    "database": database_ok,
-    "cache": cache_ok,
-}
-
-
 def services_card(user: User) -> CardValue:
-    total = len(SERVICE_CHECKS)
-    up = sum(1 for check in SERVICE_CHECKS.values() if check())
+    """The services of the system health (EF-56) that are up, out of all of them."""
+    services = health.check_services()
+    total = len(services)
+    up = sum(1 for service in services if service["status"] == health.ServiceStatus.UP)
     if up == total:
         detail = "Tous opérationnels"
     else:
@@ -326,3 +333,237 @@ def notifications(user: User) -> dict[str, Any]:
         if count:
             items.append({"key": notice.key, "app": notice.app, "count": count})
     return {"items": items, "total": sum(item["count"] for item in items)}
+
+
+# --- Dashboards app (EF-52 → EF-56, T-42) ------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DashboardQuery:
+    """Validated filters (`DashboardQuerySerializer`). `period` None: the dashboard's default."""
+
+    period: str | None = None
+    start: date | None = None
+    end: date | None = None
+    doctor: UUID | None = None  # read by the manager's dashboard only
+
+
+DOCTOR_UNKNOWN = "Ce médecin est introuvable."
+
+
+def _period(query: DashboardQuery, default: str) -> Period:
+    return kpis.resolve_period(
+        query.period or default, timezone.localdate(), query.start, query.end
+    )
+
+
+def _chosen_doctor(query: DashboardQuery) -> User | None:
+    """The doctor of the manager's filter (EF-54); 400 when the id is not a doctor's."""
+    if query.doctor is None:
+        return None
+    doctor = User.objects.filter(pk=query.doctor, role=Role.MEDECIN).first()
+    if doctor is None:
+        raise ValidationError({"doctor": [DOCTOR_UNKNOWN]})
+    return doctor
+
+
+def _dashboard(
+    kind: str,
+    period: Period,
+    doctor: User | None,
+    items: list[Kpi],
+    breakdowns: list[dict[str, Any]] | None = None,
+    trend: list[kpis.TrendPoint] | None = None,
+) -> dict[str, Any]:
+    return {
+        "dashboard": kind,
+        "period": {
+            "key": period.key,
+            "label": kpis.PERIOD_LABELS[period.key],
+            "start": period.start,
+            "end": period.end,
+        },
+        "doctor": doctor,
+        "kpis": items,
+        "breakdowns": breakdowns or [],
+        "trend": trend or [],
+    }
+
+
+SECRETARY_DEFINITIONS: dict[str, Definition] = {
+    "appointments_today": Definition(
+        "Rendez-vous du jour", "Rendez-vous d’aujourd’hui, hors « Annulé »", Unit.COUNT
+    ),
+    "waiting_room": Definition(
+        "Salle d’attente", "Patients au statut « Arrivé » aujourd’hui", Unit.COUNT
+    ),
+    "collected_today": Definition(
+        "Encaissements du jour", "Somme des paiements datés d’aujourd’hui", Unit.AMOUNT
+    ),
+    "unpaid": kpis.DEFINITIONS["unpaid"],
+    "unpaid_invoices": Definition(
+        "Factures impayées", "Factures émises non soldées, à la date du jour", Unit.COUNT
+    ),
+}
+
+
+def secretary_dashboard(user: User, query: DashboardQuery) -> dict[str, Any]:
+    """EF-52: today's appointments by status, the waiting room, today's payments, the unpaid
+    invoices. Always today: the period filter does not apply."""
+    period = kpis.resolve_period(PeriodKey.TODAY, timezone.localdate())
+    by_status = {
+        row["status"]: row["count"]
+        for row in kpis.appointments(period).order_by().values("status").annotate(count=Count("pk"))
+    }
+    unpaid_amount, unpaid_count = kpis.unpaid()
+    d = SECRETARY_DEFINITIONS
+    items = [
+        d["appointments_today"].kpi(
+            "appointments_today",
+            sum(
+                count
+                for status, count in by_status.items()
+                if status != AppointmentStatus.CANCELLED
+            ),
+        ),
+        d["waiting_room"].kpi("waiting_room", by_status.get(AppointmentStatus.ARRIVED, 0)),
+        d["collected_today"].kpi("collected_today", kpis.collected(period)),
+        d["unpaid"].kpi("unpaid", unpaid_amount),
+        d["unpaid_invoices"].kpi("unpaid_invoices", unpaid_count),
+    ]
+    breakdown = {
+        "key": "appointments_by_status",
+        "label": "Rendez-vous du jour par statut",
+        "items": [
+            {"key": status.value, "label": status.label, "count": by_status.get(status.value, 0)}
+            for status in AppointmentStatus
+        ],
+    }
+    return _dashboard("secretary", period, None, items, [breakdown])
+
+
+DOCTOR_DEFINITIONS: dict[str, Definition] = {
+    "consultations_done": Definition(
+        "Consultations réalisées", "Vos consultations finalisées dans la période", Unit.COUNT
+    ),
+    "patients_seen": Definition(
+        "Patients vus",
+        "Patients distincts de vos consultations finalisées dans la période",
+        Unit.COUNT,
+    ),
+    "drafts_pending": Definition(
+        "Brouillons non finalisés",
+        "Vos consultations encore en brouillon, à la date du jour",
+        Unit.COUNT,
+    ),
+}
+
+
+def doctor_dashboard(user: User, query: DashboardQuery) -> dict[str, Any]:
+    """EF-53: the doctor's own consultations over the period (today by default), the patients
+    seen and the drafts not finalized. Always the caller's own activity: no doctor filter."""
+    period = _period(query, PeriodKey.TODAY)
+    finalized = kpis.finalized_consultations(period, user)
+    d = DOCTOR_DEFINITIONS
+    items = [
+        d["consultations_done"].kpi("consultations_done", finalized.count()),
+        d["patients_seen"].kpi(
+            "patients_seen", finalized.order_by().values("patient").distinct().count()
+        ),
+        d["drafts_pending"].kpi("drafts_pending", _own_drafts(user).count()),
+    ]
+    return _dashboard("doctor", period, user, items)
+
+
+def manager_dashboard(user: User, query: DashboardQuery) -> dict[str, Any]:
+    """EF-54: the §5.9 indicators over the period (month by default), optionally for one
+    doctor, and the monthly trend of the 12 months ending with the period."""
+    if not _allowed(user, "dashboard.financial"):
+        raise PermissionDenied()
+    period = _period(query, PeriodKey.MONTH)
+    doctor = _chosen_doctor(query)
+    return _dashboard(
+        "manager",
+        period,
+        doctor,
+        kpis.manager_kpis(period, doctor),
+        trend=kpis.monthly_trend(period.end, doctor),
+    )
+
+
+# Each role's activity dashboard (§3.2 « Tableau de bord de son activité »). The Admin has
+# none: its dashboard is the system health (D-02), refused here by the matrix.
+ACTIVITY_DASHBOARDS: dict[str, Callable[[User, DashboardQuery], dict[str, Any]]] = {
+    Role.SECRETAIRE: secretary_dashboard,
+    Role.MEDECIN: doctor_dashboard,
+    Role.RESPONSABLE: manager_dashboard,
+}
+
+
+def activity_dashboard(user: User, query: DashboardQuery) -> dict[str, Any]:
+    build = ACTIVITY_DASHBOARDS.get(user.role)
+    if build is None:
+        raise PermissionDenied()
+    return build(user, query)
+
+
+# --- CSV export (EF-54) ---------------------------------------------------------------------
+
+CSV_HEADER = ("Indicateur", "Valeur", "Unité", "Formule", "Début", "Fin", "Médecin")
+UNIT_LABELS = {Unit.COUNT: "", Unit.PERCENT: "%", Unit.AMOUNT: "MAD", Unit.MINUTES: "min"}
+_FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _cell(text: str) -> str:
+    """Neutralize spreadsheet formulas in a text cell (CSV injection)."""
+    return f"'{text}" if text.startswith(_FORMULA_TRIGGERS) else text
+
+
+def _doctor_name(doctor: User | None) -> str:
+    if doctor is None:
+        return "Tous les médecins"
+    return f"{doctor.first_name} {doctor.last_name}".strip() or doctor.email
+
+
+def kpis_csv(user: User, query: DashboardQuery) -> tuple[bytes, Period]:
+    """The manager's indicators as CSV for a spreadsheet (UTF-8 with BOM, « ; », decimal
+    comma, dates JJ/MM/AAAA). Every export is audited (EF-57), without any figure. The view
+    requires `dashboard.financial`."""
+    period = _period(query, PeriodKey.MONTH)
+    doctor = _chosen_doctor(query)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    writer.writerow(CSV_HEADER)
+    for item in kpis.manager_kpis(period, doctor):
+        writer.writerow(
+            (
+                _cell(item.label),
+                "" if item.value is None else item.value.replace(".", ","),
+                UNIT_LABELS[Unit(item.unit)],
+                _cell(item.formula),
+                f"{period.start:%d/%m/%Y}",
+                f"{period.end:%d/%m/%Y}",
+                _cell(_doctor_name(doctor)),
+            )
+        )
+    log(
+        user,
+        AuditAction.DATA_EXPORT,
+        None,
+        AuditResult.SUCCESS,
+        {
+            "kind": "kpis",
+            "period": period.key,
+            "start": period.start.isoformat(),
+            "end": period.end.isoformat(),
+            "doctor": str(doctor.pk) if doctor else None,
+        },
+        resource_type="dashboard",
+        resource_id="kpis",
+    )
+    return ("﻿" + buffer.getvalue()).encode("utf-8"), period
+
+
+def system_health() -> dict[str, Any]:
+    """EF-56 (action `dashboard.system_health`)."""
+    return health.system_health()
