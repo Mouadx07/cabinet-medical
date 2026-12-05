@@ -42,8 +42,40 @@ def random_password() -> str:
     return f"E2e-{secrets.token_urlsafe(18)}"
 
 
+#: Every test account address handed out in this run, purged at the end of the run.
+_RUN_EMAILS: list[str] = []
+
+
 def unique_email(prefix: str) -> str:
-    return f"{prefix}-{secrets.token_hex(4)}@e2e.medicab.test"
+    email = f"{prefix}-{secrets.token_hex(4)}@e2e.medicab.test"
+    _RUN_EMAILS.append(email)
+    return email
+
+
+@pytest.fixture(scope="session", autouse=True)
+def purge_run_accounts() -> Iterator[None]:
+    """Teardown: the accounts this run created do not pile up in the database. Only this run's
+    addresses are passed (a parallel run keeps its own), and the command only ever matches
+    test accounts: an account nothing refers to is deleted, the others are deactivated (RG-27;
+    the audit log is never touched, RG-28). Autouse and session-scoped: torn down last."""
+    yield
+    if not _RUN_EMAILS:
+        return
+    subprocess.run(  # noqa: S603 - fixed argv, no shell; the addresses are generated here
+        [
+            *COMPOSE,
+            "exec",
+            "-T",
+            "backend",
+            "python",
+            "manage.py",
+            "purge_test_accounts",
+            *[arg for email in _RUN_EMAILS for arg in ("--email", email)],
+        ],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+    )
 
 
 @pytest.fixture(scope="session")
