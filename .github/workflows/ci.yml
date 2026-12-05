@@ -139,6 +139,9 @@ jobs:
       - name: npm audit (fails on high or critical)
         working-directory: frontend
         run: npm audit --audit-level=high
+      - name: npm audit of the e2e tooling (axe-core)
+        working-directory: e2e
+        run: npm audit --audit-level=high
       - uses: actions/cache@v6
         with:
           path: ~/.cache/trivy
@@ -178,7 +181,8 @@ jobs:
               --no-progress "$image"
           done
 
-  # 6. Full stack (`make up`), then the Playwright smoke test (full journeys + axe in T-47).
+  # 6. Full stack (`make up`), then the Playwright suite: smoke, one journey per role, the
+  #    Ollama outage (CA-06) and axe-core at 768 / 1440 px (T-47). The job name is kept.
   e2e:
     name: Stack + Playwright smoke
     needs: docker
@@ -197,6 +201,11 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('e2e/requirements.txt') }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
       - name: make up (images from the layer cache)
         run: make up COMPOSE="$COMPOSE_CI"
       - name: Playwright and Chromium

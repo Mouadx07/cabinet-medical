@@ -230,6 +230,15 @@ describe('ListView (cahier §9.3, §9.4, EF-15)', () => {
     expect(host.sorts).toEqual([{ field: 'name', direction: 'asc' }]);
   });
 
+  it('test_enf18_table_region_is_named_and_reachable_by_keyboard', async () => {
+    // axe « scrollable-region-focusable »: a wide table scrolls with the keyboard (WCAG 2.1.1).
+    await open();
+    const region = query(el(), '[data-testid="list-scroll"]');
+    expect(region.getAttribute('role')).toBe('region');
+    expect(region.getAttribute('tabindex')).toBe('0');
+    expect(region.getAttribute('aria-label')).toBe('Liste des patients');
+  });
+
   it('test_s9_3_cells_are_formatted_by_column_type', async () => {
     await open();
     expect(rows()).toHaveLength(4);

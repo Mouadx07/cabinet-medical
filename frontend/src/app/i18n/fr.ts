@@ -1979,6 +1979,8 @@ export const fr = {
         count > 1 ? `${count} rendez-vous à confirmer demain` : '1 rendez-vous à confirmer demain',
     },
     userMenu: (name: string) => `Menu utilisateur de ${name}`,
+    /** The avatar button: its name starts with the initials it shows (WCAG 2.5.3). */
+    userButton: (initials: string, name: string) => `${initials} · menu utilisateur de ${name}`,
     changePassword: 'Changer le mot de passe',
     logout: 'Se déconnecter',
     roles: {

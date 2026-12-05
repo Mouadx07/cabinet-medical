@@ -162,6 +162,16 @@ describe('Systray', () => {
     expect(menu.textContent).not.toMatch(/th[eè]me|sombre/i);
   });
 
+  it('test_enf18_avatar_name_starts_with_the_visible_initials', async () => {
+    // WCAG 2.5.3 (label in name): the button shows « SB », so its name contains it.
+    await signIn('MEDECIN');
+    const { host } = await render();
+    flushNotifications();
+
+    const avatar = query(host, '[data-testid="avatar"]');
+    expect(avatar.getAttribute('aria-label')).toBe('SB · menu utilisateur de Salma Bennani');
+  });
+
   it('test_ef05_logout_from_avatar_menu', async () => {
     await signIn('ADMIN');
     const { open } = await render();
