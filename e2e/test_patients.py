@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from playwright.sync_api import Page, expect
 
 from conftest import Account
+from conftest import sign_in as submit_login
 
 FILE_URL = re.compile(r"/apps/patients/[0-9a-f-]{36}$")
 FILE_NUMBER = re.compile(r"P-\d{4}-\d{5}")
@@ -30,10 +31,7 @@ def unique_last_name(prefix: str) -> str:
 
 
 def sign_in(page: Page, account: Account) -> None:
-    page.goto("/login")
-    page.get_by_label("Adresse e-mail").fill(account.email)
-    page.get_by_label("Mot de passe", exact=True).fill(account.password)
-    page.get_by_role("button", name="Se connecter").click()
+    submit_login(page, account)
     expect(page).to_have_url(re.compile(r"/$"))
 
 
