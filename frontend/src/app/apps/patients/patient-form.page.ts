@@ -95,7 +95,9 @@ import {
   sexLabel,
   todayIso,
 } from './patients.model';
+import { canManageBilling } from '../billing/billing.model';
 import { AppointmentsTab } from './record/appointments-tab';
+import { InvoicesTab } from './record/invoices-tab';
 import { ConsultationsTab } from './record/consultations-tab';
 import { DocumentsTab } from './record/documents-tab';
 import { NEW_CONSULTATION_URL } from '../consultations/consultations.model';
@@ -213,6 +215,7 @@ function isCandidateList(value: unknown): value is DuplicateCandidate[] {
   selector: 'mc-patient-form-page',
   imports: [
     AppointmentsTab,
+    InvoicesTab,
     Chatter,
     ConsultationsTab,
     DocumentsTab,
@@ -352,6 +355,7 @@ function isCandidateList(value: unknown): value is DuplicateCandidate[] {
                 <mc-smart-counter
                   [attr.data-counter]="counter.key"
                   [count]="counter.count"
+                  [amount]="counter.amount ?? null"
                   [label]="counter.label"
                   [link]="counter.link"
                   [queryParams]="counter.queryParams"
@@ -469,6 +473,14 @@ function isCandidateList(value: unknown): value is DuplicateCandidate[] {
               <mc-notebook-page pageId="rendez-vous" [label]="recordText.tabs.appointments">
                 <mc-appointments-tab [patientId]="patient.id" />
               </mc-notebook-page>
+              @if (seesInvoices()) {
+                <mc-notebook-page pageId="factures" [label]="recordText.tabs.invoices">
+                  <mc-invoices-tab
+                    [patientId]="patient.id"
+                    [canCreate]="patient.status === 'active' && canInvoice()"
+                  />
+                </mc-notebook-page>
+              }
             </mc-notebook>
           </section>
         }
@@ -782,6 +794,9 @@ export class PatientFormPage implements HasUnsavedChanges {
   protected readonly avatar = computed(() => initials(this.recordName()));
   /** Clinical tabs, allergies and export are the doctor's (RG-30, D-11, D-15). */
   protected readonly isDoctor = computed(() => this.auth.user()?.role === 'MEDECIN');
+  /** « Factures » tab: roles that see invoices (billing.view, D-50, D-54). */
+  protected readonly seesInvoices = computed(() => typeof this.record()?.balance_due === 'string');
+  protected readonly canInvoice = computed(() => canManageBilling(this.auth.user()?.role));
   protected readonly coverageChips = computed(() => {
     const patient = this.record();
     if (!patient) return [];

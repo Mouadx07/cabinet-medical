@@ -322,6 +322,27 @@ describe('ConsultationWorkspacePage (EF-33 → EF-37, RG-15, RG-16, RG-26, D-42)
     );
   });
 
+  it('test_ef38_finish_and_invoice_opens_draft_invoice', async () => {
+    await open();
+    query<HTMLButtonElement>(root, '[data-testid="finish-and-invoice"]').click();
+    await done();
+    expect(query(document.body, '[data-testid="finalize-body"]').textContent).toContain(
+      text.finishAndInvoice.body('Youssef Amrani', '01/12/2026'),
+    );
+    query<HTMLButtonElement>(document.body, '[data-testid="finalize-confirm"]').click();
+    await done();
+    const request = backend.expectOne({
+      method: 'POST',
+      url: `${URL}/finalize-and-invoice`,
+    });
+    expect(request.request.body).toEqual({ version: 1 });
+    request.flush({ id: 'inv-9', status: 'draft' });
+    await done();
+    backend.expectNone({ method: 'POST', url: `${URL}/finalize` });
+    expect(success).toHaveBeenCalledWith(text.finishAndInvoice.done('Youssef Amrani'));
+    expect(navigate).toHaveBeenCalledWith('/apps/billing/inv-9');
+  });
+
   it('test_ef37_invalid_vitals_block_the_finalization', async () => {
     await open();
     await type('vital-spo2', '120');

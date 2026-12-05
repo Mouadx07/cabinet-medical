@@ -18,6 +18,7 @@ from billing.models import (
     DiscountType,
     Invoice,
     InvoiceLine,
+    InvoiceStatus,
     Payment,
     PaymentMode,
     Refund,
@@ -196,6 +197,14 @@ class PatientBalanceSerializer(serializers.Serializer):
     invoice_count = serializers.IntegerField(read_only=True)
     total_invoiced = _money(read_only=True, help_text="Σ des factures émises moins les avoirs")
     total_paid = _money(read_only=True, help_text="Σ des paiements moins les remboursements")
+
+
+class InvoiceSummarySerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=InvoiceStatus.choices)
+    status_label = serializers.CharField()
+    count = serializers.IntegerField()
+    total = _money(help_text="Σ des totaux des factures de ce statut")
+    remaining = _money(help_text="Σ des restes à payer des factures de ce statut")
 
 
 class CashClosingQuerySerializer(serializers.Serializer):

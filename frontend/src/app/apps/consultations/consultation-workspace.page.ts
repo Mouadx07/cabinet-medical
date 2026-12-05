@@ -21,6 +21,7 @@ import { Api } from '../../core/api/api';
 import {
   consultationsAmendmentsCreate,
   consultationsFinalize,
+  consultationsFinalizeAndInvoice,
   consultationsPartialUpdate,
   consultationsRetrieve,
   patientsRecord,
@@ -283,10 +284,19 @@ function buildForm(): ConsultationForm {
           @if (canFinalize()) {
             <button
               type="button"
+              data-testid="finish-and-invoice"
+              [class]="secondaryClass"
+              [disabled]="finalizing()"
+              (click)="askFinalize('invoice')"
+            >
+              {{ text.finishAndInvoice.action }}
+            </button>
+            <button
+              type="button"
               data-testid="finalize"
               [class]="primaryClass"
               [disabled]="finalizing()"
-              (click)="askFinalize()"
+              (click)="askFinalize('finalize')"
             >
               {{ text.finalize.action }}
             </button>
@@ -602,7 +612,7 @@ function buildForm(): ConsultationForm {
 
     <mc-modal-dialog
       [open]="finalizeOpen()"
-      [heading]="text.finalize.heading"
+      [heading]="finalizeTexts().heading"
       dialogRole="alertdialog"
       [dismissible]="!finalizing()"
       (dismissed)="finalizeOpen.set(false)"
@@ -626,9 +636,9 @@ function buildForm(): ConsultationForm {
           (click)="finalize()"
         >
           @if (finalizing()) {
-            <span [class]="spinnerClass" aria-hidden="true"></span>{{ text.finalize.pending }}
+            <span [class]="spinnerClass" aria-hidden="true"></span>{{ finalizeTexts().pending }}
           } @else {
-            {{ text.finalize.confirm }}
+            {{ finalizeTexts().confirm }}
           }
         </button>
       </div>
@@ -719,6 +729,11 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
   protected readonly aiSections = signal<readonly TextField[]>([]);
   protected readonly stale = signal<StaleVersion | null>(null);
   protected readonly finalizeOpen = signal(false);
+  /** « Finaliser » or « Terminer et facturer » (EF-38): same checks, same dialog. */
+  protected readonly finalizeMode = signal<'finalize' | 'invoice'>('finalize');
+  protected readonly finalizeTexts = computed(() =>
+    this.finalizeMode() === 'invoice' ? text.finishAndInvoice : text.finalize,
+  );
   protected readonly finalizing = signal(false);
   protected readonly amendOpen = signal(false);
   protected readonly amendPending = signal(false);
@@ -831,7 +846,7 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
   });
   protected readonly finalizeBody = computed(() => {
     const current = this.consultation();
-    return current ? text.finalize.body(this.patientLabel(), formatDate(current.date)) : '';
+    return current ? this.finalizeTexts().body(this.patientLabel(), formatDate(current.date)) : '';
   });
 
   constructor() {
@@ -1156,7 +1171,8 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
 
   // --- Finalize (EF-37) -------------------------------------------------------------------
 
-  protected askFinalize(): void {
+  protected askFinalize(mode: 'finalize' | 'invoice'): void {
+    this.finalizeMode.set(mode);
     this.form.markAllAsTouched();
     this.bump();
     if (this.form.invalid) {
@@ -1175,6 +1191,19 @@ export class ConsultationWorkspacePage implements HasUnsavedChanges, OnDestroy {
       if (!(await autosave.flush()) || autosave.hasUnsaved()) {
         this.finalizeOpen.set(false);
         if (!this.stale() && !this.locked()) this.notifications.error(text.finalize.unsaved);
+        return;
+      }
+      if (this.finalizeMode() === 'invoice') {
+        // EF-38: finalized and invoiced all or nothing; the draft invoice opens.
+        const invoice = await this.api.invoke(
+          consultationsFinalizeAndInvoice,
+          { id: this.id(), body: { version: this.version } },
+          silentErrors(),
+        );
+        autosave.stop();
+        this.finalizeOpen.set(false);
+        this.notifications.success(text.finishAndInvoice.done(this.patientLabel()));
+        void this.router.navigateByUrl(`/apps/billing/${invoice.id}`);
         return;
       }
       const finalized = await this.api.invoke(

@@ -597,6 +597,30 @@ def _open(queryset: QuerySet[Invoice]) -> QuerySet[Invoice]:
     return queryset.filter(status__in=OPEN_STATUSES)
 
 
+def invoice_summary(queryset: QuerySet[Invoice]) -> list[dict[str, Any]]:
+    """Count, Σ total and Σ remaining per status of a (filtered) invoice list (EF-46 list).
+
+    Statuses come in their workflow order; a status without invoices is left out.
+    """
+    rows = {
+        row["status"]: row
+        for row in queryset.order_by()
+        .values("status")
+        .annotate(count=Count("id"), total=Sum("total"), remaining=Sum("remaining"))
+    }
+    return [
+        {
+            "status": status.value,
+            "status_label": status.label,
+            "count": rows[status.value]["count"],
+            "total": money(rows[status.value]["total"] or ZERO),
+            "remaining": money(rows[status.value]["remaining"] or ZERO),
+        }
+        for status in InvoiceStatus
+        if status.value in rows
+    ]
+
+
 def balance_due(patient: Patient) -> Decimal:
     """Σ what is left to pay on the patient's issued invoices."""
     value = _open(Invoice.objects.filter(patient=patient)).aggregate(total=Sum("remaining"))

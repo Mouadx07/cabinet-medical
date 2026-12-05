@@ -187,6 +187,62 @@ def test_ef50_invoice_list_filters_by_patient_and_status(
     assert len(rows) == 2
 
 
+def test_ef46_summary_counts_and_sums_per_status(
+    client_for: ClientFor, secretary: User, make_invoice: MakeInvoice, ecg: Act
+) -> None:
+    make_invoice()  # draft 200.00
+    make_invoice(lines=[(ecg, 1)], issued=True)  # issued 150.00
+    paid_part = make_invoice(issued=True)  # 200.00, 50.00 paid
+    services.record_payment(
+        secretary, paid_part, amount=D("50"), mode="cash", paid_on=timezone.localdate()
+    )
+    make_invoice(issued=True)  # issued 200.00
+    response = client_for(secretary).get("/api/invoices/summary")
+    assert response.status_code == 200, response.content
+    assert response.json() == [
+        {
+            "status": "draft",
+            "status_label": "Brouillon",
+            "count": 1,
+            "total": "200.00",
+            "remaining": "200.00",
+        },
+        {
+            "status": "issued",
+            "status_label": "Émise",
+            "count": 2,
+            "total": "350.00",
+            "remaining": "350.00",
+        },
+        {
+            "status": "partially_paid",
+            "status_label": "Partiellement payée",
+            "count": 1,
+            "total": "200.00",
+            "remaining": "150.00",
+        },
+    ]
+
+
+def test_ef46_summary_honours_filters_and_hides_archived_drafts(
+    client_for: ClientFor, secretary: User, make_invoice: MakeInvoice, patient: Patient
+) -> None:
+    from patients.tests.factories import PatientFactory
+
+    make_invoice(issued=True)
+    make_invoice(patient=PatientFactory.create(), issued=True)
+    archived = make_invoice()
+    api = client_for(secretary)
+    assert api.post(url(archived, "archive"), {"version": 1}).status_code == 200
+    rows = api.get(f"/api/invoices/summary?patient={patient.pk}").json()
+    assert [(row["status"], row["count"], row["total"]) for row in rows] == [
+        ("issued", 1, "200.00")
+    ]
+    rows = api.get("/api/invoices/summary?archived=true").json()
+    assert [(row["status"], row["count"]) for row in rows] == [("draft", 1)]
+    assert api.get("/api/invoices/summary?status=paid").json() == []
+
+
 # --- Payments, credit notes ------------------------------------------------------------------
 
 

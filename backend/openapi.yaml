@@ -3415,6 +3415,95 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/invoices/summary:
+    get:
+      operationId: invoices_summary
+      description: 'Pour chaque statut présent : nombre de factures, Σ des totaux
+        et Σ des restes à payer, avec les mêmes filtres que la liste (brouillons archivés
+        masqués sauf `archived=true`). Sert aux totaux de la liste groupée par statut
+        (EF-46).'
+      summary: Totaux des factures par statut
+      parameters:
+      - in: query
+        name: archived
+        schema:
+          type: string
+      - in: query
+        name: consultation
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: issued_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: issued_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: number
+        schema:
+          type: string
+      - in: query
+        name: patient
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: array
+          items:
+            type: string
+            title: Statut
+            enum:
+            - cancelled
+            - draft
+            - issued
+            - paid
+            - partially_paid
+        description: |-
+          * `draft` - Brouillon
+          * `issued` - Émise
+          * `partially_paid` - Partiellement payée
+          * `paid` - Payée
+          * `cancelled` - Annulée
+        explode: true
+        style: form
+      tags:
+      - invoices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InvoiceSummary'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/medications:
     get:
       operationId: medications_list
@@ -9705,6 +9794,31 @@ components:
         * `partially_paid` - Partiellement payée
         * `paid` - Payée
         * `cancelled` - Annulée
+    InvoiceSummary:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/InvoiceStatusEnum'
+        status_label:
+          type: string
+        count:
+          type: integer
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Σ des totaux des factures de ce statut
+        remaining:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Σ des restes à payer des factures de ce statut
+      required:
+      - count
+      - remaining
+      - status
+      - status_label
+      - total
     InvoiceVersionRequest:
       type: object
       properties:
