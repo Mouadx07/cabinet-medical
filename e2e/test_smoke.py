@@ -1,6 +1,7 @@
 """Smoke test of the full Docker stack, run by CI after `make up` (T-06, CA-07).
 
-Full role-based journeys and axe-core checks come with T-47.
+The role journeys, the Ollama outage and the axe-core checks are in test_journeys,
+test_ai_resilience and test_accessibility (T-47).
 """
 
 import re

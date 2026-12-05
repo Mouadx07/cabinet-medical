@@ -3,7 +3,7 @@
 # T-03: frontend install, lint (ESLint + tsc), tests (Vitest + coverage) and bundle size.
 # T-04: AI service venv, tests (pytest + respx, coverage) and type checks.
 # T-05: Docker Compose stack (up, dev, down, logs) and infra tests.
-# T-06/T-07: generated API client + drift check, Playwright smoke (make e2e, completed in T-47).
+# T-06/T-07: generated API client + drift check, Playwright smoke (make e2e, full suite in T-47).
 # T-25: deterministic demo seed. T-36: eval-ai. Backup and restore are completed in later tasks.
 # Faster quality gates: check runs its steps in parallel (pytest-xdist, reused test databases)
 # and writes a stamp; check-fast checks only what changed; CI still runs everything from scratch.
@@ -154,14 +154,16 @@ test-frontend: $(FE_STAMP)
 	cd frontend && npm run test:ci
 
 # Playwright (Python) tests against the running stack (`make up` first). E2E_BASE_URL overrides
-# the target. T-06 ships the smoke test; full journeys and axe-core come with T-47.
+# the target. T-47: one journey per role, the Ollama outage (CA-06) and axe-core on every screen
+# at 768 and 1440 px (CA-12); axe-core is pinned in e2e/package.json.
 E2E_BASE_URL ?= https://localhost
 
-e2e-venv: ## Create e2e/.venv with Playwright and its Chromium
+e2e-venv: ## Create e2e/.venv with Playwright and its Chromium, and install axe-core
 	cd e2e && $(PY312) -m venv .venv && $(VENV_PY) -m pip install -r requirements.txt
 	cd e2e && $(VENV_PY) -m playwright install chromium
+	cd e2e && npm ci --ignore-scripts --no-fund --no-audit
 
-e2e: ## Playwright end-to-end (+ axe from T-47) against the running stack
+e2e: ## Playwright end-to-end + axe-core against the running stack
 	cd e2e && E2E_BASE_URL=$(E2E_BASE_URL) $(VENV_PY) -m pytest
 	@sh scripts/check-stamp.sh e2e
 

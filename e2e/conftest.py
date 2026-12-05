@@ -5,6 +5,7 @@ https://localhost. The certificate is self-signed or from mkcert (D-27), hence
 `ignore_https_errors`.
 """
 
+import json
 import os
 import re
 import secrets
@@ -13,6 +14,7 @@ import subprocess
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import pytest
 from playwright.sync_api import (
@@ -149,6 +151,36 @@ def _staff_account(role: str, first_name: str, last_name: str) -> Account:
         capture_output=True,
     )
     return account
+
+
+def run_backend_script(script: str, env: dict[str, str]) -> dict[str, Any]:
+    """Runs `script` with `manage.py shell` in the backend container, `env` as its
+    environment (no value is put in the code), and returns the JSON object it prints last.
+    On failure the container's traceback is shown."""
+    try:
+        result = subprocess.run(  # noqa: S603 - fixed argv, no shell; values generated here
+            [
+                *COMPOSE,
+                "exec",
+                "-T",
+                *[arg for name, value in env.items() for arg in ("-e", f"{name}={value}")],
+                "backend",
+                "python",
+                "manage.py",
+                "shell",
+                "-c",
+                script,
+            ],
+            cwd=REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+    except subprocess.CalledProcessError as exc:
+        print(exc.stderr)
+        raise
+    data: dict[str, Any] = json.loads(result.stdout.strip().splitlines()[-1])
+    return data
 
 
 @pytest.fixture(scope="session")

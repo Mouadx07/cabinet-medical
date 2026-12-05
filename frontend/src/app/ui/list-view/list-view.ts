@@ -148,8 +148,13 @@ const STATE_ICON_CLASS =
       </div>
     }
 
+    <!-- A named, focusable region: a wide table scrolls with the keyboard too (WCAG 2.1.1). -->
     <div
       class="overflow-x-auto rounded-panel border border-border bg-surface"
+      role="region"
+      tabindex="0"
+      data-testid="list-scroll"
+      [attr.aria-label]="caption()"
       [attr.aria-busy]="loading()"
     >
       @if (error() && !loading()) {

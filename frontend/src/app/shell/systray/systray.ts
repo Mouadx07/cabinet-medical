@@ -72,7 +72,7 @@ const ITEM_CLASS =
       class="grid place-items-center bg-primary text-sm font-semibold text-on-primary hover:opacity-90"
       [class]="buttonSize()"
       [cdkMenuTriggerFor]="userMenu"
-      [attr.aria-label]="userLabel()"
+      [attr.aria-label]="buttonLabel()"
       data-testid="avatar"
     >
       <span aria-hidden="true">{{ initials() }}</span>
@@ -128,6 +128,9 @@ export class Systray {
     return `${user?.first_name.charAt(0) ?? ''}${user?.last_name.charAt(0) ?? ''}`.toUpperCase();
   });
   protected readonly userLabel = computed(() => fr.shell.userMenu(this.user()?.full_name ?? ''));
+  protected readonly buttonLabel = computed(() =>
+    fr.shell.userButton(this.initials(), this.user()?.full_name ?? ''),
+  );
   protected readonly roleLabel = computed(() => {
     const role = this.user()?.role;
     return role ? fr.shell.roles[role] : '';
