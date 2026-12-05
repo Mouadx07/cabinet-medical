@@ -1,7 +1,12 @@
-"""Launcher cards and systray notifications payloads (D-04, D-42)."""
+"""Launcher cards and systray notifications (D-04, D-42); dashboards app (EF-52 → EF-56)."""
+
+from datetime import date
+from typing import Any
 
 from rest_framework import serializers
 
+from common.errors import BusinessRuleError
+from dashboards import health, kpis
 from dashboards.services import CARDS, NOTICES
 
 CARD_KEYS = [(key, key) for key in CARDS]
@@ -46,3 +51,141 @@ class NotificationSerializer(serializers.Serializer):
 class NotificationsSerializer(serializers.Serializer):
     items = NotificationSerializer(many=True)
     total = serializers.IntegerField(min_value=0)
+
+
+# --- Dashboards app (EF-52 → EF-56, T-42) ------------------------------------------------------
+
+PERIOD_KEYS = [(key.value, kpis.PERIOD_LABELS[key]) for key in kpis.PeriodKey]
+DASHBOARD_KINDS = [
+    ("secretary", "Tableau secrétaire"),
+    ("doctor", "Tableau médecin"),
+    ("manager", "Tableau responsable"),
+]
+KPI_UNITS = [(unit.value, unit.value) for unit in kpis.Unit]
+SERVICE_KEYS = list(health.SERVICES.items())
+SERVICE_STATUSES = [(status.value, status.value) for status in health.ServiceStatus]
+
+# Custom periods stay within these dates (and never overflow a datetime once made aware).
+MIN_DAY = date(2000, 1, 1)
+MAX_DAY = date(2099, 12, 31)
+INVALID_PERIOD = "invalid_period"
+PERIOD_BOUNDS_REQUIRED = "Indiquez une date de début et une date de fin."
+PERIOD_ORDER = "La date de fin doit suivre la date de début."
+PERIOD_RANGE = "Choisissez une date entre le 01/01/2000 et le 31/12/2099."
+
+
+class DashboardQuerySerializer(serializers.Serializer):
+    period = serializers.ChoiceField(
+        choices=PERIOD_KEYS,
+        required=False,
+        help_text=(
+            "Période (EF-54). Par défaut : aujourd’hui (médecin), mois en cours (responsable). "
+            "Le tableau secrétaire porte toujours sur aujourd’hui."
+        ),
+    )
+    start = serializers.DateField(
+        required=False, help_text="Début inclus, AAAA-MM-JJ (période « custom » seulement)"
+    )
+    end = serializers.DateField(
+        required=False, help_text="Fin incluse, AAAA-MM-JJ (période « custom » seulement)"
+    )
+    doctor = serializers.UUIDField(
+        required=False,
+        help_text=(
+            "Filtre par médecin (tableau responsable seulement ; ignoré sinon). Un identifiant "
+            "qui n’est pas celui d’un médecin est refusé (400)."
+        ),
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if attrs.get("period") != kpis.PeriodKey.CUSTOM:
+            attrs.pop("start", None)
+            attrs.pop("end", None)
+            return attrs
+        missing = {name: [PERIOD_BOUNDS_REQUIRED] for name in ("start", "end") if name not in attrs}
+        if missing:
+            raise BusinessRuleError(INVALID_PERIOD, PERIOD_BOUNDS_REQUIRED, fields=missing)
+        start, end = attrs["start"], attrs["end"]
+        outside = {
+            name: [PERIOD_RANGE]
+            for name, day in (("start", start), ("end", end))
+            if not MIN_DAY <= day <= MAX_DAY
+        }
+        if outside:
+            raise BusinessRuleError(INVALID_PERIOD, PERIOD_RANGE, fields=outside)
+        if end < start:
+            raise BusinessRuleError(INVALID_PERIOD, PERIOD_ORDER, fields={"end": [PERIOD_ORDER]})
+        return attrs
+
+
+class DashboardPeriodSerializer(serializers.Serializer):
+    key = serializers.ChoiceField(choices=PERIOD_KEYS)
+    label = serializers.CharField()  # type: ignore[assignment]
+    start = serializers.DateField(help_text="Premier jour inclus (Africa/Casablanca)")
+    end = serializers.DateField(help_text="Dernier jour inclus (Africa/Casablanca)")
+
+
+class KpiSerializer(serializers.Serializer):
+    key = serializers.CharField(help_text="Identifiant stable de l’indicateur")
+    label = serializers.CharField()  # type: ignore[assignment]
+    formula = serializers.CharField(help_text="Formule affichée au survol (EF-55)")
+    unit = serializers.ChoiceField(choices=KPI_UNITS)
+    value = serializers.CharField(
+        allow_null=True,
+        help_text=(
+            "Valeur exacte : entier (count), montant MAD à 2 décimales (amount), pourcentage à "
+            "1 décimale (percent), minutes à 1 décimale (minutes) ; null sans donnée"
+        ),
+    )
+    numerator = serializers.IntegerField(allow_null=True, help_text="Numérateur d’un taux")
+    denominator = serializers.IntegerField(allow_null=True, help_text="Dénominateur d’un taux")
+
+
+class BreakdownItemSerializer(serializers.Serializer):
+    key = serializers.CharField()
+    label = serializers.CharField()  # type: ignore[assignment]
+    count = serializers.IntegerField(min_value=0)
+
+
+class BreakdownSerializer(serializers.Serializer):
+    key = serializers.CharField()
+    label = serializers.CharField()  # type: ignore[assignment]
+    items = BreakdownItemSerializer(many=True)
+
+
+class TrendPointSerializer(serializers.Serializer):
+    month = serializers.CharField(help_text="Mois, AAAA-MM")
+    appointments_planned = serializers.IntegerField(min_value=0)
+    consultations_done = serializers.IntegerField(min_value=0)
+    revenue = serializers.DecimalField(max_digits=12, decimal_places=2)
+    collected = serializers.DecimalField(max_digits=12, decimal_places=2)
+
+
+class DashboardDoctorSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+
+
+class DashboardSerializer(serializers.Serializer):
+    dashboard = serializers.ChoiceField(choices=DASHBOARD_KINDS)
+    period = DashboardPeriodSerializer()
+    doctor = DashboardDoctorSerializer(allow_null=True, help_text="Médecin filtré, ou null")
+    kpis = KpiSerializer(many=True)
+    breakdowns = BreakdownSerializer(many=True)
+    trend = TrendPointSerializer(many=True, help_text="12 mois (tableau responsable), sinon vide")
+
+
+class HealthServiceSerializer(serializers.Serializer):
+    key = serializers.ChoiceField(choices=SERVICE_KEYS)
+    label = serializers.CharField()  # type: ignore[assignment]
+    status = serializers.ChoiceField(choices=SERVICE_STATUSES)
+
+
+class SystemHealthSerializer(serializers.Serializer):
+    services = HealthServiceSerializer(many=True)
+    version = serializers.CharField(help_text="Version déployée")
+    last_backup_at = serializers.DateTimeField(
+        allow_null=True, help_text="Date de la dernière sauvegarde ; null si aucune"
+    )
+    checked_at = serializers.DateTimeField()

@@ -2552,6 +2552,208 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConsultationConflictError'
           description: ''
+  /api/dashboards/activity:
+    get:
+      operationId: dashboards_activity
+      description: 'Le tableau du rôle de l’utilisateur : secrétaire (EF-52, aujourd’hui),
+        médecin (EF-53, ses consultations sur la période) ou responsable (EF-54, indicateurs
+        du §5.9 sur la période, filtre par médecin, évolution sur 12 mois). Chaque
+        indicateur porte sa formule (EF-55). L’administrateur consulte la santé du
+        système (D-02).'
+      summary: Tableau de bord de son activité (EF-52, EF-53, EF-54)
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: string
+          format: uuid
+        description: Filtre par médecin (tableau responsable seulement ; ignoré sinon).
+          Un identifiant qui n’est pas celui d’un médecin est refusé (400).
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: Fin incluse, AAAA-MM-JJ (période « custom » seulement)
+      - in: query
+        name: period
+        schema:
+          enum:
+          - today
+          - 7d
+          - 30d
+          - month
+          - year
+          - custom
+          type: string
+          minLength: 1
+        description: |-
+          Période (EF-54). Par défaut : aujourd’hui (médecin), mois en cours (responsable). Le tableau secrétaire porte toujours sur aujourd’hui.
+
+          * `today` - Aujourd’hui
+          * `7d` - 7 derniers jours
+          * `30d` - 30 derniers jours
+          * `month` - Mois en cours
+          * `year` - Année en cours
+          * `custom` - Période personnalisée
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: Début inclus, AAAA-MM-JJ (période « custom » seulement)
+      tags:
+      - dashboards
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/dashboards/activity/export:
+    get:
+      operationId: dashboards_activity_export
+      description: Les indicateurs du §5.9 pour les mêmes filtres, en CSV (UTF-8,
+        « ; », virgule décimale). Chaque export est journalisé (EF-57).
+      summary: Export CSV des indicateurs du responsable (EF-54)
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: string
+          format: uuid
+        description: Filtre par médecin (tableau responsable seulement ; ignoré sinon).
+          Un identifiant qui n’est pas celui d’un médecin est refusé (400).
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: Fin incluse, AAAA-MM-JJ (période « custom » seulement)
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - csv
+          - json
+      - in: query
+        name: period
+        schema:
+          enum:
+          - today
+          - 7d
+          - 30d
+          - month
+          - year
+          - custom
+          type: string
+          minLength: 1
+        description: |-
+          Période (EF-54). Par défaut : aujourd’hui (médecin), mois en cours (responsable). Le tableau secrétaire porte toujours sur aujourd’hui.
+
+          * `today` - Aujourd’hui
+          * `7d` - 7 derniers jours
+          * `30d` - 30 derniers jours
+          * `month` - Mois en cours
+          * `year` - Année en cours
+          * `custom` - Période personnalisée
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: Début inclus, AAAA-MM-JJ (période « custom » seulement)
+      tags:
+      - dashboards
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/dashboards/system-health:
+    get:
+      operationId: dashboards_system_health
+      description: État de l’API, de la base, du cache, du service IA, d’Ollama et
+        du serveur mail (up, down, unknown), version déployée, date de la dernière
+        sauvegarde. Répond en moins de 3 s même si des services sont arrêtés.
+      summary: Santé du système (EF-56)
+      tags:
+      - dashboards
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemHealth'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/documents/{document_id}/archive:
     post:
       operationId: documents_archive
@@ -8303,6 +8505,35 @@ components:
       - date
       - diastolic
       - systolic
+    Breakdown:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BreakdownItem'
+      required:
+      - items
+      - key
+      - label
+    BreakdownItem:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        count:
+          type: integer
+          minimum: 0
+      required:
+      - count
+      - key
+      - label
     CancelRequest:
       type: object
       properties:
@@ -8958,6 +9189,82 @@ components:
       required:
       - medication
       - start_date
+    Dashboard:
+      type: object
+      properties:
+        dashboard:
+          $ref: '#/components/schemas/DashboardKindEnum'
+        period:
+          $ref: '#/components/schemas/DashboardPeriod'
+        doctor:
+          allOf:
+          - $ref: '#/components/schemas/DashboardDoctor'
+          nullable: true
+          description: Médecin filtré, ou null
+        kpis:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kpi'
+        breakdowns:
+          type: array
+          items:
+            $ref: '#/components/schemas/Breakdown'
+        trend:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrendPoint'
+          description: 12 mois (tableau responsable), sinon vide
+      required:
+      - breakdowns
+      - dashboard
+      - doctor
+      - kpis
+      - period
+      - trend
+    DashboardDoctor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+      required:
+      - first_name
+      - id
+      - last_name
+    DashboardKindEnum:
+      enum:
+      - secretary
+      - doctor
+      - manager
+      type: string
+      description: |-
+        * `secretary` - Tableau secrétaire
+        * `doctor` - Tableau médecin
+        * `manager` - Tableau responsable
+    DashboardPeriod:
+      type: object
+      properties:
+        key:
+          $ref: '#/components/schemas/PeriodKeyEnum'
+        label:
+          type: string
+        start:
+          type: string
+          format: date
+          description: Premier jour inclus (Africa/Casablanca)
+        end:
+          type: string
+          format: date
+          description: Dernier jour inclus (Africa/Casablanca)
+      required:
+      - end
+      - key
+      - label
+      - start
     DayClosingItemRequest:
       type: object
       properties:
@@ -9445,6 +9752,45 @@ components:
       - cache
       - database
       - status
+    HealthService:
+      type: object
+      properties:
+        key:
+          $ref: '#/components/schemas/HealthServiceKeyEnum'
+        label:
+          type: string
+        status:
+          $ref: '#/components/schemas/HealthServiceStatusEnum'
+      required:
+      - key
+      - label
+      - status
+    HealthServiceKeyEnum:
+      enum:
+      - api
+      - database
+      - cache
+      - ai
+      - ollama
+      - mail
+      type: string
+      description: |-
+        * `api` - API
+        * `database` - Base de données
+        * `cache` - Cache (Redis)
+        * `ai` - Service IA
+        * `ollama` - Ollama
+        * `mail` - Serveur mail
+    HealthServiceStatusEnum:
+      enum:
+      - up
+      - down
+      - unknown
+      type: string
+      description: |-
+        * `up` - up
+        * `down` - down
+        * `unknown` - unknown
     Home:
       type: object
       properties:
@@ -9835,6 +10181,53 @@ components:
       description: |-
         * `change` - change
         * `note` - note
+    Kpi:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Identifiant stable de l’indicateur
+        label:
+          type: string
+        formula:
+          type: string
+          description: Formule affichée au survol (EF-55)
+        unit:
+          $ref: '#/components/schemas/KpiUnitEnum'
+        value:
+          type: string
+          nullable: true
+          description: 'Valeur exacte : entier (count), montant MAD à 2 décimales
+            (amount), pourcentage à 1 décimale (percent), minutes à 1 décimale (minutes)
+            ; null sans donnée'
+        numerator:
+          type: integer
+          nullable: true
+          description: Numérateur d’un taux
+        denominator:
+          type: integer
+          nullable: true
+          description: Dénominateur d’un taux
+      required:
+      - denominator
+      - formula
+      - key
+      - label
+      - numerator
+      - unit
+      - value
+    KpiUnitEnum:
+      enum:
+      - count
+      - percent
+      - amount
+      - minutes
+      type: string
+      description: |-
+        * `count` - count
+        * `percent` - percent
+        * `amount` - amount
+        * `minutes` - minutes
     LineInputRequest:
       type: object
       description: 'One line as sent by the client (EF-39): catalog medication or
@@ -11550,6 +11943,22 @@ components:
         * `card` - Carte
         * `cheque` - Chèque
         * `transfer` - Virement
+    PeriodKeyEnum:
+      enum:
+      - today
+      - 7d
+      - 30d
+      - month
+      - year
+      - custom
+      type: string
+      description: |-
+        * `today` - Aujourd’hui
+        * `7d` - 7 derniers jours
+        * `30d` - 30 derniers jours
+        * `month` - Mois en cours
+        * `year` - Année en cours
+        * `custom` - Période personnalisée
     Prescription:
       type: object
       description: A prescription with its lines and its current allergy alerts (EF-40).
@@ -12182,6 +12591,29 @@ components:
       - changed_by_name
       - from_status
       - to_status
+    SystemHealth:
+      type: object
+      properties:
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthService'
+        version:
+          type: string
+          description: Version déployée
+        last_backup_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Date de la dernière sauvegarde ; null si aucune
+        checked_at:
+          type: string
+          format: date-time
+      required:
+      - checked_at
+      - last_backup_at
+      - services
+      - version
     TemplateCreateRequest:
       type: object
       properties:
@@ -12304,6 +12736,32 @@ components:
         * `consultation` - consultation
         * `document` - document
         * `vitals` - vitals
+    TrendPoint:
+      type: object
+      properties:
+        month:
+          type: string
+          description: Mois, AAAA-MM
+        appointments_planned:
+          type: integer
+          minimum: 0
+        consultations_done:
+          type: integer
+          minimum: 0
+        revenue:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        collected:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - appointments_planned
+      - collected
+      - consultations_done
+      - month
+      - revenue
     User:
       type: object
       description: An account as the administrator sees it. No password hash, no lockout

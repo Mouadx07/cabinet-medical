@@ -13,7 +13,7 @@ from rest_framework.test import APIClient
 from accounts.models import Role
 from accounts.tests.factories import UserFactory
 from common.permissions_matrix import Perm, permission_for
-from dashboards import services
+from dashboards import health, services
 
 pytestmark = pytest.mark.django_db
 
@@ -60,23 +60,37 @@ def test_d42_card_is_left_out_when_the_matrix_refuses_its_data(monkeypatch):
     assert list(cards) == ["waiting_room"]  # services needs dashboard.system_health
 
 
-def test_d42_admin_services_card_reports_database_and_cache():
+def test_d42_ef56_admin_services_card_reports_the_six_services():
+    """API, database, cache, AI service, Ollama, mail (mockup Lanceur-admin « 6 / 6 »); the
+    AI service and the mail server are stubbed « up » (backend/conftest.py)."""
     card = _cards(UserFactory.create(role=Role.ADMIN))["services"]
 
     assert card == {
         "key": "services",
         "app": "dashboards",
-        "value": "2 / 2",
+        "value": "6 / 6",
         "detail": "Tous opérationnels",
     }
 
 
-def test_d42_admin_services_card_counts_a_service_down(monkeypatch):
-    monkeypatch.setitem(services.SERVICE_CHECKS, "cache", lambda: False)
+def test_d42_ef56_admin_services_card_counts_a_service_down(monkeypatch):
+    monkeypatch.setattr("dashboards.health.cache_ok", lambda: False)
 
     card = _cards(UserFactory.create(role=Role.ADMIN))["services"]
 
-    assert (card["value"], card["detail"]) == ("1 / 2", "1 service indisponible")
+    assert (card["value"], card["detail"]) == ("5 / 6", "1 service indisponible")
+
+
+def test_d42_ef56_admin_services_card_ai_down_makes_ollama_unknown(monkeypatch):
+    monkeypatch.setitem(
+        health.NETWORK_PROBES,
+        "ai",
+        lambda: (health.ServiceStatus.DOWN, health.ServiceStatus.UNKNOWN),
+    )
+
+    card = _cards(UserFactory.create(role=Role.ADMIN))["services"]
+
+    assert (card["value"], card["detail"]) == ("4 / 6", "2 services indisponibles")
 
 
 def test_d42_admin_accounts_card_counts_active_and_locked():
