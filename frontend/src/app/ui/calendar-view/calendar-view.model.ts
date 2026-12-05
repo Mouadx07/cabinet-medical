@@ -102,7 +102,7 @@ export function minutesBetween(start: Date, end: Date): number {
 
 /**
  * Inclusive day range asked to the API for a FullCalendar view (`activeEnd` is exclusive).
- * Never more than 42 days (D-48): the month view shows a fixed 6-week grid.
+ * Never more than 42 days (D-48): the month view shows only the weeks of the month.
  */
 export function viewRange(activeStart: Date, activeEnd: Date): { start: string; end: string } {
   const start = wallDate(activeStart);
@@ -160,23 +160,36 @@ export function closedRanges(days: readonly OpeningDay[]): ClosedRange[] {
   return ranges;
 }
 
+/** Hours shown when the period has no opening hours and no appointment (all closed). */
+export const DEFAULT_HOURS = { min: '08:00:00', max: '18:00:00' } as const;
+
 /**
- * Hours shown by the day and week views: 07:00 → 21:00, widened to the earliest opening
- * and the latest closing of the period.
+ * Hours shown by the day and week views: from the earliest opening to the latest closing of
+ * the period (whole hours), so the grid starts and ends with the clinic's day. Widened to the
+ * appointments of the period, so one booked outside the hours is never hidden. A period with
+ * neither shows `DEFAULT_HOURS`.
  */
-export function visibleHours(days: readonly OpeningDay[]): { min: string; max: string } {
-  let min = 7 * 60;
-  let max = 21 * 60;
+export function visibleHours(
+  days: readonly OpeningDay[],
+  items: readonly Interval[] = [],
+): { min: string; max: string } {
+  let min = Infinity;
+  let max = -Infinity;
+  const widen = (start: Date, end: Date): void => {
+    const midnight = wallDay(wallDate(start)).getTime();
+    min = Math.min(min, (start.getTime() - midnight) / MINUTE_MS);
+    max = Math.max(max, (end.getTime() - midnight) / MINUTE_MS);
+  };
   for (const day of days) {
-    const midnight = wallDay(day.date).getTime();
-    for (const interval of day.open) {
-      const start = (toClinicWall(interval.start).getTime() - midnight) / MINUTE_MS;
-      const end = (toClinicWall(interval.end).getTime() - midnight) / MINUTE_MS;
-      min = Math.min(min, Math.floor(start / 60) * 60);
-      max = Math.max(max, Math.min(24 * 60, Math.ceil(end / 60) * 60));
-    }
+    if (day.closed_reason) continue;
+    for (const interval of day.open)
+      widen(toClinicWall(interval.start), toClinicWall(interval.end));
   }
+  for (const item of items) widen(toClinicWall(item.start), toClinicWall(item.end));
+  if (min === Infinity) return { ...DEFAULT_HOURS };
   const time = (minutes: number): string =>
     `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:00`;
-  return { min: time(Math.max(0, min)), max: time(max) };
+  const first = Math.max(0, Math.floor(min / 60) * 60);
+  const last = Math.min(24 * 60, Math.ceil(max / 60) * 60);
+  return { min: time(first), max: time(Math.max(last, first + 60)) };
 }

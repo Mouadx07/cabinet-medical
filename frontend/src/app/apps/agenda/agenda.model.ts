@@ -7,7 +7,12 @@ import { Me } from '../../core/api/models/me';
 import { SlotSuggestion } from '../../core/api/models/slot-suggestion';
 import { ApiError } from '../../core/http/api-error';
 import { fr } from '../../i18n/fr';
-import { CalendarItem, CalendarMode, CalendarTone } from '../../ui/calendar-view/calendar-view';
+import {
+  CalendarItem,
+  CalendarLegendEntry,
+  CalendarMode,
+  CalendarTone,
+} from '../../ui/calendar-view/calendar-view';
 import { FilterOption } from '../../ui/control-panel/control-panel.state';
 import { formatDate, formatTime } from '../../ui/format/format';
 import { StatusTone } from '../../ui/status-badge/status-badge';
@@ -42,6 +47,12 @@ export const STATUS_TONES: Readonly<Record<AppointmentStatusEnum, CalendarTone>>
   no_show: 'danger',
   cancelled: 'muted',
 };
+
+/** Legend under the calendar: every status with its colour, in workflow order. */
+export const STATUS_LEGEND: readonly CalendarLegendEntry[] = STATUSES.map((status) => ({
+  tone: STATUS_TONES[status],
+  label: statusLabel(status),
+}));
 
 /** Colour of the status pill of the detail (the label carries the meaning). */
 export const STATUS_BADGE_TONES: Readonly<Record<AppointmentStatusEnum, StatusTone>> = {
@@ -134,6 +145,10 @@ export function toCalendarItem(
     ),
     tone: STATUS_TONES[appointment.status],
     editable: canManageAppointment(rights, appointment),
+    badge: {
+      label: statusLabel(appointment.status),
+      tone: STATUS_BADGE_TONES[appointment.status],
+    },
   };
 }
 

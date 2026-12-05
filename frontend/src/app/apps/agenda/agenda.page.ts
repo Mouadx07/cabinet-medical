@@ -1,6 +1,3 @@
-import { A11yModule } from '@angular/cdk/a11y';
-import { Overlay, OverlayRef } from '@angular/cdk/overlay';
-import { TemplatePortal } from '@angular/cdk/portal';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -8,8 +5,6 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
-  TemplateRef,
-  ViewContainerRef,
   afterNextRender,
   computed,
   effect,
@@ -40,12 +35,7 @@ import { silentErrors } from '../../core/http/http-context';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { fr } from '../../i18n/fr';
 import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from '../../ui/buttons/button-classes';
-import {
-  CalendarMove,
-  CalendarRange,
-  CalendarSlot,
-  CalendarView,
-} from '../../ui/calendar-view/calendar-view';
+import { CalendarMove, CalendarRange, CalendarView } from '../../ui/calendar-view/calendar-view';
 import {
   clinicToday,
   closedRanges,
@@ -61,6 +51,7 @@ import { INPUT_CLASS } from '../../ui/forms/form-field';
 import {
   AgendaViewState,
   STATUS_FILTERS,
+  STATUS_LEGEND,
   agendaQueryParams,
   agendaRights,
   conflictSuggestions,
@@ -77,12 +68,6 @@ import { AppointmentDetailDialog } from './appointment-detail';
 import { AppointmentDraft, AppointmentForm } from './appointment-form';
 
 const VIEWS: readonly ViewMode[] = ['calendar'];
-/** The quick popover opens next to the clicked point, else above it, else pushed on screen. */
-const POPOVER_POSITIONS = [
-  { originX: 'end', originY: 'top', overlayX: 'start', overlayY: 'top', offsetX: 12 },
-  { originX: 'start', originY: 'top', overlayX: 'end', overlayY: 'top', offsetX: -12 },
-  { originX: 'center', originY: 'top', overlayX: 'center', overlayY: 'bottom', offsetY: -12 },
-] as const;
 
 interface CalendarData {
   readonly appointments: readonly Appointment[];
@@ -120,7 +105,7 @@ async function allPages<T>(
 /**
  * Agenda (T-27; EF-25 → EF-30): day, week and month calendar of the appointments, filtered
  * by doctor and status, coloured by status, closed times greyed. Médecin and Secrétaire
- * book by clicking a free slot (quick popover) or with « Nouveau rendez-vous », move and
+ * book with « Nouveau rendez-vous » (or the empty state's action), move and
  * resize by drag with « Annuler l’action » for 5 s, and open an appointment for its
  * history, a new time or its cancellation. The Responsable reads only (§3.2, D-10).
  * View, day and doctor are kept in the URL; a refused slot (409) proposes the 3 next free
@@ -129,7 +114,6 @@ async function allPages<T>(
 @Component({
   selector: 'mc-agenda-page',
   imports: [
-    A11yModule,
     AppointmentDetailDialog,
     AppointmentForm,
     CalendarView,
@@ -153,15 +137,46 @@ async function allPages<T>(
       (stateChange)="panel.set($event)"
     />
     <div class="flex flex-col gap-3 px-5 pb-6">
-      <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
-        <div>
-          <label for="agenda-doctor" class="mb-1 block text-sm font-medium text-text">{{
+      @if (optionsError()) {
+        <div
+          class="flex flex-wrap items-center gap-3 rounded-card bg-danger-tint px-4 py-2.5"
+          data-testid="options-error"
+        >
+          <p role="alert" class="text-sm font-medium text-danger">
+            {{ doctorsError() ? text.doctorsError : formText.optionsError }}
+          </p>
+          <ng-container [ngTemplateOutlet]="optionsRetry" />
+        </div>
+      }
+      <mc-calendar-view
+        [items]="items()"
+        [closed]="closed()"
+        [hours]="hours()"
+        [mode]="view().mode"
+        [date]="view().date"
+        [loading]="loading()"
+        [error]="loadError() !== null"
+        [errorTitle]="text.loadError"
+        [errorBody]="loadError()"
+        [emptyTitle]="text.emptyTitle"
+        [emptyActionLabel]="rights().manage ? text.emptyAction : null"
+        [legend]="legend"
+        [dayCount]="text.dayCount"
+        [dayEmpty]="text.dayEmpty"
+        (rangeChange)="onRange($event)"
+        (itemOpen)="detailId.set($event)"
+        (itemMove)="onMove($event)"
+        (create)="openNew()"
+        (retry)="reload()"
+      >
+        <div calendarFilters class="flex items-center gap-2">
+          <label for="agenda-doctor" class="text-13 font-medium text-text-muted">{{
             text.doctorFilter
           }}</label>
           <select
             id="agenda-doctor"
             data-testid="doctor-filter"
-            [class]="inputClass + ' w-64'"
+            [class]="inputClass + ' w-56'"
             [value]="view().doctor"
             (change)="setDoctor($any($event.target).value)"
           >
@@ -173,15 +188,7 @@ async function allPages<T>(
             }
           </select>
         </div>
-        @if (optionsError()) {
-          <div class="flex flex-wrap items-center gap-2" data-testid="options-error">
-            <p role="alert" class="text-sm font-medium text-danger">
-              {{ doctorsError() ? text.doctorsError : formText.optionsError }}
-            </p>
-            <ng-container [ngTemplateOutlet]="optionsRetry" />
-          </div>
-        }
-        <p class="text-13 text-text-muted" data-testid="agenda-hint">
+        <p calendarFooter class="text-12 text-text-muted" data-testid="agenda-hint">
           @if (!rights().manage) {
             {{ text.readOnly }}
           }
@@ -189,27 +196,7 @@ async function allPages<T>(
             {{ text.cancelledHidden }}
           }
         </p>
-      </div>
-      <mc-calendar-view
-        [items]="items()"
-        [closed]="closed()"
-        [hours]="hours()"
-        [mode]="view().mode"
-        [date]="view().date"
-        [selectable]="rights().manage"
-        [loading]="loading()"
-        [error]="loadError() !== null"
-        [errorTitle]="text.loadError"
-        [errorBody]="loadError()"
-        [emptyTitle]="text.emptyTitle"
-        [emptyActionLabel]="rights().manage ? text.emptyAction : null"
-        (rangeChange)="onRange($event)"
-        (slotSelect)="openQuick($event)"
-        (itemOpen)="detailId.set($event)"
-        (itemMove)="onMove($event)"
-        (create)="openNew()"
-        (retry)="reload()"
-      />
+      </mc-calendar-view>
     </div>
 
     <!--
@@ -227,39 +214,6 @@ async function allPages<T>(
       >
         {{ text.retry }}
       </button>
-    </ng-template>
-
-    <ng-template #quickPopover>
-      <section
-        role="dialog"
-        aria-modal="true"
-        [attr.aria-label]="formText.heading"
-        data-testid="quick-popover"
-        cdkTrapFocus
-        [cdkTrapFocusAutoCapture]="true"
-        class="w-[30rem] max-w-[calc(100vw-2rem)] rounded-card border border-border bg-surface p-4 text-text shadow-overlay"
-        (keydown.escape)="closeCreate()"
-      >
-        <h2 class="mb-3 font-display text-16 font-bold">{{ formText.heading }}</h2>
-        @if (optionsError()) {
-          <div class="mb-2 flex flex-wrap items-center gap-2">
-            <p role="alert" class="text-sm font-medium text-danger">
-              {{ formText.optionsError }}
-            </p>
-            <ng-container [ngTemplateOutlet]="optionsRetry" />
-          </div>
-        }
-        @if (draft(); as start) {
-          <mc-appointment-form
-            [draft]="start"
-            [doctors]="doctors()"
-            [types]="types()"
-            [rights]="rights()"
-            (saved)="onSaved()"
-            (closed)="dropCreate()"
-          />
-        }
-      </section>
     </ng-template>
 
     @if (createWindow() && draft(); as start) {
@@ -338,6 +292,7 @@ export class AgendaPage implements HasUnsavedChanges {
   protected readonly formText = fr.pages.agenda.form;
   protected readonly views = VIEWS;
   protected readonly filters = STATUS_FILTERS;
+  protected readonly legend = STATUS_LEGEND;
   protected readonly inputClass = INPUT_CLASS;
   protected readonly primaryClass = PRIMARY_BUTTON_CLASS;
   protected readonly secondaryClass = SECONDARY_BUTTON_CLASS;
@@ -346,8 +301,6 @@ export class AgendaPage implements HasUnsavedChanges {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly overlay = inject(Overlay);
-  private readonly viewContainer = inject(ViewContainerRef);
   private readonly notifications = inject(NotificationService);
   private readonly user = inject(AuthService).user;
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
@@ -386,7 +339,8 @@ export class AgendaPage implements HasUnsavedChanges {
     );
   });
   protected readonly closed = computed(() => closedRanges(this.days()));
-  protected readonly hours = computed(() => visibleHours(this.days()));
+  /** Day and week grids: the opening hours of the period, widened to its appointments. */
+  protected readonly hours = computed(() => visibleHours(this.days(), this.visible()));
   protected readonly subtitle = computed(() =>
     this.loading() || this.loadError() !== null
       ? null
@@ -394,9 +348,7 @@ export class AgendaPage implements HasUnsavedChanges {
   );
   protected readonly cancelledHidden = computed(() => (this.panel()?.filters ?? []).length === 0);
 
-  private readonly calendar = viewChild.required(CalendarView);
   private readonly form = viewChild(AppointmentForm);
-  private readonly quickPopover = viewChild.required<TemplateRef<unknown>>('quickPopover');
   private readonly range = signal<CalendarRange | null>(null);
   private readonly loads = new Subject<AgendaLoad>();
   /** Set once the doctors list was asked for (even refused): « Tous les médecins » needs it. */
@@ -404,13 +356,11 @@ export class AgendaPage implements HasUnsavedChanges {
   private readonly allDoctorIds = computed(() =>
     this.doctorsLoaded() ? this.doctors().map((doctor) => doctor.id) : null,
   );
-  private popover: OverlayRef | null = null;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    destroyRef.onDestroy(() => this.popover?.dispose());
     void this.loadOptions();
 
     this.loads
@@ -476,7 +426,16 @@ export class AgendaPage implements HasUnsavedChanges {
   }
 
   protected onRange(range: CalendarRange): void {
-    this.range.set(range);
+    // A day picked inside the same period only moves the URL day: no reload.
+    const loaded = this.range();
+    if (
+      !loaded ||
+      loaded.mode !== range.mode ||
+      loaded.start !== range.start ||
+      loaded.end !== range.end
+    ) {
+      this.range.set(range);
+    }
     const current = this.view();
     if (current.mode !== range.mode || current.date !== range.date) {
       void this.router.navigate([], {
@@ -500,32 +459,6 @@ export class AgendaPage implements HasUnsavedChanges {
     return suggestionLabel(slot);
   }
 
-  /** EF-26: a click (or sweep) on a free slot opens the quick popover there. */
-  protected openQuick(slot: CalendarSlot): void {
-    if (!this.rights().manage || this.draft()) return;
-    this.draft.set({
-      date: slot.date,
-      time: slot.time,
-      // A plain click selects one 30-min row: the type's own duration applies then.
-      minutes: slot.minutes > 30 ? Math.min(slot.minutes, 120) : null,
-      doctor: this.view().doctor || this.rights().ownDoctorId || '',
-    });
-    const position = this.overlay
-      .position()
-      .flexibleConnectedTo(slot.anchor)
-      .withPositions([...POPOVER_POSITIONS])
-      .withPush(true)
-      .withViewportMargin(16);
-    this.popover = this.overlay.create({
-      positionStrategy: position,
-      scrollStrategy: this.overlay.scrollStrategies.reposition(),
-      hasBackdrop: true,
-      backdropClass: 'cdk-overlay-transparent-backdrop',
-    });
-    this.popover.backdropClick().subscribe(() => void this.closeCreate());
-    this.popover.attach(new TemplatePortal(this.quickPopover(), this.viewContainer));
-  }
-
   /** « Nouveau rendez-vous » and the empty state: the form in a window (keyboard path). */
   protected openNew(): void {
     if (!this.rights().manage || this.draft()) return;
@@ -542,18 +475,9 @@ export class AgendaPage implements HasUnsavedChanges {
     this.createWindow.set(true);
   }
 
-  /** Escape or a click outside the popover: asks first when something was typed. */
-  protected async closeCreate(): Promise<void> {
-    const form = this.form();
-    if (!form || (await form.canLeave())) this.dropCreate();
-  }
-
   protected dropCreate(): void {
-    this.popover?.dispose();
-    this.popover = null;
     this.createWindow.set(false);
     this.draft.set(null);
-    this.calendar().clearSelection();
   }
 
   protected onSaved(): void {

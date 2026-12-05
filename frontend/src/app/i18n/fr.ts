@@ -833,6 +833,9 @@ export const fr = {
       loadError: 'L’agenda n’a pas pu être chargé.',
       emptyTitle: 'Aucun rendez-vous sur cette période.',
       emptyAction: 'Planifier un rendez-vous',
+      dayCount: (count: number) =>
+        count === 0 ? 'Aucun rendez-vous' : count === 1 ? '1 rendez-vous' : `${count} rendez-vous`,
+      dayEmpty: 'Aucun rendez-vous ce jour.',
       readOnly: 'Agenda en lecture seule.',
       statuses: {
         scheduled: 'Planifié',
@@ -2071,6 +2074,13 @@ export const fr = {
     errorBody: 'Vérifiez votre connexion, puis réessayez.',
     retry: 'Réessayer',
     emptyTitle: 'Aucun élément sur cette période.',
+    legend: 'Légende des couleurs',
+    more: (count: number) => `+${count} autres`,
+    openDay: 'Voir la journée',
+    dayCount: (count: number) =>
+      count === 0 ? 'Aucun élément' : count === 1 ? '1 élément' : `${count} éléments`,
+    dayEmpty: 'Rien de prévu ce jour.',
+    dayUnavailable: 'Le programme du jour s’affichera une fois l’agenda chargé.',
   },
   identityBar: {
     label: 'Identité du patient',
