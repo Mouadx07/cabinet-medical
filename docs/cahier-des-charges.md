@@ -556,8 +556,8 @@ Mesurée sur un jeu de 10 000 patients, 50 000 rendez-vous et 30 000 consultatio
 | --- | --- | --- |
 | ENF-22 | Disponibilité | Chaque service redémarre seul après un crash ; route `/health` par service |
 | ENF-23 | Journaux | Journaux JSON structurés avec identifiant de requête, sans données personnelles |
-| ENF-24 | Sauvegarde | pg\_dump chiffré chaque nuit à 2 h et avant chaque déploiement ; 7 quotidiennes et 4 hebdomadaires conservées |
-| ENF-25 | Restauration | Restauration testée et documentée ; perte maximale 24 h (RPO), remise en service ≤ 1 h (RTO) |
+| ENF-24 | Sauvegarde | pg\_dump chiffré à la demande (`make backup`) et avant chaque déploiement |
+| ENF-25 | Restauration | Restauration testée et documentée dans un environnement isolé (CA-08) ; remise en service ≤ 1 h (RTO) |
 | ENF-26 | Supervision (Lot 3) | Prometheus et Grafana : latence, erreurs, temps IA, état des sauvegardes |
 
 ### 8.6 Maintenabilité
@@ -669,7 +669,6 @@ Nginx — seul point d’entrée exposé ; sert Angular ; /api → Django
    │      └── Service IA FastAPI (Pydantic, faster-whisper ; joignable par Django seul)
    │               └── Ollama (LLM local)
    └── Celery worker + beat (rappels e-mail, Lot 2) → PostgreSQL, Redis, Mailpit
-   Conteneur de sauvegarde planifiée → PostgreSQL
 ```
 
 Le navigateur ne parle qu’à Nginx ; tout ce qui est dans le cadre pointillé est invisible de l’extérieur, et Celery passe par Redis pour recevoir ses tâches.
@@ -680,7 +679,7 @@ Le navigateur ne parle qu’à Nginx ; tout ce qui est dans le cadre pointillé 
 | --- | --- | --- |
 | Interface | Angular (dernière version stable au sprint 0), composants autonomes, signals, routes chargées à la demande | Écrans, navigation, formulaires, client API généré depuis OpenAPI |
 | API métier | Django 5.2 LTS, Django REST Framework, drf-spectacular, SimpleJWT, django-filter | Règles métier, permissions, validation, audit, documentation OpenAPI |
-| Tâches de fond | Celery et Redis (Lot 2) | Rappels e-mail ; les PDF sont générés à la volée et les sauvegardes par un conteneur planifié dédié |
+| Tâches de fond | Celery et Redis (Lot 2) | Rappels e-mail ; les PDF sont générés à la volée ; les sauvegardes sont lancées à la demande par `make backup`, sans conteneur planifié |
 | Temps réel (Lot 3) | Django Channels et Redis | Notifications « patient arrivé » |
 | Documents | WeasyPrint (HTML vers PDF) | Ordonnances, certificats, factures, reçus |
 | Base de données | PostgreSQL 16 avec btree\_gist, unaccent et pg\_trgm | Données métier, contrainte anti-chevauchement, recherche sans accents |
@@ -759,7 +758,7 @@ N’importe quel membre ou testeur lance l’application complète avec `make up
 | --- | --- | --- |
 | Développement | Poste de chaque membre | Docker Compose avec rechargement à chaud ; données de seed |
 | Intégration | GitHub Actions | Pile complète lancée pour les tests de bout en bout |
-| Recette et démonstration | Poste de démonstration (même pile Docker que la CI) | Images de production, HTTPS, sauvegardes actives ; utilisée par l’équipe de test externe et à la soutenance |
+| Recette et démonstration | Poste de démonstration (même pile Docker que la CI) | Images de production, HTTPS, sauvegarde à la demande ; utilisée par l’équipe de test externe et à la soutenance |
 
 ### 12.2 Commandes
 
@@ -783,7 +782,7 @@ N’importe quel membre ou testeur lance l’application complète avec `make up
 6. Pile complète lancée, puis tests Playwright et axe-core.
 7. Sur la branche principale seulement : Lighthouse CI et publication des images sur GitHub Container Registry.
 
-Chaque nuit (tâche GitHub Actions planifiée) : sauvegarde puis restauration d’une base de seed. Le test de charge k6 est lancé avant la recette (T-58). L’évaluation IA tourne à la demande et avant chaque version.
+Le test de charge k6 est lancé avant la recette (T-58). L’évaluation IA tourne à la demande et avant chaque version.
 
 ### 12.4 Conventions Git
 
@@ -807,9 +806,9 @@ La version livrée ne contient aucune anomalie bloquante ou majeure connue : cha
 | Service IA | pytest, Ollama simulé | Validation du schéma, nouvelle tentative, panne, minimisation | Chaque pull request |
 | Bout en bout | Playwright (Python) | Parcours complets par rôle, sur la pile Docker réelle | Chaque pull request |
 | Accessibilité | axe-core, Lighthouse CI | WCAG 2.1 AA sur chaque écran | Chaque pull request et branche principale |
-| Sécurité | Scanners CI, tests IDOR, OWASP ZAP (scan de base) | Vulnérabilités, en-têtes, accès directs | Chaque pull request ; ZAP avant chaque version |
+| Sécurité | Scanners CI, tests IDOR | Vulnérabilités, en-têtes, accès directs | Chaque pull request |
 | Charge | k6 | Seuils ENF-11 à ENF-14 | Chaque nuit |
-| Restauration | Script de restauration | Base restaurée identique à la sauvegarde | Chaque nuit |
+| Restauration | Script de restauration | Base restaurée identique à la sauvegarde | À la demande (`make restore`) et avant recette |
 | IA | Jeu d’évaluation de 40 cas | Métriques de la section 7.5 | Avant chaque version |
 
 Une matrice de traçabilité (générée depuis les identifiants cités dans les noms de tests) relie chaque EF, RG et CA à ses tests ; une exigence sans test n’est pas considérée comme livrée.
@@ -920,8 +919,8 @@ Le risque principal est un périmètre trop large pour la qualité visée ; le d
 | Intégration tardive | Moyenne | Modules incompatibles | Contrat OpenAPI dès le sprint 0 ; pile complète testée à chaque pull request |
 | Brouillon IA trompeur | Moyenne | Omission ou ajout d’information | Schéma strict, brouillon uniquement, acceptation section par section, évaluation sur 40 cas |
 | Machine trop lente pour le modèle | Moyenne | Temps IA > 20 s | Comparer des modèles de 3 à 8 milliards de paramètres ; limiter la longueur des notes ; GPU si disponible |
-| Accès non autorisé | Faible | Divulgation de données de santé | Permissions serveur, tests négatifs systématiques, scan OWASP ZAP |
-| Perte de données | Faible | Travail perdu | Sauvegardes quotidiennes chiffrées, restauration testée chaque nuit |
+| Accès non autorisé | Faible | Divulgation de données de santé | Permissions serveur, tests négatifs systématiques |
+| Perte de données | Faible | Travail perdu | Sauvegardes chiffrées à la demande (`make backup`), restauration testée dans un environnement isolé (`make restore`) |
 | Membre indisponible | Moyenne | Domaine bloqué | Binômes par rôle ; documentation à jour ; aucune connaissance détenue par une seule personne |
 | Panne le jour de la soutenance | Faible | Démonstration impossible | Environnement de recette + copie locale prête ; vidéo de démonstration de secours |
 | Ambiguïté réglementaire | Moyenne | Projet inutilisable en conditions réelles | Données fictives uniquement ; formalités CNDP listées comme prérequis à tout usage réel |
