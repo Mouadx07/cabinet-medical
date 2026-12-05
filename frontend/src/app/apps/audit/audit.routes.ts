@@ -1,10 +1,16 @@
 import { Routes } from '@angular/router';
 
 import { appLabel } from '../../core/apps/app-registry';
-import { AppPlaceholderPage } from '../../shell/app-placeholder/app-placeholder.page';
 
-/** Routes of the "audit" app, lazy-loaded from /apps/audit. Screens are added by their own tasks. */
+/**
+ * Routes of the "audit" app (T-44), lazy-loaded from /apps/audit behind the app guard
+ * (`audit.view`: Responsable and Administrateur, read only, §3.2). The API refuses the others.
+ */
 export default [
-  { path: '', component: AppPlaceholderPage, title: appLabel('audit'), data: { appId: 'audit' } },
+  {
+    path: '',
+    title: appLabel('audit'),
+    loadComponent: () => import('./audit-log.page').then((m) => m.AuditLogPage),
+  },
   { path: '**', redirectTo: '/404' },
 ] satisfies Routes;

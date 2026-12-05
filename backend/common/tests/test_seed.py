@@ -12,6 +12,7 @@ from django.db.models import Model
 
 from accounts.models import PasswordHistory, Role, User
 from accounts.tests.factories import UserFactory
+from billing.models import CreditNote, Invoice, InvoiceLine, InvoiceStatus, Payment, Refund
 from common.models import YearlyCounter
 from common.seed import PATIENT_COUNT, patient_rows, run_seed, stable_id
 from consultations.models import Consultation, ConsultationStatus
@@ -61,6 +62,11 @@ SEEDED_MODELS: list[type[Model]] = [
     Prescription,
     PrescriptionLine,
     CurrentTreatment,
+    Invoice,
+    InvoiceLine,
+    Payment,
+    CreditNote,
+    Refund,
 ]
 # Fingerprint of the 200 generated patients: changes only if the generator or its lists change.
 PATIENTS_SHA256 = "d82c078335c7be500cc4d6d67152a7ba26fbea2a66e38f4b65e062f05c081985"
@@ -415,3 +421,100 @@ def test_t37_seed_gives_validated_prescriptions_without_allergy_conflicts(
     report = run_seed(demo_password, SEED_TODAY)
 
     assert "prescriptions" not in report.created
+
+
+# --- T-45: invoices, payments, credit notes (RG-20 → RG-25) -------------------------------
+
+
+def test_t45_seed_bills_the_visits_with_every_invoice_status(demo_password: str) -> None:
+    seed()
+
+    statuses = set(Invoice.objects.values_list("status", flat=True))
+    assert statuses == set(InvoiceStatus.values)
+    assert Invoice.objects.filter(issued_at__isnull=False).count() > 500
+    assert Payment.objects.count() > 400
+    assert CreditNote.objects.exists() and Refund.objects.exists()
+    assert {"cash", "card", "cheque"} <= set(Payment.objects.values_list("mode", flat=True))
+    # SEED_TODAY: some visits are still « À facturer », some invoices are drafts.
+    finalized_today = Consultation.objects.filter(finalized_at__date=SEED_TODAY)
+    assert finalized_today.filter(invoices__isnull=True).exists()
+    assert Invoice.objects.filter(status=InvoiceStatus.DRAFT, consultation__in=finalized_today)
+    assert not Invoice.objects.filter(
+        status=InvoiceStatus.DRAFT, issued_at__date__lt=SEED_TODAY
+    ).exists()
+    # Every invoice belongs to a finalized consultation of its own patient (EF-38).
+    for invoice in Invoice.objects.select_related("consultation"):
+        assert invoice.consultation is not None
+        assert invoice.consultation.patient_id == invoice.patient_id
+        assert invoice.pk == stable_id("invoice", str(invoice.consultation_id))
+
+
+def test_rg20_rg24_rg25_seeded_amounts_match_the_billing_services(demo_password: str) -> None:
+    from billing.services import _amounts
+
+    seed()
+
+    invoices = Invoice.objects.all()
+    assert invoices.filter(discount__gt=0).exists()
+    for invoice in invoices:
+        stored = {name: getattr(invoice, name) for name in _amounts(invoice)}
+        assert stored == _amounts(invoice), invoice.number
+    for note in CreditNote.objects.select_related("invoice"):
+        assert note.reason  # RG-25
+        assert note.invoice.issued_at is not None
+        assert note.issued_at > note.invoice.issued_at
+        refund = Refund.objects.filter(credit_note=note).first()
+        if refund is not None:
+            assert refund.amount == note.amount
+            assert note.invoice.status == InvoiceStatus.PAID
+        else:
+            assert note.invoice.status == InvoiceStatus.CANCELLED
+
+
+def test_rg21_rg22_seeded_numbers_are_gapless_in_issue_order(demo_password: str) -> None:
+    seed()
+
+    for model, key, prefix in ((Invoice, "invoice", "FAC"), (CreditNote, "credit_note", "AV")):
+        rows = model.objects.exclude(number=None).order_by("issued_at", "id")
+        by_year: dict[int, list[str]] = {}
+        for row in rows:
+            by_year.setdefault(int(str(row.number)[len(prefix) + 1 :][:4]), []).append(
+                str(row.number)
+            )
+        for year, numbers in by_year.items():
+            assert numbers == [f"{prefix}-{year}-{n:05d}" for n in range(1, len(numbers) + 1)]
+            assert YearlyCounter.objects.get(key=key, year=year).last_value == len(numbers)
+    assert not Invoice.objects.filter(status=InvoiceStatus.DRAFT).exclude(number=None).exists()
+
+
+def test_rg21_seed_never_changes_an_invoice_and_keeps_a_users_invoice(
+    demo_password: str,
+) -> None:
+    from billing.services import create_draft
+
+    seed()
+    issued = Invoice.objects.filter(status=InvoiceStatus.PAID).order_by("id").first()
+    assert issued is not None
+    count = Invoice.objects.count()
+    # A visit of the day not invoiced by the seed, then invoiced by the doctor.
+    free = (
+        Consultation.objects.filter(finalized_at__date=SEED_TODAY, invoices__isnull=True)
+        .order_by("id")
+        .first()
+    )
+    assert free is not None
+    users_invoice = create_draft(free.doctor, free.patient, consultation=free)
+
+    report = run_seed(demo_password, SEED_TODAY)
+
+    assert "factures" not in report.created
+    assert Invoice.objects.count() == count + 1
+    issued_again = Invoice.objects.get(pk=issued.pk)
+    assert (issued_again.version, issued_again.number) == (issued.version, issued.number)
+    assert list(Invoice.objects.filter(consultation=free)) == [users_invoice]
+
+    # A later reference day bills the day's visits left out, never the user's one.
+    later = run_seed(demo_password, date(2026, 12, 8))
+
+    assert later.created.get("factures", 0) > 0
+    assert list(Invoice.objects.filter(consultation=free)) == [users_invoice]

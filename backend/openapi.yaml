@@ -1474,6 +1474,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/audit/facets:
+    get:
+      operationId: audit_facets
+      description: |-
+        EF-59: the choices of the « Utilisateur » and « Ressource » filters. The Responsable
+        cannot list the accounts (`accounts.manage`), so the log offers them here, without
+        anything but the name and the role.
+      summary: Choix des filtres du journal d’audit
+      tags:
+      - audit
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditFacets'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/auth/change-password:
     post:
       operationId: auth_change_password
@@ -8420,6 +8457,51 @@ components:
       - resource_id
       - resource_type
       - result
+    AuditFacetActor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        is_active:
+          type: boolean
+      required:
+      - id
+      - is_active
+      - name
+      - role
+    AuditFacetResource:
+      type: object
+      properties:
+        value:
+          type: string
+          description: Valeur du filtre `resource_type`.
+        label:
+          type: string
+          description: Libellé de la ressource.
+      required:
+      - label
+      - value
+    AuditFacets:
+      type: object
+      description: 'Choices of the audit log filters (EF-59): every account, the resource
+        types logged.'
+      properties:
+        actors:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditFacetActor'
+        resource_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditFacetResource'
+      required:
+      - actors
+      - resource_types
     AuditResultEnum:
       enum:
       - success

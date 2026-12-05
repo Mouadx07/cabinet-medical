@@ -39,6 +39,9 @@ export type { AttachmentUploadRequest } from './models/attachment-upload-request
 export type { AuditActionEnum } from './models/audit-action-enum';
 export type { AuditActor } from './models/audit-actor';
 export type { AuditEvent } from './models/audit-event';
+export type { AuditFacetActor } from './models/audit-facet-actor';
+export type { AuditFacetResource } from './models/audit-facet-resource';
+export type { AuditFacets } from './models/audit-facets';
 export type { AuditResultEnum } from './models/audit-result-enum';
 export type { Availability } from './models/availability';
 export type { AvailabilityDay } from './models/availability-day';
@@ -258,6 +261,8 @@ export type { AuditEventsList$Params as AuditEventsList$Params } from './fn/audi
 export { auditEventsList as auditEventsList } from './fn/audit/audit-events-list';
 export type { AuditEventsExport$Params as AuditEventsExport$Params } from './fn/audit/audit-events-export';
 export { auditEventsExport as auditEventsExport } from './fn/audit/audit-events-export';
+export type { AuditFacets$Params as AuditFacets$Params } from './fn/audit/audit-facets';
+export { auditFacets as auditFacets } from './fn/audit/audit-facets';
 export type { AuthChangePassword$Params as AuthChangePassword$Params } from './fn/auth/auth-change-password';
 export { authChangePassword as authChangePassword } from './fn/auth/auth-change-password';
 export type { AuthLogin$Params as AuthLogin$Params } from './fn/auth/auth-login';

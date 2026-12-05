@@ -5,6 +5,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from accounts.models import Role
 from audit.chatter import Cursor
 from audit.models import AuditAction, AuditEvent, AuditResult
 
@@ -45,6 +46,25 @@ class AuditEventSerializer(serializers.ModelSerializer):
         if actor is None:
             return None
         return {"id": actor.pk, "name": actor.get_full_name() or actor.email}
+
+
+class AuditFacetActorSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    name = serializers.CharField()
+    role = serializers.ChoiceField(choices=Role.choices)
+    is_active = serializers.BooleanField()
+
+
+class AuditFacetResourceSerializer(serializers.Serializer):
+    value = serializers.CharField(help_text="Valeur du filtre `resource_type`.")
+    label = serializers.CharField(help_text="Libellé de la ressource.")  # type: ignore[assignment]
+
+
+class AuditFacetsSerializer(serializers.Serializer):
+    """Choices of the audit log filters (EF-59): every account, the resource types logged."""
+
+    actors = AuditFacetActorSerializer(many=True)
+    resource_types = AuditFacetResourceSerializer(many=True)
 
 
 class ChatterChangeSerializer(serializers.Serializer):

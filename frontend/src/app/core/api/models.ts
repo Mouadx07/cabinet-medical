@@ -33,6 +33,9 @@ export type { AttachmentUploadRequest } from './models/attachment-upload-request
 export type { AuditActionEnum } from './models/audit-action-enum';
 export type { AuditActor } from './models/audit-actor';
 export type { AuditEvent } from './models/audit-event';
+export type { AuditFacetActor } from './models/audit-facet-actor';
+export type { AuditFacetResource } from './models/audit-facet-resource';
+export type { AuditFacets } from './models/audit-facets';
 export type { AuditResultEnum } from './models/audit-result-enum';
 export type { Availability } from './models/availability';
 export type { AvailabilityDay } from './models/availability-day';
