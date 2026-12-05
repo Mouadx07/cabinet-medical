@@ -259,12 +259,12 @@ def test_ca01_ca04_ca05_doctor_consults_with_an_ai_draft_prescribes_and_finalize
         route.fulfill(status=200, content_type="application/json", body=json.dumps(SOAP_DRAFT))
 
     page.route(AI_ROUTE, answer)
-    page.get_by_label("Motif").fill("Toux")
-    page.get_by_label("Anamnèse").fill("toux seche 3 j")
+    page.get_by_label("Motif", exact=True).fill("Toux")
+    page.get_by_label("Anamnèse", exact=True).fill("toux seche 3 j")
     consultation.generate_draft()
     expect(consultation.assistant.get_by_test_id("ai-draft-badge")).to_have_text("Brouillon IA")
     consultation.assistant.get_by_test_id("ai-accept-subjectif").click()
-    anamnesis = page.get_by_label("Anamnèse")
+    anamnesis = page.get_by_label("Anamnèse", exact=True)
     expect(anamnesis).to_have_value(SOAP_DRAFT["draft"]["subjectif"])
     expect(anamnesis).to_be_editable()
     edited = f"{SOAP_DRAFT['draft']['subjectif']} Pas de contage."
@@ -287,12 +287,12 @@ def test_ca01_ca04_ca05_doctor_consults_with_an_ai_draft_prescribes_and_finalize
     # CA-04: the consultation is finalized, then read-only, even after a reload (RG-16).
     page.goto(workspace)
     expect(page).to_have_url(WORKSPACE)
-    expect(page.get_by_label("Anamnèse")).to_have_value(edited)
+    expect(page.get_by_label("Anamnèse", exact=True)).to_have_value(edited)
     consultation.finalize(patient)
     page.reload()
     for label in ("Motif", "Anamnèse"):
-        expect(page.get_by_label(label)).not_to_be_editable()
-    expect(page.get_by_label("Anamnèse")).to_have_value(edited)
+        expect(page.get_by_label(label, exact=True)).not_to_be_editable()
+    expect(page.get_by_label("Anamnèse", exact=True)).to_have_value(edited)
     expect(page.get_by_role("button", name="Finaliser", exact=True)).to_have_count(0)
 
     # CA-01: no administration app for the doctor.
