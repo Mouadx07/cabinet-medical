@@ -87,7 +87,7 @@ for f in $changed; do
         app/* | prompts/* | tests/* | pyproject.toml | requirements*.txt) ai_all=1 ;;
       esac
       ;;
-    infra/* | compose.yaml | .env.example | scripts/init-env.sh) infra=1 ;;
+    infra/* | compose.yaml | .env.example | scripts/init-env.sh | scripts/backup*.sh | scripts/restore.sh | Makefile) infra=1 ;;
     frontend/*)
       rel=${f#frontend/}
       case $rel in

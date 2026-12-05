@@ -57,6 +57,8 @@ services:
       EMAIL_PORT: '1025'
     volumes:
       - api-static:/app/staticfiles
+      # `make backup` files (T-49), read-only: only the date of the last one is shown (EF-56).
+      - ./backups:/backups:ro
     networks: [internal]
     depends_on:
       postgres:

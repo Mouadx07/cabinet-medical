@@ -86,6 +86,15 @@ Mot de passe de tous les comptes de démonstration : **`Cabinet-AlAmal-Demo-2026
 | `responsable@medicab.test`  | Responsable du cabinet   |
 | `admin@medicab.test`        | Administrateur technique |
 
+## Sauvegarde et restauration
+
+```bash
+make backup                   # pg_dump chiffré (gpg AES-256, BACKUP_PASSPHRASE) dans backups/, avant chaque déploiement
+make restore                  # restaure la dernière sauvegarde dans un conteneur isolé, sans réseau, et compare les lignes
+```
+
+Procédure complète, conservation de la phrase secrète et remise en service en moins d’une heure : [docs/backup-restore.md](docs/backup-restore.md) (ENF-24, ENF-25, CA-08).
+
 ## Développer et tester sur l’hôte
 
 ```bash
@@ -98,7 +107,7 @@ make check                    # lint + tests + taille du bundle (ENF-15) + contr
 
 Frontend seul : `cd frontend && npm start` (http://localhost:4200, `/api` relayé vers `http://localhost:8000`). La page `/design-system` présente les jetons de design.
 
-`make test` démarre automatiquement une base PostgreSQL 16 jetable, distincte de la pile (conteneur `medicab-test-db`, `127.0.0.1:55432`) : Docker doit être lancé. Il lance aussi les tests d’infrastructure (`infra/tests` : Compose, Nginx, `scripts/init-env.sh`).
+`make test` démarre automatiquement une base PostgreSQL 16 jetable, distincte de la pile (conteneur `medicab-test-db`, `127.0.0.1:55432`) : Docker doit être lancé. Il lance aussi les tests d’infrastructure (`infra/tests` : Compose, Nginx, `scripts/init-env.sh`, sauvegarde et restauration).
 
 ### Contrat d’API et client Angular généré (ENF-29)
 
