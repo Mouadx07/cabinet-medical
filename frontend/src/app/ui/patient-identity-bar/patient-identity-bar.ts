@@ -35,7 +35,10 @@ export interface AllergyChip {
       >{{ initials() }}</span
     >
     <div class="flex min-w-0 flex-col gap-1">
-      <h1 class="font-display text-24 font-extrabold tracking-tight" data-testid="patient-heading">
+      <h1
+        class="font-display text-24 font-extrabold tracking-tight wrap-anywhere"
+        data-testid="patient-heading"
+      >
         {{ name() }}
       </h1>
       <p

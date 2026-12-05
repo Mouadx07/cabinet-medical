@@ -174,7 +174,9 @@ jobs:
           restore-keys: trivy-db-${{ runner.os }}-
       - name: Trivy image scan (HIGH, CRITICAL with a fix available — D-38)
         run: |
-          for image in medicab/nginx:local medicab/backend:local medicab/ai-service:local; do
+          # D-58: postgres, redis and mailpit are rebuilt with the OS fixes and scanned too.
+          for image in medicab/nginx:local medicab/backend:local medicab/ai-service:local \
+            medicab/postgres:local medicab/redis:local medicab/mailpit:local; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
               -v "$HOME/.cache/trivy:/root/.cache/trivy" "$TRIVY_IMAGE" image \
               --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \

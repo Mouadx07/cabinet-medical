@@ -15,7 +15,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from django.db import IntegrityError, transaction
-from django.db.models import Q, QuerySet
+from django.db.models import OuterRef, Q, QuerySet, Subquery
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -42,6 +42,7 @@ MANAGE = "appointments.manage"
 GRID_MINUTES = 5  # RG-10
 SUGGESTION_COUNT = 3  # EF-27
 SUGGESTION_HORIZON_DAYS = 30  # D-49
+BOOKING_HORIZON_DAYS = 365  # D-57: the last bookable local day is today + 365
 CALENDAR_MAX_DAYS = 42  # D-48
 CALENDAR_MAX_ROWS = 2000  # D-48
 
@@ -60,6 +61,7 @@ OVERLAP_MESSAGES = {
     PATIENT_OVERLAP: "Le patient a déjà un rendez-vous sur ce créneau.",
 }
 PAST = "Impossible de placer un rendez-vous dans le passé."
+TOO_FAR = "Impossible de placer un rendez-vous plus d’un an à l’avance."
 OFF_GRID = "L’heure de début doit tomber sur un pas de 5 minutes."
 BAD_DURATION = "La durée doit être comprise entre 5 et 120 minutes, par pas de 5 minutes."
 BAD_DOCTOR = "Choisissez un médecin actif."
@@ -88,9 +90,14 @@ def ceil_to_grid(moment: datetime) -> datetime:
 
 
 def day_bounds(day: date) -> tuple[datetime, datetime]:
-    """[00:00, next day 00:00[ of a local day, as aware datetimes."""
+    """[00:00, next day 00:00[ of a local day, as aware datetimes.
+
+    The last representable day (31/12/9999) has no next day: its end is the latest datetime
+    (T-50 A-02, it used to overflow into a 500)."""
     zone = timezone.get_current_timezone()
     start = timezone.make_aware(datetime.combine(day, time.min), zone)
+    if day == date.max:
+        return start, timezone.make_aware(datetime.max, zone)
     end = timezone.make_aware(datetime.combine(day + timedelta(days=1), time.min), zone)
     return start, end
 
@@ -204,7 +211,8 @@ def _check_duration(duration: int) -> None:
 def _check_slot(
     *, doctor_id: Any, patient_id: Any, start: datetime, duration: int, exclude_id: Any
 ) -> None:
-    """RG-10 (past, 5-minute grid) and RG-09 (hours, break, holidays, leave): 409 + slots."""
+    """RG-10 (past, 5-minute grid) and RG-09 (hours, break, holidays, leave): 409 + slots.
+    D-57 (more than a year ahead): 400."""
     refuse: Callable[[str, str], ConflictError] = lambda code, message: _slot_refused(  # noqa: E731
         code,
         message,
@@ -217,6 +225,9 @@ def _check_slot(
     if start < timezone.now():
         raise refuse("slot_in_past", PAST)
     local = timezone.localtime(start)
+    if local.date() > timezone.localdate() + timedelta(days=BOOKING_HORIZON_DAYS):
+        # D-57: a plain 400 (no suggestions): the user mistyped the date, nothing is in the way.
+        raise BusinessRuleError("slot_too_far", TOO_FAR, fields={"start": [TOO_FAR]})
     if local.minute % GRID_MINUTES or local.second or local.microsecond:
         raise refuse("slot_off_grid", OFF_GRID)
     reason = unavailability_reason(doctor_id, start, start + timedelta(minutes=duration))
@@ -474,6 +485,30 @@ def calendar_queryset(first_day: date, last_day: date, doctor_id: Any = None) ->
     if doctor_id is not None:
         queryset = queryset.filter(doctor_id=doctor_id)
     return queryset
+
+
+def with_billing(queryset: QuerySet[Any]) -> QuerySet[Any]:
+    """Annotates each appointment with its consultation id and the summary of the latest
+    live invoice of that consultation (neither cancelled nor archived, D-54): the « Facturé »
+    / « À facturer » chips of the waiting room (EF-31, mockup SalleAttente). Subqueries: one
+    SQL query for the whole board."""
+    # Imported here: billing and consultations import scheduling (no import cycle).
+    from billing.models import Invoice, InvoiceStatus
+    from consultations.models import Consultation
+
+    latest = (
+        Invoice.objects.filter(consultation__appointment=OuterRef("pk"), is_archived=False)
+        .exclude(status=InvoiceStatus.CANCELLED)
+        .order_by("-created_at")
+    )
+    return queryset.annotate(
+        billing_consultation_id=Subquery(
+            Consultation.objects.filter(appointment=OuterRef("pk")).values("pk")[:1]
+        ),
+        billing_invoice_id=Subquery(latest.values("pk")[:1]),
+        billing_invoice_number=Subquery(latest.values("number")[:1]),
+        billing_invoice_status=Subquery(latest.values("status")[:1]),
+    )
 
 
 def busy_intervals(doctor_id: Any, start: datetime, end: datetime) -> list[tuple[Any, Any]]:

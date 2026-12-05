@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { settle } from '../../core/auth/testing/auth-fakes';
+import { fr } from '../../i18n/fr';
 import { query, required } from '../../testing/dom';
 import {
   CalendarItem,
@@ -111,6 +112,12 @@ describe('CalendarView (EF-25, EF-28, §9.4)', () => {
     const month = calendarEvents([], CLOSED, 'month');
     expect(month).toHaveLength(1);
     expect(month[0].allDay).toBe(true);
+  });
+
+  it('test_ef25_more_link_label_agrees_in_number', () => {
+    // T-50 A-05: « +1 autres » in dense agenda columns.
+    expect(fr.calendarView.more(1)).toBe('+1 autre');
+    expect(fr.calendarView.more(7)).toBe('+7 autres');
   });
 
   it('test_ef25_items_are_shown_in_the_clinic_wall_clock', () => {

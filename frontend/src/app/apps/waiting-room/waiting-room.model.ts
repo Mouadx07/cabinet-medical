@@ -1,8 +1,10 @@
 import { Appointment } from '../../core/api/models/appointment';
+import { AppointmentInvoice } from '../../core/api/models/appointment-invoice';
 import { AppointmentStatusEnum } from '../../core/api/models/appointment-status-enum';
 import { fr } from '../../i18n/fr';
 import { KanbanStatus, KanbanTag } from '../../ui/kanban-view/kanban-card';
 import { KanbanColumn, KanbanMove } from '../../ui/kanban-view/kanban-view.model';
+import { NEW_INVOICE_URL, invoiceUrl } from '../billing/billing.model';
 
 const text = fr.pages.waitingRoom;
 
@@ -67,7 +69,7 @@ export function cardTags(appointment: Pick<Appointment, 'status'>): KanbanTag[] 
 /**
  * Live chip of a card (D-42: clock + duration). Waiting cards: time until the start, or
  * the delay once it is passed; Arrivé: waiting time since the arrival, warning after
- * 15 min; En consultation: time since the call. Terminé: none (billing chips: T-41).
+ * 15 min; En consultation: time since the call. Terminé: none here (billing: `cardBilling`).
  */
 export function cardChip(appointment: Appointment, now: Date): KanbanStatus | null {
   switch (columnOf(appointment)) {
@@ -95,6 +97,51 @@ export function cardChip(appointment: Appointment, now: Date): KanbanStatus | nu
     default:
       return null;
   }
+}
+
+/** A calendar row with its billing (absent for the roles that may not read billing, §3.2). */
+export type BillingRow = Pick<Appointment, 'status'> & {
+  readonly consultation?: string | null;
+  readonly invoice?: AppointmentInvoice | null;
+};
+
+export interface CardAction {
+  readonly label: string;
+  readonly link: string;
+  readonly queryParams: Readonly<Record<string, string>> | null;
+}
+
+export interface CardBilling {
+  readonly chip: KanbanStatus;
+  readonly action: CardAction | null;
+}
+
+/**
+ * Billing of a « Terminé » card (EF-31, mockup SalleAttente): « Facturé » once the
+ * consultation has an issued invoice; otherwise « À facturer » and, for the roles allowed
+ * `billing.manage`, « Créer la facture » (new invoice from the consultation, EF-46) or
+ * « Ouvrir la facture » (its draft). Null when the row carries no billing or no consultation.
+ */
+export function cardBilling(appointment: BillingRow, canManage: boolean): CardBilling | null {
+  if (columnOf(appointment) !== 'done' || !appointment.consultation) {
+    return null;
+  }
+  const invoice = appointment.invoice;
+  if (invoice && invoice.status !== 'draft') {
+    return { chip: { label: text.invoiced, tone: 'success', clock: true }, action: null };
+  }
+  const chip: KanbanStatus = { label: text.toInvoice, tone: 'warning', clock: true };
+  if (!canManage) {
+    return { chip, action: null };
+  }
+  const action: CardAction = invoice
+    ? { label: text.openInvoice, link: invoiceUrl(invoice), queryParams: null }
+    : {
+        label: text.createInvoice,
+        link: NEW_INVOICE_URL,
+        queryParams: { consultation: appointment.consultation },
+      };
+  return { chip, action };
 }
 
 export interface WaitingKpis {

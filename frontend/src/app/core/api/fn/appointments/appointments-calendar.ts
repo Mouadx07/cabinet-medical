@@ -7,7 +7,7 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { Appointment } from '../../models/appointment';
+import { CalendarAppointment } from '../../models/calendar-appointment';
 
 export interface AppointmentsCalendar$Params {
   doctor?: string;
@@ -23,7 +23,7 @@ export interface AppointmentsCalendar$Params {
   start: string;
 }
 
-export function appointmentsCalendar(http: HttpClient, rootUrl: string, params: AppointmentsCalendar$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<Appointment>>> {
+export function appointmentsCalendar(http: HttpClient, rootUrl: string, params: AppointmentsCalendar$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<CalendarAppointment>>> {
   const rb = new RequestBuilder(rootUrl, appointmentsCalendar.PATH, 'get');
   if (params) {
     rb.query('doctor', params.doctor, {});
@@ -36,7 +36,7 @@ export function appointmentsCalendar(http: HttpClient, rootUrl: string, params: 
   ).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<Appointment>>;
+      return r as StrictHttpResponse<Array<CalendarAppointment>>;
     })
   );
 }

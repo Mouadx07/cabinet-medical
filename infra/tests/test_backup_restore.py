@@ -179,7 +179,7 @@ def test_enf25_restore_round_trip_restores_exact_dump_in_isolated_container(
     assert (env["fake"] / "restored.bin").read_bytes() == DUMP
     calls = _calls(env)
     run = next(c for c in calls if c.startswith("run "))
-    assert "--network none" in run and "--rm" in run and "postgres:16-alpine" in run
+    assert "--network none" in run and "--rm" in run and "medicab/postgres:local" in run
     assert "-v " not in run and "--volume" not in run
     # The throwaway password is not on the command line.
     assert "POSTGRES_PASSWORD=" not in run

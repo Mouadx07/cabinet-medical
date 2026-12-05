@@ -243,7 +243,11 @@ function isCandidateList(value: unknown): value is DuplicateCandidate[] {
           <a [routerLink]="patientsUrl" [class]="linkClass">{{ appLabel }}</a>
         </li>
         <li aria-hidden="true">/</li>
-        <li aria-current="page" class="font-semibold text-text" data-testid="breadcrumb-current">
+        <li
+          aria-current="page"
+          class="min-w-0 font-semibold text-text wrap-anywhere"
+          data-testid="breadcrumb-current"
+        >
           {{ recordName() }}
         </li>
       </ol>
