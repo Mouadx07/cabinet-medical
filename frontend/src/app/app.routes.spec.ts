@@ -124,6 +124,11 @@ describe('app routes', () => {
     backend
       .match((req) => req.url === '/api/appointments/day-closing')
       .forEach((req) => req.flush([]));
+    // T-41: the Facturation app loads its invoice list and the totals per status.
+    backend
+      .match((req) => req.url === '/api/invoices')
+      .forEach((req) => req.flush({ count: 0, next: null, previous: null, results: [] }));
+    backend.match((req) => req.url === '/api/invoices/summary').forEach((req) => req.flush([]));
     backend.verify();
   });
 
@@ -166,11 +171,11 @@ describe('app routes', () => {
   });
 
   it('ENF-27 an app still to build renders the app placeholder', async () => {
-    // Agenda was the example until T-27 built it; billing is still to build (T-41).
+    // Agenda, then billing (T-41), were the example until built; dashboards is still to build.
     await signInAs('SECRETAIRE');
-    const { text } = await navigate('/apps/billing');
+    const { text } = await navigate('/apps/dashboards');
 
-    expect(text).toContain(fr.apps.billing);
+    expect(text).toContain(fr.apps.dashboards);
     expect(text).toContain(fr.pages.appPlaceholder.pending);
   });
 

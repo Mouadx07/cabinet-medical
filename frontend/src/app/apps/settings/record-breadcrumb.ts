@@ -5,7 +5,10 @@ import { fr } from '../../i18n/fr';
 import { LINK_CLASS } from '../../ui/buttons/button-classes';
 import { SETTINGS_URL } from './settings.model';
 
-/** « Paramètres / Actes / CS — Consultation » above a settings record form. */
+/**
+ * « Paramètres / Actes / CS — Consultation » above a record form; another app gives its own
+ * root (« Facturation / Factures / Facture FAC-… »).
+ */
 @Component({
   selector: 'mc-record-breadcrumb',
   imports: [RouterLink],
@@ -14,7 +17,7 @@ import { SETTINGS_URL } from './settings.model';
     <nav [attr.aria-label]="text.breadcrumb" class="mx-auto w-full max-w-[1100px] text-sm">
       <ol class="flex flex-wrap items-center gap-2 text-text-muted">
         <li>
-          <a [routerLink]="settingsUrl" [class]="linkClass">{{ appLabel }}</a>
+          <a [routerLink]="appUrl()" [class]="linkClass">{{ appLabel() }}</a>
         </li>
         <li aria-hidden="true">/</li>
         <li>
@@ -32,9 +35,9 @@ export class RecordBreadcrumb {
   readonly listUrl = input.required<string>();
   readonly listLabel = input.required<string>();
   readonly current = input.required<string>();
+  readonly appUrl = input<string>(SETTINGS_URL);
+  readonly appLabel = input<string>(fr.apps.settings);
 
   protected readonly text = fr.pages.settings;
-  protected readonly appLabel = fr.apps.settings;
-  protected readonly settingsUrl = SETTINGS_URL;
   protected readonly linkClass = LINK_CLASS;
 }

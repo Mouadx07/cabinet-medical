@@ -4,12 +4,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 
+import { RoleEnum } from '../../../core/api/models/role-enum';
+
 import { settle } from '../../../core/auth/testing/auth-fakes';
 import { NotificationService } from '../../../core/notifications/notification.service';
 import { shellProviders, signIn } from '../../../shell/testing/shell-testing';
 import { query } from '../../../testing/dom';
 
-/** Test harness of a settings page, signed in as the Responsable (§3.2, D-02). */
+/**
+ * Test harness of a page, signed in as the Responsable (§3.2, D-02) unless another role is
+ * given (billing pages are tested for each role of the matrix).
+ */
 export class PageHarness<C> {
   backend!: HttpTestingController;
   fixture!: ComponentFixture<C>;
@@ -18,13 +23,16 @@ export class PageHarness<C> {
   success!: ReturnType<typeof vi.spyOn>;
   failure!: ReturnType<typeof vi.spyOn>;
 
-  constructor(private readonly component: Type<C>) {}
+  constructor(
+    private readonly component: Type<C>,
+    private readonly role: RoleEnum = 'RESPONSABLE',
+  ) {}
 
   async render(inputs: Record<string, unknown> = {}): Promise<void> {
     TestBed.configureTestingModule({ providers: [provideRouter([]), ...shellProviders()] });
     vi.spyOn(TestBed.inject(MessageService), 'add');
     this.backend = TestBed.inject(HttpTestingController);
-    await signIn('RESPONSABLE');
+    await signIn(this.role);
     this.navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     this.success = vi.spyOn(TestBed.inject(NotificationService), 'success');
     this.failure = vi.spyOn(TestBed.inject(NotificationService), 'error');

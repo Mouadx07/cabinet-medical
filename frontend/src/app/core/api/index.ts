@@ -94,6 +94,7 @@ export type { InvoiceLine } from './models/invoice-line';
 export type { InvoiceLineInputRequest } from './models/invoice-line-input-request';
 export type { InvoicePatient } from './models/invoice-patient';
 export type { InvoiceStatusEnum } from './models/invoice-status-enum';
+export type { InvoiceSummary } from './models/invoice-summary';
 export type { InvoiceVersionRequest } from './models/invoice-version-request';
 export type { KindEnum } from './models/kind-enum';
 export type { LineInputRequest } from './models/line-input-request';
@@ -321,6 +322,8 @@ export type { InvoicesPaymentsCreate$Params as InvoicesPaymentsCreate$Params } f
 export { invoicesPaymentsCreate as invoicesPaymentsCreate } from './fn/invoices/invoices-payments-create';
 export type { InvoicesPdf$Params as InvoicesPdf$Params } from './fn/invoices/invoices-pdf';
 export { invoicesPdf as invoicesPdf } from './fn/invoices/invoices-pdf';
+export type { InvoicesSummary$Params as InvoicesSummary$Params } from './fn/invoices/invoices-summary';
+export { invoicesSummary as invoicesSummary } from './fn/invoices/invoices-summary';
 export type { MedicationsList$Params as MedicationsList$Params } from './fn/medications/medications-list';
 export { medicationsList as medicationsList } from './fn/medications/medications-list';
 export type { MedicationsRetrieve$Params as MedicationsRetrieve$Params } from './fn/medications/medications-retrieve';

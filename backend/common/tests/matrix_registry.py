@@ -753,6 +753,7 @@ ENDPOINT_CASES: list[EndpointCase] = [
     ),
     # T-40: billing (EF-38, EF-45 → EF-51, RG-20 → RG-25).
     EndpointCase("billing.view", "get", "/api/invoices"),
+    EndpointCase("billing.view", "get", "/api/invoices/summary"),
     EndpointCase("billing.view", "get", "/api/invoices/{obj}", make_object=_invoice_draft),
     EndpointCase("billing.view", "get", "/api/invoices/{obj}/pdf", make_object=_invoice_issued),
     EndpointCase("billing.manage", "post", "/api/invoices", make_payload=_new_invoice),

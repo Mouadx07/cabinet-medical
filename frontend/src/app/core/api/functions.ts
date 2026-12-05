@@ -127,6 +127,8 @@ export type { InvoicesPaymentsCreate$Params as InvoicesPaymentsCreate$Params } f
 export { invoicesPaymentsCreate as invoicesPaymentsCreate } from './fn/invoices/invoices-payments-create';
 export type { InvoicesPdf$Params as InvoicesPdf$Params } from './fn/invoices/invoices-pdf';
 export { invoicesPdf as invoicesPdf } from './fn/invoices/invoices-pdf';
+export type { InvoicesSummary$Params as InvoicesSummary$Params } from './fn/invoices/invoices-summary';
+export { invoicesSummary as invoicesSummary } from './fn/invoices/invoices-summary';
 export type { MedicationsList$Params as MedicationsList$Params } from './fn/medications/medications-list';
 export { medicationsList as medicationsList } from './fn/medications/medications-list';
 export type { MedicationsRetrieve$Params as MedicationsRetrieve$Params } from './fn/medications/medications-retrieve';

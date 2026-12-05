@@ -12,7 +12,7 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { fr } from '../../i18n/fr';
 import { shellProviders, signIn } from '../../shell/testing/shell-testing';
 import { buttonByText, query } from '../../testing/dom';
-import { formatTime } from '../../ui/format/format';
+import { formatMoney, formatTime } from '../../ui/format/format';
 import { PatientFormPage } from './patient-form.page';
 import { aPatient } from './testing/patients-fixtures';
 
@@ -102,6 +102,13 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
     allergies: [],
     treatments: [],
   };
+  const BALANCE = {
+    patient: { id: 'p-1', file_number: 'P-2026-00012', first_name: 'Youssef', last_name: 'Amrani' },
+    balance_due: '0.00',
+    invoice_count: 0,
+    total_invoiced: '0.00',
+    total_paid: '0.00',
+  };
   const EMPTY_VITALS = { weight: [], bmi: [], blood_pressure: [], glycemia: [] };
 
   /**
@@ -121,6 +128,12 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
     backend
       .match((request) => /^\/api\/patients\/[^/]+\/record$/.test(request.url))
       .forEach((request) => request.flush(record));
+    backend
+      .match((request) => request.url === '/api/invoices')
+      .forEach((request) => request.flush(EMPTY_PAGE));
+    backend
+      .match((request) => /^\/api\/billing\/patients\/[^/]+$/.test(request.url))
+      .forEach((request) => request.flush(BALANCE));
   }
 
   /** The chatter loads its first page (its own spec covers it). */
@@ -190,7 +203,13 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
   it('test_ef18_doctor_sees_four_counters_linking_to_filtered_lists', async () => {
     await openFile(aPatient(), DOCTOR_COUNTS, 'MEDECIN');
 
-    expect(counterKeys()).toEqual(['appointments', 'consultations', 'documents', 'invoices']);
+    expect(counterKeys()).toEqual([
+      'appointments',
+      'consultations',
+      'documents',
+      'invoices',
+      'balance',
+    ]);
     const appointments = query<HTMLAnchorElement>(
       root,
       '[data-counter="appointments"] a[data-testid="smart-counter"]',
@@ -203,9 +222,31 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
   it('test_rg30_secretary_sees_no_clinical_counters', async () => {
     await openFile(aPatient(), { appointments: 2, invoices: 1 }, 'SECRETAIRE');
 
-    expect(counterKeys()).toEqual(['appointments', 'invoices']);
+    expect(counterKeys()).toEqual(['appointments', 'invoices', 'balance']);
     expect(root.textContent).not.toContain('Consultations');
     expect(root.textContent).not.toContain('Documents');
+  });
+
+  it('test_d54_balance_due_counter_opens_the_patient_invoices', async () => {
+    await openFile(aPatient({ balance_due: '450.00' }), { appointments: 2, invoices: 1 });
+    const counter = query<HTMLAnchorElement>(
+      root,
+      '[data-counter="balance"] a[data-testid="smart-counter"]',
+    );
+    expect(counter.textContent).toContain(formatMoney('450.00'));
+    expect(counter.textContent).toContain(text.counters.balance);
+    expect(query(counter, '[data-testid="smart-counter-value"]').className).toContain(
+      'text-danger',
+    );
+    expect(counter.getAttribute('href')).toBe('/apps/billing?patient=p-1');
+  });
+
+  it('test_d54_no_balance_counter_nor_invoices_tab_without_balance_due', async () => {
+    const patient: Partial<Patient> = aPatient();
+    delete patient.balance_due;
+    await openFile(patient as Patient, { appointments: 2 });
+    expect(counterKeys()).toEqual(['appointments']);
+    expect(tabLabels()).toEqual([text.record.tabs.appointments]);
   });
 
   it('test_ef12_incomplete_form_is_not_sent_and_focuses_first_error', async () => {
@@ -562,7 +603,7 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
   it('test_d11_clinical_tabs_hidden_for_secretary', async () => {
     await openFile(aPatient(), { appointments: 3, invoices: 2 }, 'SECRETAIRE');
 
-    expect(tabLabels()).toEqual([text.record.tabs.appointments]);
+    expect(tabLabels()).toEqual([text.record.tabs.appointments, text.record.tabs.invoices]);
     expect(root.querySelector('mc-record-tab')).toBeNull();
     expect(root.querySelector('mc-documents-tab')).toBeNull();
     expect(root.querySelector('[data-testid="allergy-chips"]')).toBeNull();
@@ -580,6 +621,7 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
       text.record.tabs.consultations,
       text.record.tabs.documents,
       text.record.tabs.appointments,
+      text.record.tabs.invoices,
     ]);
     expect(query(root, '[data-testid="allergy-chip"]').textContent).toContain(
       'Pénicillines · sévère',

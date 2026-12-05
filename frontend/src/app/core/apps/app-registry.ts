@@ -83,7 +83,10 @@ export const APP_MENUS: Readonly<Record<AppId, readonly AppMenu[]>> = {
   ],
   consultations: [],
   prescriptions: [],
-  billing: [],
+  billing: [
+    { label: fr.pages.billing.menus.invoices, path: '/apps/billing', exact: true },
+    { label: fr.pages.billing.menus.cashClosing, path: '/apps/billing/cloture' },
+  ],
   dashboards: [],
   audit: [],
   users: [],

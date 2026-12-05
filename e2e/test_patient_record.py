@@ -103,7 +103,8 @@ def test_d11_secretary_does_not_see_the_allergy_chips(
     expect(page.get_by_test_id("patient-header")).to_be_visible()
     expect(page.get_by_test_id("allergy-chips")).to_have_count(0)
     expect(page.get_by_text("Pénicillines")).to_have_count(0)
-    expect(page.get_by_role("tab")).to_have_text(["Rendez-vous"])
+    # T-41 (D-54): the secretary bills, so she also has the « Factures » tab.
+    expect(page.get_by_role("tab")).to_have_text(["Rendez-vous", "Factures"])
     expect(page.get_by_role("button", name="Exporter le dossier")).to_have_count(0)
     assert console_errors == []
 
@@ -116,7 +117,7 @@ def test_d11_doctor_sees_the_allergy_chips_and_the_record_tabs(
 
     expect(page.get_by_test_id("allergy-chip")).to_have_text(["Pénicillines · sévère"])
     expect(page.get_by_role("tab")).to_have_text(
-        ["Dossier médical", "Consultations", "Documents", "Rendez-vous"]
+        ["Dossier médical", "Consultations", "Documents", "Rendez-vous", "Factures"]
     )
     expect(page.get_by_test_id("allergy")).to_contain_text("Bêta-lactamines")
     assert console_errors == []

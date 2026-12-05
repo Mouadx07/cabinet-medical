@@ -3,6 +3,7 @@
 GET   /api/invoices                        list, 25 per page (patient, consultation, status,
                                            issued_from / issued_to, number, archived)
 POST  /api/invoices                        new draft (lines act x quantity, discount)
+GET   /api/invoices/summary                count, Σ total, Σ remaining per status (same filters)
 GET   /api/invoices/<id>                   one invoice, its lines, payments and credit notes
 PATCH /api/invoices/<id>                   replace the draft's lines / discount, `version`
 POST  /api/invoices/<id>/issue             number FAC-AAAA-NNNNN, immutable (RG-21, RG-22)
@@ -47,6 +48,7 @@ from billing.serializers import (
     CreditNoteCreateSerializer,
     InvoiceCreateSerializer,
     InvoiceSerializer,
+    InvoiceSummarySerializer,
     InvoiceUpdateSerializer,
     InvoiceVersionSerializer,
     PatientBalanceSerializer,
@@ -121,6 +123,7 @@ class InvoiceViewSet(
     filterset_class = InvoiceFilter
     permission_actions: ClassVar[dict[str, str]] = {
         "list": VIEW,
+        "summary": VIEW,
         "retrieve": VIEW,
         "pdf": VIEW,
         "create": MANAGE,
@@ -136,6 +139,22 @@ class InvoiceViewSet(
 
     def _payload(self, serializer_class: Any) -> dict[str, Any]:
         return _validated(self.request.data, serializer_class, self.get_serializer_context())
+
+    @extend_schema(
+        operation_id="invoices_summary",
+        summary="Totaux des factures par statut",
+        description=(
+            "Pour chaque statut présent : nombre de factures, Σ des totaux et Σ des restes à "
+            "payer, avec les mêmes filtres que la liste (brouillons archivés masqués sauf "
+            "`archived=true`). Sert aux totaux de la liste groupée par statut (EF-46)."
+        ),
+        responses={200: InvoiceSummarySerializer(many=True), **QUERY_ERRORS},
+    )
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def summary(self, request: Request) -> Response:
+        queryset = self.filter_queryset(self.get_queryset())
+        rows = services.invoice_summary(queryset)
+        return Response(InvoiceSummarySerializer(rows, many=True).data)
 
     @extend_schema(
         operation_id="invoices_create",

@@ -1,7 +1,9 @@
 import { FormControl } from '@angular/forms';
 
 import { fr } from '../../i18n/fr';
+import { aPatient } from './testing/patients-fixtures';
 import {
+  PATIENT_COLUMNS,
   PATIENT_FILTERS,
   actionFor,
   allowedStatuses,
@@ -79,6 +81,24 @@ describe('patients.model', () => {
         .coverage_organism,
     ).toBeUndefined();
     expect(PATIENT_FILTERS.every((filter) => filter.exclusive)).toBe(true);
+  });
+
+  it('test_d46_balance_due_counter_and_list_column', () => {
+    const counters = patientCounters({ id: 'p-1', balance_due: '450.00' }, { invoices: 2 });
+    expect(counters.at(-1)).toEqual({
+      key: 'balance',
+      label: text.counters.balance,
+      count: 0,
+      amount: '450.00',
+      link: '/apps/billing',
+      queryParams: { patient: 'p-1' },
+    });
+    // A role that does not see invoices gets no balance_due: no counter.
+    expect(patientCounters({ id: 'p-1' }, { invoices: 2 }).map((c) => c.key)).toEqual(['invoices']);
+    const column = PATIENT_COLUMNS.find((candidate) => candidate.key === 'balance_due');
+    expect(column?.label).toBe(text.columns.balance);
+    expect(column?.type).toBe('money');
+    expect(column?.value?.(aPatient({ balance_due: '120.50' }))).toBe('120.50');
   });
 
   it('test_rg30_counters_only_for_keys_sent_by_the_api', () => {

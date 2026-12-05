@@ -133,6 +133,13 @@ export const PATIENT_COLUMNS: readonly ListColumn<Patient>[] = [
     label: text.columns.coverage,
     value: (patient) => coverageLabel(patient.coverage_organism),
   },
+  {
+    key: 'balance_due',
+    label: text.columns.balance,
+    type: 'money',
+    // Absent for a role that does not see invoices (RG-30 style): the cell stays empty.
+    value: (patient) => (patient as { balance_due?: string }).balance_due ?? null,
+  },
   { key: 'status', label: text.columns.status, type: 'status', statuses: PATIENT_STATUSES },
 ];
 
@@ -205,9 +212,11 @@ export const KANBAN_COLUMNS: readonly KanbanColumn[] = (
 
 /** One smart counter of the patient form (cahier §9.3, EF-18). */
 export interface PatientCounter {
-  readonly key: keyof PatientCounts;
+  readonly key: keyof PatientCounts | 'balance';
   readonly label: string;
   readonly count: number;
+  /** « Solde dû » (EF-18, EF-50): a MAD amount instead of a count. */
+  readonly amount?: string;
   readonly link: string;
   readonly queryParams: Readonly<Record<string, string>>;
 }
@@ -231,16 +240,30 @@ const COUNTER_ORDER: readonly (keyof PatientCounts)[] = [
  * at all (RG-30: consultations and documents are clinical, absent for the secretary).
  */
 export function patientCounters(
-  patient: Pick<Patient, 'id'>,
+  patient: Pick<Patient, 'id'> & { balance_due?: string },
   counts: PatientCounts,
 ): PatientCounter[] {
-  return COUNTER_ORDER.filter((key) => typeof counts[key] === 'number').map((key) => ({
+  const counters: PatientCounter[] = COUNTER_ORDER.filter(
+    (key) => typeof counts[key] === 'number',
+  ).map((key) => ({
     key,
     label: text.counters[key],
     count: counts[key] as number,
     link: COUNTER_LINKS[key],
     queryParams: { patient: patient.id },
   }));
+  // « Solde dû » only for a role that sees invoices: the API leaves the field out otherwise.
+  if (typeof patient.balance_due === 'string') {
+    counters.push({
+      key: 'balance',
+      label: text.counters.balance,
+      count: 0,
+      amount: patient.balance_due,
+      link: COUNTER_LINKS.invoices,
+      queryParams: { patient: patient.id },
+    });
+  }
+  return counters;
 }
 
 // --- Client-side checks (RG-06). The server stays the authority. -------------------------

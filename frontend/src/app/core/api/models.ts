@@ -88,6 +88,7 @@ export type { InvoiceLine } from './models/invoice-line';
 export type { InvoiceLineInputRequest } from './models/invoice-line-input-request';
 export type { InvoicePatient } from './models/invoice-patient';
 export type { InvoiceStatusEnum } from './models/invoice-status-enum';
+export type { InvoiceSummary } from './models/invoice-summary';
 export type { InvoiceVersionRequest } from './models/invoice-version-request';
 export type { KindEnum } from './models/kind-enum';
 export type { LineInputRequest } from './models/line-input-request';
