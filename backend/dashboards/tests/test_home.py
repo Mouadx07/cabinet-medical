@@ -4,6 +4,7 @@ Role access to both endpoints (4 roles, 401, forced password change) is covered 
 generated matrix tests (common/tests/matrix_registry.py).
 """
 
+import os
 from datetime import timedelta
 
 import pytest
@@ -113,6 +114,60 @@ def test_d42_admin_accounts_card_without_locked_account():
     card = _cards(UserFactory.create(role=Role.ADMIN))["active_accounts"]
 
     assert (card["value"], card["detail"]) == ("1", "Aucun compte verrouillé")
+
+
+def _backup(folder, moment, report: str | None = None):
+    backup = folder / f"medicab-{moment:%Y%m%dT%H%M%SZ}.dump.gpg"
+    backup.write_bytes(b"x")
+    os.utime(backup, (moment.timestamp(), moment.timestamp()))
+    if report is not None:
+        (folder / f"{backup.name}.restore.md").write_text(
+            f"# Rapport de restauration MediCAB (CA-08)\n| **Verdict** | **{report}** |\n",
+            encoding="utf-8",
+        )
+
+
+def test_d42_ef56_admin_last_backup_card_today_with_verified_restore(tmp_path, settings):
+    settings.BACKUP_DIR = str(tmp_path)
+    moment = timezone.now().replace(microsecond=0) - timedelta(minutes=1)
+    if timezone.localtime(moment).date() != timezone.localdate():  # just after midnight
+        moment = timezone.now().replace(microsecond=0)
+    _backup(tmp_path, moment - timedelta(days=3), "ÉCHEC")
+    _backup(tmp_path, moment, "RÉUSSIE")
+
+    card = _cards(UserFactory.create(role=Role.ADMIN))["last_backup"]
+
+    assert card == {
+        "key": "last_backup",
+        "app": "dashboards",
+        "value": f"{timezone.localtime(moment):%H:%M}",
+        "detail": "Restauration vérifiée",
+    }
+
+
+@pytest.mark.parametrize(
+    ("report", "detail"),
+    [
+        ("ÉCHEC", "Échec de la vérification de restauration"),
+        (None, "Restauration non vérifiée"),
+    ],
+)
+def test_d42_ef56_admin_last_backup_card_older_shows_date(tmp_path, settings, report, detail):
+    settings.BACKUP_DIR = str(tmp_path)
+    moment = timezone.now() - timedelta(days=2)
+    _backup(tmp_path, moment, report)
+
+    card = _cards(UserFactory.create(role=Role.ADMIN))["last_backup"]
+
+    assert (card["value"], card["detail"]) == (f"{timezone.localtime(moment):%d/%m/%Y}", detail)
+
+
+def test_d42_ef56_admin_last_backup_card_without_backup(tmp_path, settings):
+    settings.BACKUP_DIR = str(tmp_path / "absent")
+
+    card = _cards(UserFactory.create(role=Role.ADMIN))["last_backup"]
+
+    assert (card["value"], card["detail"]) == ("Aucune", "Aucune sauvegarde trouvée")
 
 
 def test_d42_card_without_source_yet_has_null_value():

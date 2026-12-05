@@ -6,8 +6,10 @@ only the AI service can reach it, IA-01). The AI service and the mail server are
 parallel threads, waited for at most `PROBE_WAIT`, so the whole check stays under 3 s even
 when both are down (IA-04). Nothing here raises: a failing probe is a « down » service.
 
-Also reported: the deployed version (`APP_VERSION`) and the date of the last backup (the
-newest file in `BACKUP_DIR`, written by the backup container of T-49; null when none).
+Also reported: the deployed version (`APP_VERSION`) and the date of the last backup: the
+newest `medicab-*.dump.gpg` written by `make backup` (T-49, on demand, D-56) in `BACKUP_DIR`,
+mounted read-only in the backend container; null when none. Its companion files (`.sha256`,
+`.counts.tsv`, the `.restore.md` report of `make restore`) are never taken for a backup.
 """
 
 import logging
@@ -122,17 +124,39 @@ def check_services() -> list[dict[str, str]]:
     ]
 
 
-def last_backup_at() -> datetime | None:
-    """Modification time of the newest file in `BACKUP_DIR`; None when there is none."""
+BACKUP_GLOB: Final = "medicab-*.dump.gpg"  # scripts/backup.sh
+RESTORE_REPORT_SUFFIX: Final = ".restore.md"  # scripts/restore.sh, next to the backup
+RESTORE_SUCCESS: Final = "**RÉUSSIE**"
+
+
+def last_backup() -> Path | None:
+    """The newest backup file of `BACKUP_DIR` (by modification time); None when there is none."""
     try:
-        times = [
-            path.stat().st_mtime for path in Path(settings.BACKUP_DIR).iterdir() if path.is_file()
-        ]
+        backups = [path for path in Path(settings.BACKUP_DIR).glob(BACKUP_GLOB) if path.is_file()]
+        return max(backups, key=lambda path: path.stat().st_mtime, default=None)
     except OSError:
         return None
-    if not times:
+
+
+def last_backup_at() -> datetime | None:
+    """Modification time of the newest backup; None when there is none."""
+    backup = last_backup()
+    if backup is None:
         return None
-    return datetime.fromtimestamp(max(times), tz=UTC)
+    try:
+        return datetime.fromtimestamp(backup.stat().st_mtime, tz=UTC)
+    except OSError:
+        return None
+
+
+def restore_verified(backup: Path) -> bool | None:
+    """Verdict of the `make restore` report of a backup (CA-08): True « RÉUSSIE », False
+    « ÉCHEC », None when the backup was never checked."""
+    report = backup.with_name(backup.name + RESTORE_REPORT_SUFFIX)
+    try:
+        return RESTORE_SUCCESS in report.read_text(encoding="utf-8")
+    except OSError:
+        return None
 
 
 def system_health() -> dict[str, Any]:

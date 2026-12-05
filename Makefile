@@ -4,7 +4,7 @@
 # T-04: AI service venv, tests (pytest + respx, coverage) and type checks.
 # T-05: Docker Compose stack (up, dev, down, logs) and infra tests.
 # T-06/T-07: generated API client + drift check, Playwright smoke (make e2e, full suite in T-47).
-# T-25: deterministic demo seed. T-36: eval-ai. Backup and restore are completed in later tasks.
+# T-25: deterministic demo seed. T-36: eval-ai. T-49: backup and restore.
 # Faster quality gates: check runs its steps in parallel (pytest-xdist, reused test databases)
 # and writes a stamp; check-fast checks only what changed; CI still runs everything from scratch.
 # Verification flow (CLAUDE.md §9): check-task per task (what changed, precisely, + stamp), CI is
@@ -115,10 +115,12 @@ env: ## Create .env from .env.example and generate its empty secrets (never over
 	@sh scripts/init-env.sh .env.example .env
 
 up: env ## Build and start the full stack (https://localhost)
+	@mkdir -p backups
 	$(COMPOSE) up -d --build --wait --remove-orphans
 	@echo "MediCAB : https://localhost | Mailpit : http://127.0.0.1:8025"
 
 dev: env ## Start the stack with hot reload (backend, AI service, Angular dev server)
+	@mkdir -p backups
 	$(COMPOSE_DEV) up -d --build --wait --remove-orphans
 	@echo "MediCAB (dev) : https://localhost | Mailpit : http://127.0.0.1:8025"
 
@@ -183,8 +185,11 @@ EVAL_OLLAMA_URL ?= http://localhost:11434
 eval-ai: ## AI evaluation report (MODEL=qwen2.5:7b, LIMIT=n, CASES=ID,ID)
 	cd ai-service && PYTHONUTF8=1 OLLAMA_BASE_URL=$(EVAL_OLLAMA_URL) $(VENV_PY) -m eval.runner --model "$(MODEL)" $(if $(LIMIT),--limit $(LIMIT)) $(if $(CASES),--cases $(CASES))
 
-backup: ## Encrypted DB backup
-	@echo "make backup : à venir (T-49)"
+# T-49 (ENF-24, ENF-25, CA-08, D-56): on-demand encrypted backup, run before each deployment, and
+# restore check in a throwaway container with no network (docs/backup-restore.md).
+# make restore BACKUP=backups/medicab-<UTC>.dump.gpg (default: the latest) REPORT=path (optional)
+backup: ## Encrypted DB backup (backups/, gpg AES-256 with BACKUP_PASSPHRASE)
+	@bash scripts/backup.sh
 
-restore: ## Restore the DB from a backup
-	@echo "make restore : à venir (T-49)"
+restore: ## Restore a backup into an isolated DB and check the row counts (BACKUP=file)
+	@REPORT="$(REPORT)" bash scripts/restore.sh $(BACKUP)

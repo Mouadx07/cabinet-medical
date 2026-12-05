@@ -13,7 +13,7 @@ fills the provider of the data it builds:
 - drafts_to_finalize, stale_drafts: consultations (T-30, done)
 - to_invoice, collected_month, unpaid: billing (T-40, done)
 - services (API, database, cache, AI, Ollama, mail): system health (T-42, `health`);
-  last_backup: backups (T-49)
+  last_backup: backups (T-49, done)
 
 Cards and notifications carry counts and amounts only, never clinical content.
 
@@ -177,6 +177,25 @@ def services_card(user: User) -> CardValue:
     return CardValue(f"{up} / {total}", detail)
 
 
+RESTORE_DETAILS = {
+    True: "Restauration vérifiée",
+    False: "Échec de la vérification de restauration",
+    None: "Restauration non vérifiée",
+}
+
+
+def last_backup_card(user: User) -> CardValue:
+    """Date of the newest `make backup` (T-49, ENF-24) and the verdict of its `make restore`
+    check (CA-08). Today: the time only, as on the mockup Lanceur-admin."""
+    backup = health.last_backup()
+    taken = health.last_backup_at()
+    if backup is None or taken is None:
+        return CardValue("Aucune", "Aucune sauvegarde trouvée")
+    moment = timezone.localtime(taken)
+    value = f"{moment:%H:%M}" if moment.date() == timezone.localdate() else f"{moment:%d/%m/%Y}"
+    return CardValue(value, RESTORE_DETAILS[health.restore_verified(backup)])
+
+
 def active_accounts_card(user: User) -> CardValue:
     active = User.objects.filter(is_active=True)
     locked = active.filter(locked_until__gt=timezone.now()).count()
@@ -262,7 +281,7 @@ CARDS: dict[str, Card] = {
         Card("unpaid", "billing", "billing.view", unpaid_card),
         Card("no_show_rate", "dashboards", "dashboard.financial", no_show_rate_card),
         Card("services", "dashboards", "dashboard.system_health", services_card),
-        Card("last_backup", "dashboards", "dashboard.system_health", _not_built_yet),
+        Card("last_backup", "dashboards", "dashboard.system_health", last_backup_card),
         Card("active_accounts", "users", "accounts.manage", active_accounts_card),
     )
 }

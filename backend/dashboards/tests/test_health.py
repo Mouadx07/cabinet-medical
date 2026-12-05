@@ -49,7 +49,9 @@ def backups(tmp_path, settings) -> Any:
 
 def test_ef56_system_health_reports_services_version_and_last_backup(backups, settings):
     settings.APP_VERSION = "1.0.0"
-    older, newer = backups / "medicab-1.sql.age", backups / "medicab-2.sql.age"
+    # File names of `make backup` (T-49).
+    older = backups / "medicab-20261201T020000Z.dump.gpg"
+    newer = backups / "medicab-20261202T020000Z.dump.gpg"
     older.write_bytes(b"x")
     newer.write_bytes(b"x")
     os.utime(older, (1_780_000_000, 1_780_000_000))
@@ -72,6 +74,25 @@ def test_ef56_system_health_reports_services_version_and_last_backup(backups, se
     expected = datetime.fromtimestamp(1_781_000_000, tz=UTC)
     assert datetime.fromisoformat(body["last_backup_at"]) == expected
     assert body["checked_at"]
+
+
+def test_ef56_last_backup_ignores_companion_files_and_restore_reports(backups):
+    backup = backups / "medicab-20261202T020000Z.dump.gpg"
+    backup.write_bytes(b"x")
+    os.utime(backup, (1_780_000_000, 1_780_000_000))
+    # Written later by make backup / make restore, or by hand: none of them is a backup.
+    for name in (
+        f"{backup.name}.sha256",
+        f"{backup.name}.counts.tsv",
+        f"{backup.name}.restore.md",
+        "notes.txt",
+        "autre-20261203T020000Z.dump.gpg",
+    ):
+        (backups / name).write_text("x", encoding="utf-8")
+        os.utime(backups / name, (1_781_000_000, 1_781_000_000))
+
+    expected = datetime.fromtimestamp(1_780_000_000, tz=UTC)
+    assert datetime.fromisoformat(_get().json()["last_backup_at"]) == expected
 
 
 @pytest.mark.parametrize("folder", ["empty", "missing"])
