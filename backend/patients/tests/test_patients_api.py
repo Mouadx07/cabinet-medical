@@ -40,6 +40,7 @@ ADMIN_FIELDS = {
     "status",
     "merged_into",
     "next_appointment_at",
+    "balance_due",  # « Solde dû », added by billing (T-40, D-46, D-54)
     "created_at",
     "updated_at",
     "version",

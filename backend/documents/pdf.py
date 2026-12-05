@@ -70,13 +70,16 @@ def doctor_block(doctor: Any) -> dict[str, str]:
     }
 
 
-def patient_block(patient: Patient) -> dict[str, Any]:
-    return {
+def patient_block(patient: Patient, *, identity_only: bool = False) -> dict[str, Any]:
+    """Name and file number; birth date and sex too, unless `identity_only` (D-10: the
+    Responsable sees nothing more of a patient than name, first name and file number)."""
+    block: dict[str, Any] = {
         "name": f"{patient.last_name.upper()} {patient.first_name}",
         "file_number": patient.file_number,
-        "sex": patient.get_sex_display(),
-        "birth_date": patient.birth_date,
     }
+    if not identity_only:
+        block |= {"sex": patient.get_sex_display(), "birth_date": patient.birth_date}
+    return block
 
 
 def _render(template: str, context: dict[str, Any]) -> bytes:
@@ -141,6 +144,8 @@ class InvoicePrint(TypedDict):
     total: Decimal
     paid: Decimal
     remaining: Decimal
+    credited: NotRequired[Decimal]  # Σ credit notes (EF-49)
+    identity_only: NotRequired[bool]  # D-10: name and file number only
 
 
 class ReceiptPrint(TypedDict):
@@ -153,11 +158,18 @@ class ReceiptPrint(TypedDict):
     remaining: Decimal
     reference: NotRequired[str]
     created_at: NotRequired[datetime]
+    identity_only: NotRequired[bool]  # D-10: name and file number only
 
 
 def invoice_pdf(invoice: InvoicePrint) -> bytes:
     """An issued invoice FAC-AAAA-NNNNN, amounts in MAD (EF-46, EF-47)."""
-    context = {**invoice, "patient": patient_block(invoice["patient"])}
+    context = {
+        **invoice,
+        "patient": patient_block(
+            invoice["patient"], identity_only=invoice.get("identity_only", False)
+        ),
+        "created_at": invoice["issued_at"],
+    }
     return _render("invoice.html", context)
 
 
@@ -165,7 +177,39 @@ def receipt_pdf(receipt: ReceiptPrint) -> bytes:
     """The receipt of one payment of an invoice (EF-48)."""
     context = {
         **receipt,
-        "patient": patient_block(receipt["patient"]),
+        "patient": patient_block(
+            receipt["patient"], identity_only=receipt.get("identity_only", False)
+        ),
         "created_at": receipt.get("created_at") or timezone.now(),
     }
     return _render("receipt.html", {"number": receipt["invoice_number"], **context})
+
+
+class CashModePrint(TypedDict):
+    label: str
+    count: int
+    paid: Decimal
+    refunded: Decimal
+    net: Decimal
+
+
+class CashClosingPrint(TypedDict):
+    date: date
+    modes: list[CashModePrint]
+    payment_count: int
+    total_paid: Decimal
+    total_refunded: Decimal
+    net: Decimal
+    printed_by: str
+
+
+def cash_closing_pdf(closing: CashClosingPrint) -> bytes:
+    """The cash closing of one day: totals per payment mode, refunds and net (EF-51)."""
+    return _render(
+        "cash_closing.html",
+        {
+            **closing,
+            "number": closing["date"].strftime("CAISSE-%Y-%m-%d"),
+            "created_at": timezone.now(),
+        },
+    )

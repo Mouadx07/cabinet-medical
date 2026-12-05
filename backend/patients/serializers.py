@@ -9,6 +9,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from common.permissions_matrix import Perm, permission_for
 from common.serializers import RoleFilteredFieldsMixin
 from common.validators import (
     normalize_cin,
@@ -17,7 +18,7 @@ from common.validators import (
     validate_moroccan_phone,
 )
 from patients.models import Patient
-from patients.relations import next_appointment_at
+from patients.relations import balance_due, next_appointment_at
 from patients.services import Match
 from patients.validators import age_on, today
 
@@ -43,6 +44,7 @@ READ_FIELDS = [
     "status",
     "merged_into",
     "next_appointment_at",
+    "balance_due",
     "created_at",
     "updated_at",
     "version",
@@ -57,11 +59,27 @@ class PatientSerializer(RoleFilteredFieldsMixin, serializers.ModelSerializer):
     next_appointment_at = serializers.SerializerMethodField(
         help_text="Début du prochain rendez-vous Planifié ou Confirmé (EF-18, D-46)"
     )
+    balance_due = serializers.SerializerMethodField(
+        help_text="Reste à payer des factures émises, en MAD (EF-18, EF-50, D-46) ; absent "
+        "pour un rôle qui ne voit pas les factures"
+    )
 
     class Meta:
         model = Patient
         fields = READ_FIELDS
         read_only_fields = READ_FIELDS
+
+    def get_fields(self) -> dict[str, serializers.Field]:
+        fields = super().get_fields()
+        if not getattr(self, "schema_full_view", False) and (
+            permission_for(self._user(), "billing.view") == Perm.NO
+        ):
+            fields.pop("balance_due", None)  # absent, not null (RG-30 style)
+        return fields
+
+    @extend_schema_field(serializers.DecimalField(max_digits=12, decimal_places=2))
+    def get_balance_due(self, patient: Patient) -> str:
+        return f"{balance_due(patient):.2f}"
 
     def get_age(self, patient: Patient) -> int:
         return age_on(patient.birth_date, today())

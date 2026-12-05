@@ -392,6 +392,55 @@ def _prescription_scoped(
     ]
 
 
+# --- T-40 billing (§3.2: billing.view read for the Responsable, credit notes, EF-38) ----------
+
+
+def _billing_act() -> Any:
+    from settings_app.tests.factories import ActFactory
+
+    return ActFactory.create()
+
+
+def _invoice_draft(owner: User) -> Any:
+    from billing import services
+    from patients.tests.factories import PatientFactory
+
+    return services.create_draft(None, PatientFactory.create(), lines=[{"act": _billing_act()}])
+
+
+def _invoice_issued(owner: User) -> Any:
+    from billing import services
+
+    draft = _invoice_draft(owner)
+    return services.issue(None, draft, draft.version)
+
+
+def _payment(owner: User) -> Any:
+    from datetime import date
+
+    from billing import services
+
+    invoice = _invoice_issued(owner)
+    return services.record_payment(
+        owner, invoice, amount=invoice.total, mode="cash", paid_on=date(2026, 1, 5)
+    )
+
+
+def _billing_patient(owner: User) -> Any:
+    from patients.tests.factories import PatientFactory
+
+    return PatientFactory.create()
+
+
+def _new_invoice(owner: User) -> dict[str, Any]:
+    from patients.tests.factories import PatientFactory
+
+    return {
+        "patient": str(PatientFactory.create().pk),
+        "lines": [{"act": str(_billing_act().pk), "quantity": 1}],
+    }
+
+
 ENDPOINT_CASES: list[EndpointCase] = [
     # T-08: account administration, Admin only (EF-08 → EF-11, D-40).
     EndpointCase("accounts.manage", "get", "/api/users"),
@@ -701,5 +750,45 @@ ENDPOINT_CASES: list[EndpointCase] = [
         "/api/prescription-templates/{obj}/archive",
         {"version": 1},
         _own_template,
+    ),
+    # T-40: billing (EF-38, EF-45 → EF-51, RG-20 → RG-25).
+    EndpointCase("billing.view", "get", "/api/invoices"),
+    EndpointCase("billing.view", "get", "/api/invoices/{obj}", make_object=_invoice_draft),
+    EndpointCase("billing.view", "get", "/api/invoices/{obj}/pdf", make_object=_invoice_issued),
+    EndpointCase("billing.manage", "post", "/api/invoices", make_payload=_new_invoice),
+    EndpointCase("billing.manage", "patch", "/api/invoices/{obj}", {"version": 1}, _invoice_draft),
+    EndpointCase(
+        "billing.manage", "post", "/api/invoices/{obj}/issue", {"version": 1}, _invoice_draft
+    ),
+    EndpointCase(
+        "billing.manage", "post", "/api/invoices/{obj}/archive", {"version": 1}, _invoice_draft
+    ),
+    EndpointCase(
+        "billing.manage",
+        "post",
+        "/api/invoices/{obj}/payments",
+        {"amount": "10.00", "mode": "cash"},
+        _invoice_issued,
+    ),
+    EndpointCase(
+        "billing.issue_credit_note",
+        "post",
+        "/api/invoices/{obj}/credit-notes",
+        {"amount": "10.00", "reason": "Erreur de tarif"},
+        _invoice_issued,
+    ),
+    EndpointCase("billing.view", "get", "/api/payments/{obj}/receipt", make_object=_payment),
+    EndpointCase("billing.manage", "get", "/api/billing/acts"),
+    EndpointCase(
+        "billing.view", "get", "/api/billing/patients/{obj}", make_object=_billing_patient
+    ),
+    EndpointCase("billing.view", "get", "/api/billing/cash-closing"),
+    EndpointCase("billing.view", "get", "/api/billing/cash-closing/pdf"),
+    *_consultation_scoped(
+        "clinical_documents.finalize",
+        "post",
+        "/api/consultations/{obj}/finalize-and-invoice",
+        {"version": 1},
+        _draft,
     ),
 ]

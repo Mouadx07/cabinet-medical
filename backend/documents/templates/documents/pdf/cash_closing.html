@@ -1,0 +1,32 @@
+{% extends "documents/pdf/base.html" %}
+{% load pdf_format %}
+{% block title %}Clôture de caisse{% endblock %}
+{% block heading %}Clôture de caisse du {{ date|jjmmaaaa }}{% endblock %}
+{% block content %}
+  <table class="grid">
+    <tr>
+      <th>Mode de paiement</th>
+      <th class="num">Paiements</th>
+      <th class="num">Encaissé</th>
+      <th class="num">Remboursé</th>
+      <th class="num">Net</th>
+    </tr>
+    {% for mode in modes %}
+      <tr>
+        <td>{{ mode.label }}</td>
+        <td class="num">{{ mode.count }}</td>
+        <td class="num">{{ mode.paid|mad }}</td>
+        <td class="num">{{ mode.refunded|mad }}</td>
+        <td class="num">{{ mode.net|mad }}</td>
+      </tr>
+    {% endfor %}
+    <tr>
+      <td><strong>Total</strong></td>
+      <td class="num"><strong>{{ payment_count }}</strong></td>
+      <td class="num"><strong>{{ total_paid|mad }}</strong></td>
+      <td class="num"><strong>{{ total_refunded|mad }}</strong></td>
+      <td class="num"><strong>{{ net|mad }}</strong></td>
+    </tr>
+  </table>
+  <p class="muted">Imprimé par {{ printed_by }}.</p>
+{% endblock %}

@@ -12,6 +12,7 @@ medical record — are moved without this module having to know them.
 
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from django.apps import apps
@@ -29,6 +30,7 @@ class CountedRelation:
     model_label: str
     action: str  # matrix action needed to see this count
     field: str = "patient"
+    hide_archived: bool = False  # archived rows are hidden from the list the button opens
 
     def __post_init__(self) -> None:
         check_action(self.action)
@@ -44,7 +46,7 @@ COUNTED_RELATIONS: list[CountedRelation] = [
     CountedRelation("appointments", "scheduling.Appointment", "agenda.view"),  # T-26
     CountedRelation("consultations", "consultations.Consultation", "records.view_clinical"),
     CountedRelation("documents", "documents.Document", "records.view_clinical"),  # T-38
-    CountedRelation("invoices", "billing.Invoice", "billing.view"),  # T-40
+    CountedRelation("invoices", "billing.Invoice", "billing.view", hide_archived=True),  # D-54
 ]
 
 
@@ -55,9 +57,13 @@ def counts_for(patient: models.Model, user: object) -> dict[str, int]:
         if permission_for(user, relation.action) == Perm.NO:
             continue
         model = relation.model()
-        counts[relation.key] = (
-            model._base_manager.filter(**{relation.field: patient}).count() if model else 0
-        )
+        if model is None:
+            counts[relation.key] = 0
+            continue
+        rows = model._base_manager.filter(**{relation.field: patient})
+        if relation.hide_archived:
+            rows = rows.filter(is_archived=False)
+        counts[relation.key] = rows.count()
     return counts
 
 
@@ -100,3 +106,21 @@ def next_appointment_at(patient: models.Model) -> datetime | None:
     if hasattr(patient, "next_appointment_at"):
         return patient.next_appointment_at
     return _upcoming(patient).values_list("start", flat=True).first()
+
+
+# --- « Solde dû » (EF-18, EF-50, D-46) ------------------------------------------------------
+
+
+def with_balance_due(queryset: QuerySet[Any]) -> QuerySet[Any]:
+    """Annotate each patient with what is left to pay on their issued invoices."""
+    from billing.services import balance_subquery
+
+    return queryset.annotate(balance_due=balance_subquery(OuterRef("pk")))
+
+
+def balance_due(patient: models.Model) -> Decimal:
+    if hasattr(patient, "balance_due"):
+        return Decimal(patient.balance_due)
+    from billing.services import balance_due as compute
+
+    return compute(patient)  # type: ignore[arg-type]
