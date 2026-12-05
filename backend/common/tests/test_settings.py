@@ -2,6 +2,7 @@
 production safety (ENF-10, ENF-08)."""
 
 import os
+import re
 import subprocess
 import sys
 from datetime import timedelta
@@ -97,6 +98,29 @@ def test_enf29_schema_and_self_hosted_swagger_ui_are_served(client):
     html = docs.content.decode()
     assert "drf_spectacular_sidecar/swagger-ui-dist" in html
     assert "cdn.jsdelivr.net" not in html
+
+
+def test_enf03_swagger_ui_has_no_inline_script(client):
+    """The strict CSP (script-src 'self', nginx) would block an inline <script>: the Swagger UI
+    init code is served as a separate JavaScript request."""
+    html = client.get("/api/docs").content.decode()
+
+    scripts = re.findall(r"<script([^>]*)>(.*?)</script>", html, flags=re.S)
+    assert scripts
+    assert all("src=" in attrs and not body.strip() for attrs, body in scripts)
+    script = client.get("/api/docs?script")
+    assert script.status_code == 200
+    assert script["Content-Type"].startswith("application/javascript")
+    assert "SwaggerUIBundle" in script.content.decode()
+
+
+def test_enf04_django_session_and_csrf_cookies_are_secure_httponly_strict():
+    assert settings.SESSION_COOKIE_SECURE is True
+    assert settings.SESSION_COOKIE_HTTPONLY is True
+    assert settings.SESSION_COOKIE_SAMESITE == "Strict"
+    assert settings.CSRF_COOKIE_SECURE is True
+    assert settings.CSRF_COOKIE_HTTPONLY is True
+    assert settings.CSRF_COOKIE_SAMESITE == "Strict"
 
 
 def test_enf29_api_docs_return_404_when_disabled(client):

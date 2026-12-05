@@ -52,6 +52,7 @@ MIDDLEWARE = [
     "common.request_context.RequestContextMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "common.cache_control.NoStoreMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -127,10 +128,19 @@ USE_TZ = True
 STATIC_URL = "/api/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# --- Security headers that do not depend on the proxy (ENF-03 is completed later) ----------
+# --- Security headers that do not depend on the proxy (CSP and HSTS: nginx, ENF-02/03) -------
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
+
+# --- Cookie flags (ENF-04). The only cookie set today is the refresh token (accounts.auth_views);
+# Django's session and CSRF cookies are unused, hardened anyway in case an app ever sets them.
+SESSION_COOKIE_SECURE = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Strict"
+CSRF_COOKIE_SECURE = True
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = "Strict"
 
 # --- Django REST Framework -------------------------------------------------------------
 REST_FRAMEWORK = {

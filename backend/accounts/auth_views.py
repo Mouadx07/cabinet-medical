@@ -74,8 +74,16 @@ def _refresh_cookie(request: Request) -> str | None:
 
 
 def _clear_cookie(response: Response) -> Response:
-    response.delete_cookie(
-        settings.AUTH_REFRESH_COOKIE, path=settings.AUTH_COOKIE_PATH, samesite="Strict"
+    # Not delete_cookie(): its Set-Cookie drops Secure and HttpOnly (ENF-04, T-48).
+    response.set_cookie(
+        settings.AUTH_REFRESH_COOKIE,
+        "",
+        max_age=0,
+        expires="Thu, 01 Jan 1970 00:00:00 GMT",
+        path=settings.AUTH_COOKIE_PATH,
+        secure=True,
+        httponly=True,
+        samesite="Strict",
     )
     return response
 

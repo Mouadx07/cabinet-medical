@@ -216,6 +216,17 @@ def test_ef05_logout_revokes_the_refresh_token_and_clears_the_cookie(client: API
     assert refresh(client).status_code == 401
 
 
+def test_enf04_logout_clear_cookie_keeps_secure_httponly_strict(client: APIClient):
+    """The Set-Cookie clearing the refresh token carries the same flags as the one setting it."""
+    response = logout(client)
+
+    cookie = response.cookies[COOKIE]
+    assert cookie["secure"] is True
+    assert cookie["httponly"] is True
+    assert cookie["samesite"] == "Strict"
+    assert "1970" in cookie["expires"]
+
+
 def test_ef05_logout_cancels_the_grace_of_the_rotated_token(client: APIClient):
     old = refresh_cookie(client)
     refresh(client)
