@@ -11,7 +11,7 @@ import { settle } from '../../core/auth/testing/auth-fakes';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { fr } from '../../i18n/fr';
 import { shellProviders, signIn } from '../../shell/testing/shell-testing';
-import { query } from '../../testing/dom';
+import { query, required } from '../../testing/dom';
 import { CalendarMove, CalendarView } from '../../ui/calendar-view/calendar-view';
 import { unsavedChangesGuard } from '../../ui/form-view/unsaved-changes.guard';
 import { AgendaPage } from './agenda.page';
@@ -262,31 +262,24 @@ describe('AgendaPage (EF-25 → EF-29, RG-26, D-08, D-10, D-48, §9.4)', () => {
     expect(retry.hasAttribute('aria-disabled')).toBe(false);
   });
 
-  it('test_s9_4_retry_inside_the_quick_popover_moves_focus_to_its_first_field', async () => {
+  it('test_s9_4_retry_inside_the_booking_window_moves_focus_to_its_first_field', async () => {
     await open('SECRETAIRE', undefined, undefined, true);
     await answer();
-    calendar().slotSelect.emit({
-      start: '2025-07-14T09:00:00.000Z',
-      minutes: 30,
-      date: '2025-07-14',
-      time: '10:00',
-      anchor: { x: 200, y: 200 },
-    });
+    query<HTMLButtonElement>(root, '[data-testid="new"]').click();
     await done();
-    const popover = query(document.body, '[data-testid="quick-popover"]');
-    expect(popover.textContent).toContain(text.form.optionsError);
+    const form = query(document.body, '[data-testid="appointment-form"]');
+    const dialog = required(form.closest<HTMLElement>('[role="dialog"]'), 'fenêtre');
+    expect(dialog.textContent).toContain(text.form.optionsError);
 
-    const retry = query<HTMLButtonElement>(popover, '[data-testid="options-retry"]');
+    const retry = query<HTMLButtonElement>(dialog, '[data-testid="options-retry"]');
     retry.focus();
     retry.click();
     await done();
     await answerRetry(false);
 
-    expect(popover.querySelector('[data-testid="options-retry"]')).toBeNull();
-    expect(popover.contains(document.activeElement)).toBe(true);
+    expect(dialog.querySelector('[data-testid="options-retry"]')).toBeNull();
+    expect(dialog.contains(document.activeElement)).toBe(true);
     expect(document.activeElement?.matches('input, select, textarea')).toBe(true);
-    popover.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await done();
   });
 
   it('test_ef25_doctor_filter_defaults_to_their_own_agenda', async () => {
@@ -360,24 +353,33 @@ describe('AgendaPage (EF-25 → EF-29, RG-26, D-08, D-10, D-48, §9.4)', () => {
     expect(query<HTMLInputElement>(root, '[formcontrolname="date"]').value).toBe('2025-07-14');
   });
 
-  it('test_ef26_slot_click_opens_the_quick_popover_at_that_time', async () => {
+  it('test_ef26_a_click_in_the_grid_opens_nothing_booking_is_new_appointment', async () => {
     await open();
     await answer();
-    calendar().slotSelect.emit({
-      start: '2025-07-14T09:00:00.000Z',
-      minutes: 30,
-      date: '2025-07-14',
-      time: '10:00',
-      anchor: { x: 200, y: 200 },
-    });
+    // No click-to-create: the grid has no slot output, booking starts from the button.
+    expect('slotSelect' in calendar()).toBe(false);
+    const lane = query(root, 'td.fc-timegrid-slot-lane');
+    lane.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    lane.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    lane.click();
     await done();
+    expect(document.body.querySelector('[data-testid="appointment-form"]')).toBeNull();
 
-    const popover = query(document.body, '[data-testid="quick-popover"]');
-    expect(query<HTMLInputElement>(popover, '[formcontrolname="time"]').value).toBe('10:00');
-    expect(query<HTMLSelectElement>(popover, '[formcontrolname="doctor"]').value).toBe(DOCTOR_ID);
-    popover.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    query<HTMLButtonElement>(root, '[data-testid="new"]').click();
     await done();
-    expect(document.body.querySelector('[data-testid="quick-popover"]')).toBeNull();
+    expect(query<HTMLInputElement>(document.body, '[formcontrolname="date"]').value).toBe(
+      '2025-07-14',
+    );
+    expect(query<HTMLSelectElement>(document.body, '[formcontrolname="doctor"]').value).toBe(
+      DOCTOR_ID,
+    );
+  });
+
+  it('test_ef25_grid_starts_at_the_opening_hour_not_at_07_00', async () => {
+    await open();
+    // Open 09:00–18:00 in Casablanca; the appointment at 09:00 is inside.
+    await answer();
+    expect(calendar().hours()).toEqual({ min: '09:00:00', max: '18:00:00' });
   });
 
   it('test_ef28_drag_patches_the_start_and_offers_undo_for_5_s', async () => {
@@ -548,7 +550,7 @@ describe('AgendaPage (EF-25 → EF-29, RG-26, D-08, D-10, D-48, §9.4)', () => {
       ['a-1', true],
       ['a-2', false],
     ]);
-    expect(calendar().selectable()).toBe(true);
+    expect(root.querySelector('[data-testid="new"]')).not.toBeNull();
   });
 
   it('test_d10_responsable_reads_only', async () => {
@@ -556,7 +558,6 @@ describe('AgendaPage (EF-25 → EF-29, RG-26, D-08, D-10, D-48, §9.4)', () => {
     await answer();
 
     expect(root.querySelector('[data-testid="new"]')).toBeNull();
-    expect(calendar().selectable()).toBe(false);
     expect(
       calendar()
         .items()

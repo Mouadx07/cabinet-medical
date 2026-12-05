@@ -13,6 +13,7 @@ import {
   addDays,
   closedRanges,
   toClinicWall,
+  visibleHours,
   wallTime,
 } from '../ui/calendar-view/calendar-view.model';
 
@@ -127,8 +128,8 @@ const DEMO_DAYS: OpeningDay[] = Array.from({ length: 7 }, (_, day) => {
       data-testid="calendar-view-demo"
       [items]="shown()"
       [closed]="closed"
+      [hours]="hours"
       [date]="monday"
-      [selectable]="true"
       [loading]="state() === 'loading'"
       [error]="state() === 'error'"
       [emptyActionLabel]="fr.pages.agenda.emptyAction"
@@ -145,6 +146,7 @@ export class CalendarViewDemo {
   protected readonly state = signal<DemoCalendarState>('data');
   protected readonly monday = MONDAY;
   protected readonly closed = closedRanges(DEMO_DAYS);
+  protected readonly hours = visibleHours(DEMO_DAYS);
 
   private readonly notifications = inject(NotificationService);
   private readonly items = signal<CalendarItem[]>(demoItems());

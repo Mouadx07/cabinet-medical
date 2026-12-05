@@ -119,8 +119,7 @@ export function timeValidator(control: AbstractControl): ValidationErrors | null
  * Booking form of the agenda (EF-26, EF-27): patient found by search or created on the spot
  * (EF-12 fields), doctor, type (its default duration), date, time, duration, motif. A
  * refused slot (409) lists the 3 next free slots; picking one fills date and time. Shown in
- * the quick popover of a clicked slot or in the « Nouveau rendez-vous » window. Asks before
- * dropping a typed form (§9.4).
+ * the « Nouveau rendez-vous » window. Asks before dropping a typed form (§9.4).
  */
 @Component({
   selector: 'mc-appointment-form',
@@ -624,7 +623,7 @@ export class AppointmentForm implements OnInit {
     return this.form.dirty || this.patient() !== null || this.searched;
   }
 
-  /** For the route guard and the popover: asks before dropping a typed form (§9.4). */
+  /** For the route guard and the window: asks before dropping a typed form (§9.4). */
   canLeave(): boolean | Promise<boolean> {
     if (!this.dirty() || this.pending()) return !this.dirty();
     this.leaveAnswer?.(false);

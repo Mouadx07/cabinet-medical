@@ -1,7 +1,8 @@
-"""Agenda (T-27): a secretary books from a clicked slot, moves an appointment by drag and
-undoes it, gets the 3 next free slots on a conflict, and cancels with a required reason.
+"""Agenda (T-27): a secretary books with « Nouveau rendez-vous », moves an appointment by
+drag and undoes it, gets the 3 next free slots on a conflict, and cancels with a required
+reason.
 
-EF-25 (calendar of a doctor), EF-26 (booking from a slot), EF-27 (409 with 3 proposed
+EF-25 (calendar of a doctor), EF-26 (booking from the window), EF-27 (409 with 3 proposed
 slots), EF-28 (drag, « Annuler l’action » for 5 s), EF-29 (cancel with a reason, slot
 freed), EF-30 (status history). Fictitious data only: one new doctor and new patients per
 run, each test on its own open day (from the clinic's real opening hours), so the tests
@@ -154,37 +155,44 @@ def item(page: Page, name: str) -> Locator:
 
 
 def slot_point(page: Page, day: str, time: str) -> tuple[float, float]:
-    """A point at the top of the `time` row of the `day` column: a click books at the
-    5-minute mark under the pointer, so the top of the 09:00 row is 09:00."""
+    """A point at the top of the `time` row of the `day` column (drag targets)."""
     column = page.locator(f'td.fc-timegrid-col[data-date="{day}"]').bounding_box()
     row = page.locator(f'td.fc-timegrid-slot-lane[data-time="{time}:00"]').bounding_box()
     assert column and row
     return column["x"] + column["width"] / 2, row["y"] + 3
 
 
-def test_ef26_secretary_creates_appointment_from_slot_popover(
+def test_ef26_secretary_creates_appointment_from_the_new_window(
     page: Page, agenda: Agenda, console_errors: list[str]
 ):
     day, start = agenda.days[0]
     # Day view: this doctor has nothing booked that day yet.
     open_agenda(page, agenda, 0, "day")
     expect(page.get_by_test_id("calendar-empty")).to_be_visible()
+    # The grid starts at the opening hour: nothing is drawn before it.
+    expect(page.locator("td.fc-timegrid-slot-lane").first).to_have_attribute(
+        "data-time", f"{start[:2]}:00:00"
+    )
+    # A click in the grid books nothing: no form opens.
     page.mouse.click(*slot_point(page, day, start))
+    expect(page.get_by_test_id("appointment-form")).to_have_count(0)
 
-    popover = page.get_by_test_id("quick-popover")
-    expect(popover).to_be_visible()
-    expect(popover.get_by_label("Heure")).to_have_value(start)
-    popover.get_by_test_id("patient-search").fill(agenda.last_names[0])
-    popover.get_by_test_id("patient-result").first.click()
-    popover.get_by_label("Type").select_option(label=agenda.type_option)
-    popover.get_by_test_id("form-submit").click()
+    page.get_by_test_id("new").click()
+    form = page.get_by_test_id("appointment-form")
+    expect(form.get_by_label("Date")).to_have_value(day)
+    form.get_by_test_id("patient-search").fill(agenda.last_names[0])
+    form.get_by_test_id("patient-result").first.click()
+    form.get_by_label("Médecin").select_option(agenda.doctor_id)
+    form.get_by_label("Type").select_option(label=agenda.type_option)
+    form.get_by_label("Heure").fill(start)
+    form.get_by_test_id("form-submit").click()
 
     expect(
         page.get_by_text(
             f"Rendez-vous de {agenda.patients[0]} enregistré le {day_label(day)} à {start}."
         )
     ).to_be_visible()
-    expect(popover).to_have_count(0)
+    expect(form).to_have_count(0)
     expect(item(page, agenda.patients[0])).to_have_count(1)
     assert console_errors == []
 

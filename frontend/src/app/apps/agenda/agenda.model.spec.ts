@@ -82,6 +82,7 @@ describe('agenda.model (EF-25 → EF-29, RG-12, RG-13, D-08, D-10)', () => {
       label: 'Youssef Amrani, le 14/07/2025 de 09:00 à 09:20, Confirmé',
       tone: 'info',
       editable: true,
+      badge: { label: 'Confirmé', tone: 'info' },
     });
     const own = toCalendarItem(
       anAppointment(),

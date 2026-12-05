@@ -105,17 +105,53 @@ describe('calendar-view.model (EF-25, RG-29, D-48)', () => {
     expect(wallDate(ranges[2].end)).toBe('2025-07-15');
   });
 
-  it('test_ef25_visible_hours_widen_to_the_opening_hours', () => {
-    expect(visibleHours([])).toEqual({ min: '07:00:00', max: '21:00:00' });
-    expect(
-      visibleHours([
-        {
-          date: '2025-07-14',
-          open: [{ start: '2025-07-14T05:30:00Z', end: '2025-07-14T21:15:00Z' }],
-          closed_reason: null,
-        },
+  it('test_ef25_visible_hours_are_the_opening_hours_of_the_period', () => {
+    const day = (date: string, open: [string, string][], closed: string | null = null) => ({
+      date,
+      open: open.map(([start, end]) => ({ start: `${date}T${start}Z`, end: `${date}T${end}Z` })),
+      closed_reason: closed,
+    });
+    // Nothing known yet (or every day closed): a plain working day.
+    expect(visibleHours([])).toEqual({ min: '08:00:00', max: '18:00:00' });
+    expect(visibleHours([day('2025-07-13', [], 'outside_opening_hours')])).toEqual({
+      min: '08:00:00',
+      max: '18:00:00',
+    });
+    // 09:00–12:30 and 14:00–18:00 in Casablanca (UTC+1): the grid starts at 09:00, not 07:00.
+    const week = [
+      day('2025-07-14', [
+        ['08:00:00', '11:30:00'],
+        ['13:00:00', '17:00:00'],
       ]),
-    ).toEqual({ min: '06:00:00', max: '23:00:00' });
+      day('2025-07-19', [['08:00:00', '12:00:00']]),
+    ];
+    expect(visibleHours(week)).toEqual({ min: '09:00:00', max: '18:00:00' });
+    // Whole hours around odd opening times.
+    expect(visibleHours([day('2025-07-14', [['07:30:00', '16:15:00']])])).toEqual({
+      min: '08:00:00',
+      max: '18:00:00',
+    });
+  });
+
+  it('test_ef25_visible_hours_widen_to_an_appointment_outside_the_opening_hours', () => {
+    const open = [
+      {
+        date: '2025-07-14',
+        open: [{ start: '2025-07-14T08:00:00Z', end: '2025-07-14T17:00:00Z' }],
+        closed_reason: null,
+      },
+    ];
+    // 08:50–09:10 in Casablanca: the grid starts at 08:00 so it stays visible.
+    expect(
+      visibleHours(open, [{ start: '2025-07-14T07:50:00Z', end: '2025-07-14T08:10:00Z' }]),
+    ).toEqual({ min: '08:00:00', max: '18:00:00' });
+    expect(
+      visibleHours(open, [{ start: '2025-07-14T18:40:00Z', end: '2025-07-14T19:00:00Z' }]),
+    ).toEqual({ min: '09:00:00', max: '20:00:00' });
+    // No opening hours at all: the appointments alone set the grid.
+    expect(
+      visibleHours([], [{ start: '2025-07-14T09:00:00Z', end: '2025-07-14T09:20:00Z' }]),
+    ).toEqual({ min: '10:00:00', max: '11:00:00' });
   });
 
   it('test_ef28_minutes_between_two_dates', () => {
