@@ -135,6 +135,16 @@ describe('DesignSystemPage (cahier §9.6, L-04)', () => {
     expect(demo.querySelector('mc-line-chart [data-testid="chart-data"]')).not.toBeNull();
   });
 
+  it('test_ef55_shows_the_kpi_cards_and_the_graph_view', () => {
+    const demo = query(el(), '[data-testid="dashboard-kit-demo"]');
+    expect(demo.querySelectorAll('mc-kpi-card')).toHaveLength(4);
+    expect(demo.querySelectorAll('[data-testid="kpi-formula"]')).toHaveLength(4);
+    expect(demo.querySelectorAll('[data-testid="kpi-icon"]')).toHaveLength(4);
+    expect(demo.querySelectorAll('[data-testid="kpi-sparkline"]')).toHaveLength(2);
+    expect(demo.querySelector('mc-graph-view [data-testid="graph-types"]')).not.toBeNull();
+    expect(demo.querySelector('mc-graph-view [data-testid="graph-measure"]')).not.toBeNull();
+  });
+
   it('L-04 list rows carry their actions, named for screen readers', () => {
     const action = query(el(), '[data-testid="list-view-demo"] [data-testid="row-action"]');
     expect(action.textContent?.trim()).toBe(text.rowOpen);

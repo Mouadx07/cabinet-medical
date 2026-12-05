@@ -11,7 +11,7 @@ export interface ChartHandle {
 export type ChartFactory = (element: HTMLElement) => Promise<ChartHandle>;
 
 /**
- * Apache ECharts (stack, CLAUDE.md §2), tree-shaken to line charts with the SVG renderer
+ * Apache ECharts (stack, CLAUDE.md §2), tree-shaken to line, bar and pie charts (SVG renderer)
  * and loaded on first use only, so it stays out of the initial bundle.
  */
 export async function loadEcharts(element: HTMLElement): Promise<ChartHandle> {
@@ -23,6 +23,8 @@ export async function loadEcharts(element: HTMLElement): Promise<ChartHandle> {
   ]);
   core.use([
     charts.LineChart,
+    charts.BarChart,
+    charts.PieChart,
     components.GridComponent,
     components.TooltipComponent,
     components.LegendComponent,
