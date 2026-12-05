@@ -4,6 +4,7 @@ import { settle } from '../../core/auth/testing/auth-fakes';
 import { ThemeService } from '../../core/theme/theme.service';
 import { fr } from '../../i18n/fr';
 import { query } from '../../testing/dom';
+import { inMemoryPreferences } from '../../testing/preferences';
 import { CHART_FACTORY, ChartHandle } from './chart-engine';
 import { GraphView } from './graph-view';
 import {
@@ -61,10 +62,16 @@ interface PieOption {
 describe('GraphView (EF-54, Odoo-like graph view)', () => {
   let charts: FakeChart[];
 
+  // setTheme('dark') sets data-theme on <html>, shared by every spec file of the worker.
+  afterEach(() => document.documentElement.removeAttribute('data-theme'));
+
   async function render(measures: readonly GraphMeasure[] = [COUNT, AMOUNT]) {
     charts = [];
     TestBed.configureTestingModule({
-      providers: [{ provide: CHART_FACTORY, useValue: fakeChartFactory(charts) }],
+      providers: [
+        { provide: CHART_FACTORY, useValue: fakeChartFactory(charts) },
+        inMemoryPreferences(),
+      ],
     });
     const fixture = TestBed.createComponent(GraphView);
     fixture.componentRef.setInput('heading', 'Évolution mensuelle');

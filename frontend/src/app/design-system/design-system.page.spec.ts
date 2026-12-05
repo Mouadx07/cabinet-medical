@@ -9,6 +9,7 @@ import { APPS } from '../core/apps/app-registry';
 import { NotificationService } from '../core/notifications/notification.service';
 import { fr } from '../i18n/fr';
 import { query } from '../testing/dom';
+import { inMemoryPreferences } from '../testing/preferences';
 import { CHART_FACTORY } from '../ui/charts/chart-engine';
 import { DesignSystemPage } from './design-system.page';
 
@@ -24,6 +25,7 @@ describe('DesignSystemPage (cahier §9.6, L-04)', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         MessageService,
+        inMemoryPreferences(),
         {
           provide: CHART_FACTORY,
           useValue: () =>

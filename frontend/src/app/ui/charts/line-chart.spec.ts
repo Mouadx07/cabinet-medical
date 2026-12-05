@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { settle } from '../../core/auth/testing/auth-fakes';
 import { ThemeService } from '../../core/theme/theme.service';
 import { query } from '../../testing/dom';
+import { inMemoryPreferences } from '../../testing/preferences';
 import { CHART_FACTORY, ChartHandle } from './chart-engine';
 import { LineChart } from './line-chart';
 import { ChartColors, ChartSeries, chartRows, lineChartOption } from './line-chart.model';
@@ -40,10 +41,14 @@ interface FakeChart extends ChartHandle {
 describe('LineChart (EF-23)', () => {
   let charts: FakeChart[];
 
+  // setTheme('dark') sets data-theme on <html>, shared by every spec file of the worker.
+  afterEach(() => document.documentElement.removeAttribute('data-theme'));
+
   async function render(series: readonly ChartSeries[] = SERIES) {
     charts = [];
     TestBed.configureTestingModule({
       providers: [
+        inMemoryPreferences(),
         {
           provide: CHART_FACTORY,
           useValue: (): Promise<ChartHandle> => {
