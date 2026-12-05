@@ -141,6 +141,10 @@ describe('ConsultationWorkspacePage (EF-33 → EF-37, RG-15, RG-16, RG-26, D-42)
       expect(root.querySelector(`[data-testid="note-${field}"]`)).not.toBeNull();
     }
     expect(query(root, '[data-testid="ai-panel"]').textContent).toContain(text.ai.heading);
+    // IA-F3 (T-52): the record summary sits above the SOAP assistant, nothing requested yet.
+    expect(query(root, '[data-testid="summary-panel"]').textContent).toContain(
+      text.summary.heading,
+    );
     expect(query(root, '[data-testid="consultation-title"]').textContent).toContain(
       'Consultation du 01/12/2026',
     );
@@ -412,6 +416,8 @@ describe('ConsultationWorkspacePage (EF-33 → EF-37, RG-15, RG-16, RG-26, D-42)
     expect(root.querySelector('[data-testid="save-indicator"]')).toBeNull();
     // Another doctor's finalized consultation offers no amendment either (author only).
     expect(root.querySelector('[data-testid="amend-open"]')).toBeNull();
+    // IA-F3 (T-52): the record summary is for the author of the draft only.
+    expect(root.querySelector('[data-testid="summary-panel"]')).toBeNull();
   });
 
   it('test_s9_4_load_error_shows_retry', async () => {

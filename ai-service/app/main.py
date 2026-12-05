@@ -4,6 +4,7 @@
   Ollama is reachable but never fails because of it (D-29, IA-04).
 - `/v1/*`: business routes, all behind the `X-Service-Token` dependency (IA-01).
 - `POST /v1/soap-draft`: SOAP draft from the doctor's notes (§7.2, §7.3, T-33).
+- `POST /v1/patient-summary`: ≤ 5-sentence record summary with sources (T-52, IA-F3).
 - `POST /v1/transcribe`: French dictation, raw audio body, never stored (T-51, IA-10).
 """
 
@@ -23,9 +24,10 @@ from app.config import Settings, get_settings
 from app.errors import ServiceError, install_error_handlers
 from app.logging_config import configure_logging
 from app.ollama import OllamaClient
-from app.prompts import SOAP_PROMPT_VERSION, load_prompt
+from app.prompts import SOAP_PROMPT_VERSION, SUMMARY_PROMPT_VERSION, load_prompt
 from app.security import require_service_token
 from app.soap import SoapDraftResponse, SoapRequest, generate_soap_draft
+from app.summary import SummaryRequest, SummaryResponse, generate_patient_summary
 from app.transcription import WhisperTranscriber
 
 AUDIO_CONTENT_TYPE = "application/octet-stream"
@@ -66,6 +68,16 @@ async def soap_draft(payload: SoapRequest, request: Request, ollama: Ollama) -> 
     settings: Settings = request.app.state.settings
     prompt: str = request.app.state.soap_prompt
     return await generate_soap_draft(ollama, payload, prompt, settings.ai_draft_timeout)
+
+
+@v1.post("/patient-summary")
+async def patient_summary(
+    payload: SummaryRequest, request: Request, ollama: Ollama
+) -> SummaryResponse:
+    """Draft only, read by the doctor: nothing is saved anywhere (IA-F3, RG-19)."""
+    settings: Settings = request.app.state.settings
+    prompt: str = request.app.state.summary_prompt
+    return await generate_patient_summary(ollama, payload, prompt, settings.ai_draft_timeout)
 
 
 async def _read_audio(request: Request, limit: int) -> bytes:
@@ -174,6 +186,7 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.transcriber = WhisperTranscriber(settings)
     # Loaded once; a missing prompt file stops the service from starting.
     app.state.soap_prompt = load_prompt(SOAP_PROMPT_VERSION)
+    app.state.summary_prompt = load_prompt(SUMMARY_PROMPT_VERSION)
     install_error_handlers(app)
     app.middleware("http")(_log_request)
 

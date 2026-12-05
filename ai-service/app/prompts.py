@@ -9,6 +9,7 @@ from pathlib import Path
 
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
 SOAP_PROMPT_VERSION = "soap_v1"
+SUMMARY_PROMPT_VERSION = "summary_v1"
 
 _VERSION_RE = re.compile(r"^[a-z0-9_]{1,40}$")
 

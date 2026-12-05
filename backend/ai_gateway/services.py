@@ -3,6 +3,8 @@
 - `record_ai_call`: the `AICall` row and its audit event "appel IA" (metadata only).
 - `generate_soap_draft`: owner check, minimized payload, call to the ai-service, trace.
   Nothing is written to the consultation: the doctor accepts sections later (IA-03, RG-19).
+- `generate_patient_summary`: ≤ 5-sentence summary of the patient's past finalized
+  consultations, each sentence linked to its sources (T-52, IA-F3). Read only.
 - `transcribe`: dictation (T-51, IA-10). Same owner and draft checks; the audio stays in
   memory and is dropped with the request; only the call's metadata is recorded.
 """
@@ -11,6 +13,7 @@ import time
 from typing import Any, Final
 
 from django.db import transaction
+from django.db.models import Prefetch
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
@@ -21,19 +24,29 @@ from ai_gateway.models import AICall, AICallResult
 from ai_gateway.serializers import (
     NOTES_MAX_LENGTH,
     AIServiceAnswerSerializer,
+    AIServiceSummaryAnswerSerializer,
     AIServiceTranscriptSerializer,
 )
 from audit.models import AuditAction, AuditResult
 from audit.services import log
 from common.errors import ConflictError
 from common.permissions_matrix import is_owner
-from consultations.models import Consultation
+from consultations.models import Amendment, Consultation, ConsultationStatus
 from consultations.services import CONSULTATION_FINALIZED
 from patients.models import Sex
 from patients.validators import age_on
 
 SOAP_DRAFT: Final = "soap_draft"
 TRANSCRIPTION: Final = "transcription"
+PATIENT_SUMMARY: Final = "patient_summary"
+
+# IA-F3 summary input (T-52, project owner's choice of 5 Dec 2026): the patient's finalized
+# consultations only, since every sentence must point to its source consultation; the 10
+# most recent; per consultation its date, reason, diagnosis (+ ICD-10), plan and amendments,
+# each text masked then cut to 1,000 characters (keeps the prompt within IA-06 on CPU).
+SUMMARY_CONSULTATIONS_MAX: Final = 10
+SUMMARY_TEXT_MAX_LENGTH: Final = 1_000
+SUMMARY_AMENDMENTS_MAX: Final = 10
 
 # The ai-service accepts only "M" | "F" (T-33). Every patient value is mapped explicitly;
 # anything else never reaches the service.
@@ -78,12 +91,17 @@ def record_ai_call(
     return call
 
 
-def build_soap_payload(consultation: Consultation, notes: str) -> dict[str, Any]:
-    """Exactly what the model needs (IA-05, §7.2 step 3): masked notes, age and sex."""
-    patient = consultation.patient
+def _ai_sex(patient: Any) -> str:
     sex = SEX_TO_AI.get(patient.sex)
     if sex is None:
         raise ConflictError("patient_sex_unsupported", PATIENT_SEX_UNSUPPORTED)
+    return sex
+
+
+def build_soap_payload(consultation: Consultation, notes: str) -> dict[str, Any]:
+    """Exactly what the model needs (IA-05, §7.2 step 3): masked notes, age and sex."""
+    patient = consultation.patient
+    sex = _ai_sex(patient)
     masked = mask_patient_identifiers(notes, patient)
     # Placeholders can be longer than what they replace; the ai-service refuses longer notes.
     if len(masked) > NOTES_MAX_LENGTH:
@@ -193,3 +211,120 @@ def transcribe(user: Any, consultation: Consultation, audio: bytes) -> dict[str,
         consultation=consultation,
     )
     return {"text": answer.validated_data["text"], "audio_seconds": meta["audio_seconds"]}
+
+
+# --- Patient summary (T-52, IA-F3, M-16) -----------------------------------------------------
+
+
+def summary_history(consultation: Consultation) -> list[Consultation]:
+    """The patient's finalized consultations other than this one, most recent first."""
+    amendments = Amendment.objects.order_by("created_at")
+    return list(
+        Consultation.objects.filter(
+            patient_id=consultation.patient_id, status=ConsultationStatus.FINALIZED
+        )
+        .exclude(pk=consultation.pk)
+        .prefetch_related(Prefetch("amendments", queryset=amendments))
+        .order_by("-date", "-created_at")[:SUMMARY_CONSULTATIONS_MAX]
+    )
+
+
+def _summary_text(text: str, patient: Any) -> str:
+    """Masked first, then cut: a cut never leaves half an identifier unmasked (IA-05)."""
+    return mask_patient_identifiers(text, patient)[:SUMMARY_TEXT_MAX_LENGTH]
+
+
+def build_summary_payload(
+    consultation: Consultation, history: list[Consultation]
+) -> tuple[dict[str, Any], dict[str, Consultation]]:
+    """Exactly what the model needs (IA-05): age, sex and the masked history under opaque
+    references « C1 »… (never a database id). Returns the payload and the reference map."""
+    patient = consultation.patient
+    sex = _ai_sex(patient)
+    sources: dict[str, Consultation] = {}
+    items = []
+    for index, past in enumerate(history, start=1):
+        ref = f"C{index}"
+        sources[ref] = past
+        diagnosis = past.diagnosis
+        if past.icd10_code:
+            diagnosis = f"{diagnosis} (CIM-10 {past.icd10_code})".strip()
+        amendments = list(past.amendments.all())[-SUMMARY_AMENDMENTS_MAX:]
+        items.append(
+            {
+                "ref": ref,
+                "date": timezone.localdate(past.date).isoformat(),
+                "motif": _summary_text(past.visit_reason, patient),
+                "diagnostic": _summary_text(diagnosis, patient),
+                "conduite": _summary_text(past.plan, patient),
+                "avenants": [_summary_text(a.text, patient) for a in amendments],
+            }
+        )
+    payload = {
+        "age": age_on(patient.birth_date, timezone.localdate(consultation.date)),
+        "sex": sex,
+        "consultations": items,
+    }
+    return payload, sources
+
+
+def generate_patient_summary(user: Any, consultation: Consultation) -> dict[str, Any]:
+    """Summary of the record for the author of a draft consultation (IA-F3).
+
+    Read only: the summary is returned, never saved (RG-19). With no finalized consultation
+    to summarise the model is not called and the summary is empty.
+    """
+    ensure_author_draft(user, consultation)
+    history = summary_history(consultation)
+    if not history:
+        return {"sentences": [], "consultations_count": 0, "model": None, "prompt_version": None}
+    payload, sources = build_summary_payload(consultation, history)
+
+    started = time.monotonic()
+    try:
+        body = client.post_patient_summary(payload)
+        answer = AIServiceSummaryAnswerSerializer(data=body, context={"refs": list(sources)})
+        if not answer.is_valid():
+            raise client.AIServiceFailure(client.INVALID_OUTPUT, AICallResult.INVALID_OUTPUT)
+    except client.AIServiceFailure as failure:
+        record_ai_call(
+            user,
+            feature=PATIENT_SUMMARY,
+            model="",
+            prompt_version="",
+            duration_ms=_elapsed_ms(started),
+            result=failure.result,
+            consultation=consultation,
+        )
+        raise AIGatewayError(failure.code) from None
+
+    meta = answer.validated_data["meta"]
+    record_ai_call(
+        user,
+        feature=PATIENT_SUMMARY,
+        model=meta["model"],
+        model_version=meta["model_version"] or "",
+        prompt_version=meta["prompt_version"],
+        duration_ms=meta["duration_ms"],
+        prompt_tokens=meta["prompt_tokens"],
+        completion_tokens=meta["completion_tokens"],
+        result=AICallResult.SUCCESS,
+        consultation=consultation,
+        attempts=meta["attempts"],
+    )
+    sentences = [
+        {
+            "text": sentence["texte"],
+            "sources": [
+                {"id": sources[ref].pk, "date": timezone.localdate(sources[ref].date)}
+                for ref in dict.fromkeys(sentence["sources"])
+            ],
+        }
+        for sentence in answer.validated_data["summary"]["phrases"]
+    ]
+    return {
+        "sentences": sentences,
+        "consultations_count": len(history),
+        "model": meta["model"],
+        "prompt_version": meta["prompt_version"],
+    }

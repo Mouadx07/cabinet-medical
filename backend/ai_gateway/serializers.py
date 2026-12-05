@@ -1,4 +1,4 @@
-"""SOAP draft (cahier §7.3, T-34) and dictation (T-51) requests and responses.
+"""SOAP draft (cahier §7.3, T-34), dictation (T-51) and patient summary (T-52) payloads.
 
 The ai-service validates its output strictly (IA-02); Django checks it again against the
 same shape before showing it (defence in depth). Unknown keys are dropped.
@@ -115,3 +115,67 @@ class TranscriptionResponseSerializer(serializers.Serializer[Any]):
         help_text="Texte dicté, en français, à insérer par le médecin (rien n’est enregistré).",
     )
     audio_seconds = serializers.FloatField(help_text="Durée de l’enregistrement, en secondes.")
+
+
+# --- Patient summary (T-52, IA-F3, M-16) -----------------------------------------------------
+
+SUMMARY_SENTENCES_MAX = 5  # « 5 lignes maximum » (IA-F3), read as 5 sentences
+SUMMARY_SENTENCE_MAX_LENGTH = 300
+SUMMARY_SOURCES_MAX = 10  # one per consultation sent, at most
+SUMMARY_SOURCE_UNKNOWN = "Référence de consultation inconnue."
+
+
+class SummarySentenceAnswerSerializer(serializers.Serializer[Any]):
+    texte = serializers.CharField(max_length=SUMMARY_SENTENCE_MAX_LENGTH)
+    sources = serializers.ListField(
+        child=serializers.CharField(max_length=3),
+        min_length=1,
+        max_length=SUMMARY_SOURCES_MAX,
+    )
+
+
+class PatientSummaryAnswerSerializer(serializers.Serializer[Any]):
+    phrases = serializers.ListField(
+        child=SummarySentenceAnswerSerializer(), min_length=1, max_length=SUMMARY_SENTENCES_MAX
+    )
+
+
+class AIServiceSummaryAnswerSerializer(serializers.Serializer[Any]):
+    """Body of a 200 from the ai-service `POST /v1/patient-summary`.
+
+    Defence in depth (IA-F3): every source must be one of the references Django sent
+    (`context["refs"]`); the ai-service already checks it.
+    """
+
+    summary = PatientSummaryAnswerSerializer()
+    meta = DraftMetaSerializer()
+
+    def validate_summary(self, value: dict[str, Any]) -> dict[str, Any]:
+        refs = set(self.context["refs"])
+        for sentence in value["phrases"]:
+            if not set(sentence["sources"]) <= refs:
+                raise serializers.ValidationError(SUMMARY_SOURCE_UNKNOWN)
+        return value
+
+
+class SummarySourceSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField(help_text="Consultation finalisée d’où vient la phrase.")
+    date = serializers.DateField(help_text="Date de cette consultation (Africa/Casablanca).")
+
+
+class SummarySentenceSerializer(serializers.Serializer[Any]):
+    text = serializers.CharField(help_text="Une phrase du brouillon de synthèse.")
+    sources = SummarySourceSerializer(many=True)
+
+
+class PatientSummaryResponseSerializer(serializers.Serializer[Any]):
+    sentences = SummarySentenceSerializer(
+        many=True, help_text="5 phrases au plus, chacune avec ses consultations sources."
+    )
+    consultations_count = serializers.IntegerField(
+        help_text="Consultations finalisées envoyées au modèle (10 au plus, 0 : aucune)."
+    )
+    model = serializers.CharField(
+        allow_null=True, help_text="Modèle local ; null quand il n’y avait rien à résumer."
+    )
+    prompt_version = serializers.CharField(allow_null=True)

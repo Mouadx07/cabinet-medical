@@ -61,6 +61,7 @@ def client_for() -> Callable[[User], APIClient]:
 def ai_service() -> Iterator[respx.MockRouter]:
     with respx.mock(assert_all_called=False) as router:
         router.post(f"{settings.AI_SERVICE_URL}/v1/soap-draft")
+        router.post(f"{settings.AI_SERVICE_URL}/v1/patient-summary")
         yield router
 
 
@@ -74,6 +75,7 @@ CONSULTATION_WRITES = [
     ("patch", "", {"visit_reason": "Fièvre"}),
     ("post", "/finalize", {}),
     ("post", "/ai/soap-draft", {"notes": "Toux sèche depuis 3 jours."}),
+    ("post", "/ai/summary", {}),
     ("post", "/documents", CERTIFICATE),
 ]
 
