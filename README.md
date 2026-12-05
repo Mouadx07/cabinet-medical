@@ -74,6 +74,8 @@ make seed
 
 Le seed ne modifie jamais une consultation finalisée, une ordonnance validée ni une facture émise : il ajoute seulement ce qui manque.
 
+Avant de charger les données, `make seed` (option `--reset`) purge les comptes de test laissés par les tests de bout en bout (`…@e2e.medicab.test`, `t12.…@….test`) : un compte auquel rien ne fait référence est supprimé, les autres sont désactivés (RG-27), car le journal d’audit qui les cite ne peut être ni modifié ni effacé (RG-28). Les tests de bout en bout désactivent ou suppriment de même leurs propres comptes en fin de session (`manage.py purge_test_accounts`).
+
 Mot de passe de tous les comptes de démonstration : **`Cabinet-AlAmal-Demo-2026`** (variable `DEMO_PASSWORD` de `.env`, jamais dans le code ; à changer ou à ne pas utiliser hors démonstration).
 
 | Compte                      | Rôle                     |

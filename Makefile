@@ -132,8 +132,8 @@ logs: ## Follow the logs of the stack
 # override mounts the current backend code. The stack must be up (`make up` or `make dev`).
 # Agenda reference day (D-49): `make seed SEED_TODAY=2026-12-11`; empty = today (Casablanca).
 SEED_TODAY ?=
-seed: env ## Load deterministic fictitious data (accounts, settings, 200 patients, agenda around SEED_TODAY)
-	$(if $(SEED_TODAY),SEED_TODAY=$(SEED_TODAY) ,)$(COMPOSE_DEV) run --rm --no-deps backend python manage.py seed
+seed: env ## Purge leftover test accounts, then load deterministic fictitious data (accounts, settings, 200 patients, agenda around SEED_TODAY)
+	$(if $(SEED_TODAY),SEED_TODAY=$(SEED_TODAY) ,)$(COMPOSE_DEV) run --rm --no-deps backend python manage.py seed --reset
 
 test-db: ## Start the test PostgreSQL 16 on 127.0.0.1:55432 (separate from the stack; left running)
 	@sh scripts/test-db.sh $(TEST_DB) $(TEST_DB_PORT)

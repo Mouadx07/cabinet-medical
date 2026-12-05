@@ -28,9 +28,11 @@ def test_annexe_b_demo_password_is_not_in_the_backend_code() -> None:
         assert password not in path.read_text("utf-8"), path
 
 
-def test_t25_make_seed_runs_the_seed_command() -> None:
+def test_t25_rg27_make_seed_purges_test_accounts_then_seeds() -> None:
     makefile = (ROOT / "Makefile").read_text("utf-8")
 
     assert re.search(
-        r"^seed: env .*\n\t.* run --rm --no-deps backend python manage.py seed$", makefile, re.M
+        r"^seed: env .*\n\t.* run --rm --no-deps backend python manage.py seed --reset$",
+        makefile,
+        re.M,
     )

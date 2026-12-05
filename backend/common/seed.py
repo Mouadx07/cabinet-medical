@@ -79,6 +79,8 @@ class SeedReport:
     created: dict[str, int] = field(default_factory=dict)
     updated: dict[str, int] = field(default_factory=dict)
     skipped: list[str] = field(default_factory=list)
+    #: `--reset`: test accounts deleted or deactivated (`common.seed_purge`).
+    purged: dict[str, int] = field(default_factory=dict)
 
     def count(self, label: str, *, created: bool, changed: bool) -> None:
         if created:
@@ -88,7 +90,7 @@ class SeedReport:
 
     @property
     def changed(self) -> bool:
-        return bool(self.created or self.updated)
+        return bool(self.created or self.updated or self.purged)
 
 
 def _sync[M: BaseModel](
@@ -409,21 +411,32 @@ def seed_patients(report: SeedReport) -> None:
 # --- Entry point ---------------------------------------------------------------------------
 
 
-def run_seed(password: str | None, today: date | None = None) -> SeedReport:
+def run_seed(password: str | None, today: date | None = None, *, reset: bool = False) -> SeedReport:
     """Load or refresh the demo data in one transaction (all or nothing).
 
     `today` is the agenda's reference day (D-49, `SEED_TODAY`); default: today in
-    Africa/Casablanca."""
+    Africa/Casablanca. With `reset` (`make seed`), the leftover test accounts are purged right
+    after the staff accounts (`common.seed_purge`: deleted when nothing refers to them, else
+    deactivated, RG-27/RG-28)."""
     from common.seed_agenda import seed_appointments
     from common.seed_billing import seed_billing
     from common.seed_consultations import seed_consultations
     from common.seed_prescriptions import seed_prescriptions
+    from common.seed_purge import purge_test_accounts
     from common.seed_records import seed_records
 
     password = check_demo_password(password)
     report = SeedReport()
     with transaction.atomic():
         users = seed_staff(password, report)
+        if reset:  # after the staff: admin@ is active, so a test admin can be deactivated
+            purged = purge_test_accounts()
+            for label, emails in (
+                ("comptes de test supprimés", purged.deleted),
+                ("comptes de test désactivés", purged.deactivated),
+            ):
+                if emails:
+                    report.purged[label] = len(emails)
         seed_settings(users, report)
         seed_patients(report)
         seed_records(report)
