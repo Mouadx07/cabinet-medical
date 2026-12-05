@@ -129,6 +129,29 @@ describe('app routes', () => {
       .match((req) => req.url === '/api/invoices')
       .forEach((req) => req.flush({ count: 0, next: null, previous: null, results: [] }));
     backend.match((req) => req.url === '/api/invoices/summary').forEach((req) => req.flush([]));
+    // T-43: the Tableaux de bord app loads the role's dashboard (the system health for the Admin).
+    backend
+      .match((req) => req.url === '/api/dashboards/activity')
+      .forEach((req) =>
+        req.flush({
+          dashboard: 'doctor',
+          period: { key: 'today', label: 'Aujourd’hui', start: '2026-12-05', end: '2026-12-05' },
+          doctor: null,
+          kpis: [],
+          breakdowns: [],
+          trend: [],
+        }),
+      );
+    backend
+      .match((req) => req.url === '/api/dashboards/system-health')
+      .forEach((req) =>
+        req.flush({
+          services: [],
+          version: '1.0.0',
+          last_backup_at: null,
+          checked_at: '2026-12-05T09:00:00Z',
+        }),
+      );
     backend.verify();
   });
 
@@ -171,11 +194,12 @@ describe('app routes', () => {
   });
 
   it('ENF-27 an app still to build renders the app placeholder', async () => {
-    // Agenda, then billing (T-41), were the example until built; dashboards is still to build.
-    await signInAs('SECRETAIRE');
-    const { text } = await navigate('/apps/dashboards');
+    // Agenda, billing (T-41), then dashboards (T-43) were the example until built; audit is
+    // still to build (T-44).
+    await signInAs('ADMIN');
+    const { text } = await navigate('/apps/audit');
 
-    expect(text).toContain(fr.apps.dashboards);
+    expect(text).toContain(fr.apps.audit);
     expect(text).toContain(fr.pages.appPlaceholder.pending);
   });
 

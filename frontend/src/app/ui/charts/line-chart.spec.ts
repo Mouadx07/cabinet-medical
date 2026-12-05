@@ -124,9 +124,11 @@ describe('LineChart (EF-23)', () => {
     expect(root.textContent).toContain('Seuil 140 mmHg');
 
     TestBed.inject(ThemeService).setTheme('dark');
+    // The redraw is an effect: flush it, then wait for it explicitly (1 s at most) rather
+    // than hoping one macrotask is enough on a loaded CPU.
+    TestBed.tick();
     fixture.detectChanges();
-    await settle();
-    expect(charts[0].options).toHaveLength(2);
+    await vi.waitFor(() => expect(charts[0].options).toHaveLength(2), { timeout: 1_000 });
 
     fixture.destroy();
     expect(charts[0].disposed).toBe(true);

@@ -52,6 +52,7 @@ import {
   listQueryParams,
 } from '../ui/list-view/list-view.model';
 import { CalendarViewDemo } from './calendar-view-demo';
+import { DashboardKitDemo } from './dashboard-kit-demo';
 import { PatientKitDemo } from './patient-kit-demo';
 import { FormViewDemo } from './form-view-demo';
 import { KitGallery } from './kit-gallery';
@@ -164,6 +165,7 @@ interface ColorToken {
     KanbanCard,
     FormViewDemo,
     CalendarViewDemo,
+    DashboardKitDemo,
     PatientKitDemo,
     KitGallery,
   ],
@@ -598,6 +600,10 @@ interface ColorToken {
       <h2 class="mt-8 text-lg font-bold">{{ text.patientKit }}</h2>
       <p class="mt-2 text-sm text-text-muted">{{ text.patientKitBody }}</p>
       <mc-patient-kit-demo class="mt-4" />
+
+      <h2 class="mt-8 text-lg font-bold">{{ text.dashboardKit }}</h2>
+      <p class="mt-2 text-sm text-text-muted">{{ text.dashboardKitBody }}</p>
+      <mc-dashboard-kit-demo class="mt-4" />
 
       <h2 class="mt-8 text-lg font-bold">{{ text.calendarView }}</h2>
       <p class="mt-2 text-sm text-text-muted">{{ text.calendarViewBody }}</p>

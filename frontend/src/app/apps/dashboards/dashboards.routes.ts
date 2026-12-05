@@ -1,15 +1,29 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanMatchFn, Routes } from '@angular/router';
 
 import { appLabel } from '../../core/apps/app-registry';
-import { AppPlaceholderPage } from '../../shell/app-placeholder/app-placeholder.page';
+import { AuthService } from '../../core/auth/auth.service';
+import { fr } from '../../i18n/fr';
 
-/** Routes of the "dashboards" app, lazy-loaded from /apps/dashboards. Screens are added by their own tasks. */
+/** The Administrateur's dashboard is the system health (EF-56, D-02). */
+export const isAdmin: CanMatchFn = () => inject(AuthService).user()?.role === 'ADMIN';
+
+/**
+ * Routes of the "dashboards" app (T-43), lazy-loaded from /apps/dashboards behind the app
+ * guard (§3.2: every role). One dashboard per role at the same address: the system health
+ * for the Administrateur, the activity dashboard of the role for the others (US-12).
+ */
 export default [
   {
     path: '',
-    component: AppPlaceholderPage,
+    canMatch: [isAdmin],
+    title: `${fr.pages.dashboards.health.title} · ${appLabel('dashboards')}`,
+    loadComponent: () => import('./system-health.page').then((m) => m.SystemHealthPage),
+  },
+  {
+    path: '',
     title: appLabel('dashboards'),
-    data: { appId: 'dashboards' },
+    loadComponent: () => import('./activity-dashboard.page').then((m) => m.ActivityDashboardPage),
   },
   { path: '**', redirectTo: '/404' },
 ] satisfies Routes;
