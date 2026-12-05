@@ -219,6 +219,34 @@ describe('WaitingRoomPage (EF-31, RG-26, D-42, §9.4)', () => {
     expect(link.getAttribute('href')).toBe('/apps/consultations/nouvelle?rendez-vous=a-3');
   });
 
+  it('test_ef31_done_card_offers_create_invoice_to_billing_roles', async () => {
+    const finished = {
+      ...anAppointment({ id: 'a-5', status: 'done' }),
+      consultation: 'c-5',
+      invoice: null,
+    };
+    await open('SECRETAIRE');
+    calendarRequest().flush([...BOARD, finished]);
+    await done();
+    const link = actionOf('done') as HTMLAnchorElement;
+    expect(link.textContent?.trim()).toBe(text.createInvoice);
+    expect(link.getAttribute('href')).toBe('/apps/billing/nouvelle?consultation=c-5');
+    expect(column('done').textContent).toContain(text.toInvoice);
+    TestBed.resetTestingModule();
+
+    await open('SECRETAIRE');
+    calendarRequest().flush([
+      ...BOARD,
+      {
+        ...finished,
+        invoice: { id: 'i-5', number: 'FAC-2026-00005', status: 'paid', status_label: 'Payée' },
+      },
+    ]);
+    await done();
+    expect(actionOf('done')).toBeNull();
+    expect(column('done').textContent).toContain(text.invoiced);
+  });
+
   it('test_rg26_stale_version_on_call_toasts_and_reloads', async () => {
     await openWithBoard();
     const error = vi.spyOn(notifications, 'error');

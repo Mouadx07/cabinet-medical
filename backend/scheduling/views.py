@@ -53,6 +53,7 @@ from scheduling.serializers import (
     AppointmentUpdateSerializer,
     AvailabilityQuerySerializer,
     AvailabilitySerializer,
+    CalendarAppointmentSerializer,
     CalendarQuerySerializer,
     CancelSerializer,
     DayClosingQuerySerializer,
@@ -160,7 +161,9 @@ class AppointmentViewSet(
             "Statut « Planifié ». Durée par défaut : celle du type. Un médecin ne réserve que "
             "sur son propre agenda. Créneau refusé (chevauchement médecin ou patient — RG-08, "
             "RG-11 —, hors horaires, pause, jour fermé ou congé — RG-09 —, passé ou hors pas "
-            "de 5 min — RG-10) : HTTP 409 avec les 3 créneaux libres suivants (`suggestions`)."
+            "de 5 min — RG-10) : HTTP 409 avec les 3 créneaux libres suivants (`suggestions`). "
+            "Début plus d’un an à l’avance (au-delà d’aujourd’hui + 365 jours, D-57) : "
+            "HTTP 400 `slot_too_far`."
         ),
         request=AppointmentCreateSerializer,
         responses={201: AppointmentSerializer, **WRITE_ERRORS},
@@ -246,10 +249,13 @@ class AppointmentViewSet(
         summary="Rendez-vous d’une période pour le calendrier (EF-25, D-48)",
         description=(
             "Sans pagination (exception documentée à D-05) : au plus 42 jours "
-            "(`calendar_range_too_large`) et 2000 rendez-vous (`calendar_too_many_rows`)."
+            "(`calendar_range_too_large`) et 2000 rendez-vous (`calendar_too_many_rows`). "
+            "Pour le médecin et la secrétaire (salle d’attente et facturation, §3.2) : "
+            "`consultation` et `invoice` (dernière facture ni annulée ni archivée), "
+            "pour la salle d’attente (EF-31, D-54)."
         ),
         parameters=[CalendarQuerySerializer],
-        responses={200: AppointmentSerializer(many=True), **QUERY_ERRORS},
+        responses={200: CalendarAppointmentSerializer(many=True), **QUERY_ERRORS},
     )
     @action(detail=False, methods=["get"], pagination_class=None, filterset_class=None)
     def calendar(self, request: Request) -> Response:
@@ -257,13 +263,15 @@ class AppointmentViewSet(
         _checked_range(query)
         queryset = services.calendar_queryset(query["start"], query["end"], query.get("doctor"))
         rows = list(
-            queryset.select_related("patient", "doctor", "type").order_by("start", "doctor_id")[
-                : services.CALENDAR_MAX_ROWS + 1
-            ]
+            services.with_billing(queryset)
+            .select_related("patient", "doctor", "type")
+            .order_by("start", "doctor_id")[: services.CALENDAR_MAX_ROWS + 1]
         )
         if len(rows) > services.CALENDAR_MAX_ROWS:
             raise BusinessRuleError("calendar_too_many_rows", TOO_MANY_ROWS)
-        return Response(AppointmentSerializer(rows, many=True).data)
+        return Response(
+            CalendarAppointmentSerializer(rows, many=True, context={"request": request}).data
+        )
 
     @extend_schema(
         methods=["GET"],
@@ -322,8 +330,9 @@ class AvailabilityView(APIView):
         query = _query(request, AvailabilityQuerySerializer)
         _checked_range(query)
         days = []
-        day = query["start"]
-        while day <= query["end"]:
+        # Count the days instead of stepping past the end: 31/12/9999 has no next day (A-02).
+        for offset in range((query["end"] - query["start"]).days + 1):
+            day = query["start"] + timedelta(days=offset)
             intervals, reason = open_intervals(query["doctor"], day)
             start, end = services.day_bounds(day)
             days.append(
@@ -337,7 +346,6 @@ class AvailabilityView(APIView):
                     ],
                 }
             )
-            day += timedelta(days=1)
         return Response(AvailabilitySerializer({"days": days}).data)
 
 

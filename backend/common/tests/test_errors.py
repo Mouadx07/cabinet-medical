@@ -86,3 +86,17 @@ def test_enf10_unhandled_exception_returns_generic_500_without_traceback(user):
     }
     assert b"secret internal detail" not in response.content
     assert b"Traceback" not in response.content
+
+
+@pytest.mark.django_db
+def test_enf10_oversized_body_returns_413_standard_format(auth_client, settings):
+    """T-50 A-01: a body over DATA_UPLOAD_MAX_MEMORY_SIZE was an unhandled 500."""
+    settings.DATA_UPLOAD_MAX_MEMORY_SIZE = 1024
+    response = auth_client.post(GADGETS_URL, {"name": "x" * 2048}, format="json")
+
+    assert response.status_code == 413
+    assert response.json() == {
+        "code": "payload_too_large",
+        "message": "Les données envoyées sont trop volumineuses.",
+        "fields": {},
+    }

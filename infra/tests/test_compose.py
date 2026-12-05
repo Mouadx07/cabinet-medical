@@ -1,8 +1,11 @@
-"""Static checks of the Compose stack (T-05): ENF-22, D-28, D-29, IA-01, IA-05, OBJ-08."""
+"""Static checks of the Compose stack (T-05): ENF-22, D-28, D-29, D-58, IA-01, IA-05, OBJ-08."""
 
+import re
 from typing import Any
 
 import pytest
+
+from conftest import ROOT
 
 EXPECTED_SERVICES = {"nginx", "backend", "postgres", "redis", "ai-service", "mailpit", "ollama"}
 DEFAULT_SERVICES = EXPECTED_SERVICES - {"ollama"}
@@ -128,3 +131,29 @@ def test_d27_nginx_mounts_mkcert_folder_read_only(services: dict[str, Any]) -> N
 def test_obj08_secrets_are_required_from_env(services: dict[str, Any]) -> None:
     assert ":?" in services["postgres"]["environment"]["POSTGRES_PASSWORD"]
     assert ":?" in services["ai-service"]["environment"]["AI_SERVICE_TOKEN"]
+
+
+@pytest.mark.parametrize("name", ["postgres", "redis", "mailpit"])
+def test_d58_third_party_images_are_built_from_a_pinned_tag(
+    services: dict[str, Any], name: str
+) -> None:
+    """D-58 (T-50): rebuilt with the OS fixes like our images, so CI can scan them strictly."""
+    service = services[name]
+    assert service["image"] == f"medicab/{name}:local"
+    build = service["build"]
+    assert (build if isinstance(build, str) else build["context"]).endswith(f"infra/{name}")
+    dockerfile = (ROOT / "infra" / name / "Dockerfile").read_text(encoding="utf-8")
+    base = re.search(r"^FROM (\S+)$", dockerfile, re.MULTILINE)
+    assert base, name
+    # A patch-level tag: a floating tag (16-alpine, latest) would change under the scan.
+    assert re.search(r":v?\d+\.\d+\.\d+", base.group(1)) or re.search(
+        r":\d+\.\d+-alpine\d", base.group(1)
+    ), base.group(1)
+
+
+def test_d58_postgres_runs_as_postgres_without_gosu() -> None:
+    """gosu (a Go binary with stdlib CVEs, D-58) only drops root at start: removed, and the
+    container runs as the postgres user, so the entrypoint never needs it."""
+    dockerfile = (ROOT / "infra" / "postgres" / "Dockerfile").read_text(encoding="utf-8")
+    assert "rm -f /usr/local/bin/gosu" in dockerfile
+    assert re.search(r"^USER postgres$", dockerfile, re.MULTILINE)

@@ -21,7 +21,7 @@ cd "$(dirname "$0")/.."
 source scripts/backup-lib.sh
 
 # Keep in step with the `postgres` service of compose.yaml (an infra test checks it).
-RESTORE_IMAGE=${RESTORE_IMAGE:-postgres:16-alpine}
+RESTORE_IMAGE=${RESTORE_IMAGE:-medicab/postgres:local}
 RESTORE_DB=medicab_restore
 RESTORE_USER=medicab
 RTO_SECONDS=3600

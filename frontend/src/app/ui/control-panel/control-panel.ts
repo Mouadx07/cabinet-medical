@@ -136,7 +136,7 @@ let nextId = 0;
                 @if (last) {
                   <h1
                     aria-current="page"
-                    class="font-display text-24 font-extrabold tracking-[-0.4px] break-words"
+                    class="font-display text-24 font-extrabold tracking-[-0.4px] wrap-anywhere"
                   >
                     {{ crumb.label }}
                   </h1>

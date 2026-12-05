@@ -81,7 +81,9 @@ services:
 
   postgres:
     <<: *defaults
-    image: postgres:16-alpine
+    # Rebuilt with the OS fixes, runs as `postgres`, no gosu (D-58).
+    build: ./infra/postgres
+    image: medicab/postgres:local
     # Default max_connections (100) is enough: the backend opens at most 12 (3 gunicorn
     # workers × 4 threads, one persistent connection per thread, CONN_MAX_AGE 60).
     environment:
@@ -102,7 +104,8 @@ services:
 
   redis:
     <<: *defaults
-    image: redis:7.4-alpine
+    build: ./infra/redis # rebuilt with the OS fixes (D-58)
+    image: medicab/redis:local
     command: ['redis-server', '--save', '', '--appendonly', 'no']
     networks: [internal]
     healthcheck:
@@ -143,7 +146,8 @@ services:
 
   mailpit:
     <<: *defaults
-    image: axllent/mailpit:v1.27
+    build: ./infra/mailpit # rebuilt with the OS fixes (D-58)
+    image: medicab/mailpit:local
     # UI on the host loopback only (D-28). SMTP 1025 stays on the internal network.
     ports:
       - '127.0.0.1:8025:8025'

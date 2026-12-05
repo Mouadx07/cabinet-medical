@@ -542,7 +542,8 @@ paths:
         ne réserve que sur son propre agenda. Créneau refusé (chevauchement médecin
         ou patient — RG-08, RG-11 —, hors horaires, pause, jour fermé ou congé — RG-09
         —, passé ou hors pas de 5 min — RG-10) : HTTP 409 avec les 3 créneaux libres
-        suivants (`suggestions`).'
+        suivants (`suggestions`). Début plus d’un an à l’avance (au-delà d’aujourd’hui
+        + 365 jours, D-57) : HTTP 400 `slot_too_far`.'
       summary: Prendre un rendez-vous (EF-26, EF-27)
       tags:
       - appointments
@@ -1060,7 +1061,10 @@ paths:
     get:
       operationId: appointments_calendar
       description: 'Sans pagination (exception documentée à D-05) : au plus 42 jours
-        (`calendar_range_too_large`) et 2000 rendez-vous (`calendar_too_many_rows`).'
+        (`calendar_range_too_large`) et 2000 rendez-vous (`calendar_too_many_rows`).
+        Pour le médecin et la secrétaire (salle d’attente et facturation, §3.2) :
+        `consultation` et `invoice` (dernière facture ni annulée ni archivée), pour
+        la salle d’attente (EF-31, D-54).'
       summary: Rendez-vous d’une période pour le calendrier (EF-25, D-48)
       parameters:
       - in: query
@@ -1093,7 +1097,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Appointment'
+                  $ref: '#/components/schemas/CalendarAppointment'
           description: ''
         '401':
           content:
@@ -8188,6 +8192,28 @@ components:
       - type_label
       - updated_at
       - version
+    AppointmentInvoice:
+      type: object
+      description: |-
+        The latest live invoice (neither cancelled nor archived, D-54) of the appointment's
+        consultation (waiting room).
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          nullable: true
+          description: FAC-AAAA-NNNNN ; null en brouillon
+        status:
+          $ref: '#/components/schemas/InvoiceStatusEnum'
+        status_label:
+          type: string
+      required:
+      - id
+      - number
+      - status
+      - status_label
     AppointmentPatient:
       type: object
       properties:
@@ -8616,6 +8642,120 @@ components:
       - count
       - key
       - label
+    CalendarAppointment:
+      type: object
+      description: |-
+        A calendar row (EF-25), plus for the roles that run the waiting room and may read
+        billing (§3.2: médecin, secrétaire) the consultation id and its invoice: the waiting
+        room's « Facturé » / « Créer la facture » (EF-31, mockup SalleAttente). Fields absent,
+        not null, for the other roles. Reads the annotations of `services.with_billing`.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        patient:
+          allOf:
+          - $ref: '#/components/schemas/AppointmentPatient'
+          readOnly: true
+        doctor:
+          type: string
+          format: uuid
+          readOnly: true
+        doctor_name:
+          type: string
+          readOnly: true
+        type:
+          type: string
+          format: uuid
+          readOnly: true
+        type_label:
+          type: string
+          readOnly: true
+        type_color:
+          type: string
+          readOnly: true
+        start:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Début
+        end:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Fin
+        duration:
+          type: integer
+          readOnly: true
+          description: Durée en minutes
+        reason:
+          type: string
+          readOnly: true
+          title: Motif
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AppointmentStatusEnum'
+          readOnly: true
+          title: Statut
+        cancel_reason:
+          type: string
+          readOnly: true
+          title: Motif d’annulation
+        arrived_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Arrivé à
+        called_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Appelé à
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        consultation:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+        invoice:
+          allOf:
+          - $ref: '#/components/schemas/AppointmentInvoice'
+          nullable: true
+          readOnly: true
+      required:
+      - arrived_at
+      - called_at
+      - cancel_reason
+      - consultation
+      - created_at
+      - doctor
+      - doctor_name
+      - duration
+      - end
+      - id
+      - invoice
+      - patient
+      - reason
+      - start
+      - status
+      - type
+      - type_color
+      - type_label
+      - updated_at
+      - version
     CancelRequest:
       type: object
       properties:

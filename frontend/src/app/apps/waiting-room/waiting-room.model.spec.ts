@@ -4,6 +4,7 @@ import {
   WAITING_COLUMNS,
   boardAppointments,
   canDrop,
+  cardBilling,
   cardChip,
   cardTags,
   columnOf,
@@ -92,6 +93,42 @@ describe('waiting-room model (EF-31, EF-32, RG-12, RG-13, D-42, D-47)', () => {
     });
     expect(cardChip(inConsultation, NOW)?.label).toBe('12 min');
     expect(cardChip(anAppointment({ status: 'done' }), NOW)).toBeNull();
+  });
+
+  it('test_ef31_done_card_billing_chip_and_action', () => {
+    // Mockup SalleAttente: « Facturé », or « À facturer » with « Créer la facture » (T-50).
+    const done = (extra: object) => ({ ...anAppointment({ status: 'done' }), ...extra });
+    const issued = { id: 'i-1', number: 'FAC-2026-00001', status: 'issued', status_label: 'Émise' };
+    const draft = { id: 'i-2', number: null, status: 'draft', status_label: 'Brouillon' };
+
+    expect(cardBilling(done({ consultation: 'c-1', invoice: issued }), true)).toEqual({
+      chip: { label: text.invoiced, tone: 'success', clock: true },
+      action: null,
+    });
+    expect(cardBilling(done({ consultation: 'c-1', invoice: null }), true)).toEqual({
+      chip: { label: text.toInvoice, tone: 'warning', clock: true },
+      action: {
+        label: text.createInvoice,
+        link: '/apps/billing/nouvelle',
+        queryParams: { consultation: 'c-1' },
+      },
+    });
+    expect(cardBilling(done({ consultation: 'c-1', invoice: draft }), true)?.action).toEqual({
+      label: text.openInvoice,
+      link: '/apps/billing/i-2',
+      queryParams: null,
+    });
+    // Without billing.manage: the chip only.
+    expect(cardBilling(done({ consultation: 'c-1', invoice: null }), false)?.action).toBeNull();
+    // Fields absent (role without billing), no consultation, or not « Terminé »: nothing.
+    expect(cardBilling(done({}), true)).toBeNull();
+    expect(cardBilling(done({ consultation: null, invoice: null }), true)).toBeNull();
+    expect(
+      cardBilling(
+        { ...anAppointment({ status: 'arrived' }), consultation: 'c-1', invoice: null },
+        true,
+      ),
+    ).toBeNull();
   });
 
   it('test_ef31_kpis_average_wait_seen_and_delay', () => {

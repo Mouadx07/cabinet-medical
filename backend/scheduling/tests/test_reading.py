@@ -102,7 +102,8 @@ def test_ef25_calendar_returns_the_window_unpaginated(
     assert isinstance(response.json(), list)
     assert {row["id"] for row in response.json()} == {str(a.pk) for a in inside}
     assert len(response.json()) == 24  # more than one page (D-48)
-    assert set(response.json()[0]) == APPOINTMENT_FIELDS
+    # + the waiting room's billing chips for the secretary (EF-31, T-50).
+    assert set(response.json()[0]) == APPOINTMENT_FIELDS | {"consultation", "invoice"}
 
     mine = client_for(secretary).get(
         f"/api/appointments/calendar?start={day}&end={day}&doctor={doctor.pk}"
@@ -279,3 +280,20 @@ def test_ef25_agenda_doctors_lists_only_active_doctors(
         {"id": str(doctor.pk), "full_name": "Karim Benali"},
         {"id": str(other_doctor.pk), "full_name": "Nadia Tazi"},
     ]
+
+
+def test_ef25_calendar_availability_and_list_accept_last_representable_day(
+    client_for: Client, secretary: User, doctor: User
+) -> None:
+    """T-50 A-02: 31/12/9999 overflowed `day_bounds` (day + 1) into an unhandled 500."""
+    api = client_for(secretary)
+    last = "9999-12-31"
+
+    responses = [
+        api.get(f"/api/agenda/availability?doctor={doctor.pk}&start={last}&end={last}"),
+        api.get(f"/api/appointments/calendar?start={last}&end={last}"),
+        api.get(f"/api/appointments?date_from={last}&date_to={last}"),
+        api.get(f"/api/appointments?date_from=0001-01-01&date_to={last}"),
+    ]
+
+    assert [response.status_code for response in responses] == [200, 200, 200, 200]

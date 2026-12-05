@@ -22,6 +22,7 @@ import {
 import { AgendaDoctor } from '../../core/api/models/agenda-doctor';
 import { Appointment } from '../../core/api/models/appointment';
 import { AuthService } from '../../core/auth/auth.service';
+import { canManageBilling } from '../billing/billing.model';
 import { ApiError, asApiError } from '../../core/http/api-error';
 import { silentErrors } from '../../core/http/http-context';
 import { fr } from '../../i18n/fr';
@@ -35,10 +36,12 @@ import { KanbanCardTemplate, KanbanView } from '../../ui/kanban-view/kanban-view
 import { KanbanMove } from '../../ui/kanban-view/kanban-view.model';
 import { allPages } from '../settings/settings-state';
 import {
+  CardAction,
   REFRESH_MS,
   WAITING_COLUMNS,
   boardAppointments,
   canDrop,
+  cardBilling,
   cardChip,
   cardTags,
   columnOf,
@@ -169,6 +172,17 @@ type Load = readonly Appointment[] | ApiError;
             [status]="chip(card)"
           >
             @switch (columnOf(card)) {
+              @case ('done') {
+                @if (billingAction(card); as action) {
+                  <a
+                    data-testid="card-action"
+                    [routerLink]="action.link"
+                    [queryParams]="action.queryParams"
+                    [class]="secondaryClass + ' h-[34px] w-full text-13'"
+                    >{{ action.label }}</a
+                  >
+                }
+              }
               @case ('confirmed') {
                 <button
                   type="button"
@@ -229,6 +243,8 @@ export class WaitingRoomPage {
   protected readonly cardLabel = patientName;
 
   protected readonly isDoctor = computed(() => this.auth.user()?.role === 'MEDECIN');
+  /** « Créer une facture » (billing.manage, §3.2): the « Terminé » card's action. */
+  private readonly canInvoice = computed(() => canManageBilling(this.auth.user()?.role));
   private readonly params = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
@@ -398,7 +414,13 @@ export class WaitingRoomPage {
   }
 
   protected chip(appointment: Appointment): KanbanStatus | null {
-    return cardChip(appointment, this.now());
+    return (
+      cardChip(appointment, this.now()) ?? cardBilling(appointment, this.canInvoice())?.chip ?? null
+    );
+  }
+
+  protected billingAction(appointment: Appointment): CardAction | null {
+    return cardBilling(appointment, this.canInvoice())?.action ?? null;
   }
 
   async loadDoctors(): Promise<void> {

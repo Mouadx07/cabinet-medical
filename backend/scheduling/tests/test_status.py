@@ -290,3 +290,12 @@ def test_ef32_day_closing_requires_items(client_for: Client, secretary: User) ->
     )
 
     assert response.status_code == 400
+
+
+def test_ef32_day_closing_last_representable_day_returns_200(
+    client_for: Client, secretary: User
+) -> None:
+    """T-50 A-02: 31/12/9999 overflowed `day_bounds` into an unhandled 500."""
+    response = client_for(secretary).get("/api/appointments/day-closing?date=9999-12-31")
+
+    assert response.status_code == 200

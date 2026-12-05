@@ -49,7 +49,7 @@ make restore REPORT=docs/reports/restore-check.md         # rapport à un autre 
 La commande ne touche **jamais** à la base de la pile. Elle procède ainsi :
 
 1. Elle compare l’empreinte SHA-256 du fichier avec celle du `.sha256`. Un fichier altéré est refusé.
-2. Elle démarre un conteneur PostgreSQL jetable : même image que la pile (`postgres:16-alpine`), **sans réseau** (`--network none`) et sans volume. Le conteneur est supprimé à la fin, même en cas d’échec.
+2. Elle démarre un conteneur PostgreSQL jetable : même image que la pile (`medicab/postgres:local`, construite par `make up`), **sans réseau** (`--network none`) et sans volume. Le conteneur est supprimé à la fin, même en cas d’échec.
 3. Elle déchiffre la sauvegarde et l’envoie directement à `pg_restore --exit-on-error`. Une erreur arrête la restauration, et une mauvaise phrase secrète fait échouer la commande.
 4. Elle compte les lignes de chaque table restaurée, les compare à l’inventaire `.counts.tsv`, puis écrit le rapport `….dump.gpg.restore.md`.
 

@@ -10,6 +10,12 @@ import logging
 from typing import Any
 
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
+from django.core.exceptions import (
+    RequestDataTooBig,
+    SuspiciousOperation,
+    TooManyFieldsSent,
+    TooManyFilesSent,
+)
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import Http404
 from django.utils import timezone
@@ -37,6 +43,8 @@ MESSAGES = {
     "unsupported_media_type": "Le format des données envoyées n’est pas pris en charge.",
     "throttled": "Trop de requêtes. Réessayez dans quelques instants.",
     "server_error": "Une erreur inattendue est survenue. Réessayez plus tard.",
+    "payload_too_large": "Les données envoyées sont trop volumineuses.",
+    "bad_request": "La requête est mal formée.",
 }
 
 
@@ -64,6 +72,22 @@ class BusinessRuleError(exceptions.APIException):
         super().__init__(detail=message, code=code)
         self.fields = fields or {}
         self.extra = extra or {}
+
+
+class PayloadTooLarge(exceptions.APIException):
+    """The body exceeds DATA_UPLOAD_MAX_MEMORY_SIZE or the field / file limits: HTTP 413."""
+
+    status_code = status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+    default_code = "payload_too_large"
+    default_detail = MESSAGES["payload_too_large"]
+
+
+class BadRequest(exceptions.APIException):
+    """Any other request Django flags as suspicious (SuspiciousOperation): HTTP 400."""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_code = "bad_request"
+    default_detail = MESSAGES["bad_request"]
 
 
 class ConflictError(BusinessRuleError):
@@ -120,6 +144,10 @@ def _to_api_exception(exc: Exception) -> Exception:
         return exceptions.PermissionDenied()
     if isinstance(exc, DjangoValidationError):
         return exceptions.ValidationError(detail=get_error_detail(exc))
+    if isinstance(exc, RequestDataTooBig | TooManyFieldsSent | TooManyFilesSent):
+        return PayloadTooLarge()
+    if isinstance(exc, SuspiciousOperation):
+        return BadRequest()
     return exc
 
 

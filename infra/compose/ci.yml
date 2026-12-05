@@ -13,3 +13,15 @@ services:
     build:
       cache_from: ['type=gha,scope=ai-service']
       cache_to: ['type=gha,scope=ai-service,mode=max']
+  postgres:
+    build:
+      cache_from: ['type=gha,scope=postgres']
+      cache_to: ['type=gha,scope=postgres,mode=max']
+  redis:
+    build:
+      cache_from: ['type=gha,scope=redis']
+      cache_to: ['type=gha,scope=redis,mode=max']
+  mailpit:
+    build:
+      cache_from: ['type=gha,scope=mailpit']
+      cache_to: ['type=gha,scope=mailpit,mode=max']

@@ -1,7 +1,10 @@
-"""Booking and moving appointments (EF-26 → EF-28, RG-08 → RG-11, RG-13, RG-26, D-08, D-49)."""
+"""Booking and moving appointments.
+
+EF-26 → EF-28, RG-08 → RG-11, RG-13, RG-26, D-08, D-49, D-57.
+"""
 
 from collections.abc import Callable
-from datetime import time, timedelta
+from datetime import date, time, timedelta
 from typing import Any
 
 import pytest
@@ -14,7 +17,7 @@ from accounts.tests.factories import UserFactory
 from patients.models import Patient, PatientStatus
 from patients.tests.factories import PatientFactory
 from scheduling.models import Appointment, AppointmentStatus
-from scheduling.services import SUGGESTION_HORIZON_DAYS
+from scheduling.services import BOOKING_HORIZON_DAYS, SUGGESTION_HORIZON_DAYS
 from scheduling.tests.factories import AppointmentFactory, at, future_day, open_clinic
 from settings_app.availability import unavailability_reason
 from settings_app.models import ClosureKind, OpeningHours
@@ -241,6 +244,28 @@ def test_rg10_rejects_past(book) -> None:
     assert response.json()["code"] == "slot_in_past"
 
 
+def test_d57_rejects_appointment_more_than_one_year_ahead(book) -> None:
+    """T-50 A-03 (D-57): 31/12/9999 used to be accepted; the last bookable day is today + 365."""
+    for day in (
+        timezone.localdate() + timedelta(days=BOOKING_HORIZON_DAYS + 1),
+        date(9999, 12, 31),
+    ):
+        response = book(at(10, day=day))
+
+        assert response.status_code == 400
+        assert response.json()["code"] == "slot_too_far"
+        assert response.json()["fields"] == {
+            "start": ["Impossible de placer un rendez-vous plus d’un an à l’avance."]
+        }
+    assert not Appointment.objects.exists()
+
+
+def test_d57_accepts_appointment_365_days_ahead(book) -> None:
+    day = timezone.localdate() + timedelta(days=BOOKING_HORIZON_DAYS)
+
+    assert book(at(10, day=day)).status_code == 201
+
+
 def test_rg10_rejects_off_grid_start(book) -> None:
     response = book(at(10, 3))
 
@@ -359,6 +384,20 @@ def test_ef28_move_and_resize_apply_same_checks(
     assert _patch(api, appointment, duration=125).status_code == 400
     appointment.refresh_from_db()
     assert (appointment.start, appointment.version) == (at(10), 1)
+
+
+def test_d57_move_beyond_one_year_is_refused(
+    client_for: Client, secretary: User, doctor: User
+) -> None:
+    appointment = busy(doctor, 10)
+    far = at(10, day=timezone.localdate() + timedelta(days=BOOKING_HORIZON_DAYS + 1))
+
+    response = _patch(client_for(secretary), appointment, start=far)
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "slot_too_far"
+    appointment.refresh_from_db()
+    assert appointment.start == at(10)
 
 
 def test_ef28_move_suggestions_exclude_the_appointment_itself(

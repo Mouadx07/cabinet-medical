@@ -31,6 +31,12 @@ describe('PatientIdentityBar (D-42, EF-18, EF-20, D-11)', () => {
     expect(root.textContent).toContain('CNSS');
   });
 
+  it('test_enf20_a_long_unbroken_name_wraps_instead_of_overflowing', () => {
+    // T-50 A-07: a 100-character name without spaces pushed the page past 768 px.
+    const root = render(null, { name: 'X'.repeat(100) });
+    expect(query(root, '[data-testid="patient-heading"]').classList).toContain('wrap-anywhere');
+  });
+
   it('test_ef20_allergy_chips_in_danger_colour_severe_marked', () => {
     const root = render([
       { label: 'Pénicillines · sévère', severe: true },
