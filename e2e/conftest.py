@@ -147,13 +147,28 @@ def browser(playwright: Playwright) -> Iterator[Browser]:
     browser.close()
 
 
+#: (status, endpoint) answers that are expected by design, not errors (see below).
+_EXPECTED_FAILED_LOADS = (
+    # The anonymous session check (EF-07, T-12): no refresh cookie → 401.
+    (401, "/api/auth/refresh"),
+    # The login throttle (ENF-05, 10/min per IP): the whole suite signs in from one IP;
+    # `sign_in` waits out the 429 for its Retry-After delay and submits again.
+    (429, "/api/auth/login"),
+)
+
+
 def _is_expected_session_check(message: ConsoleMessage) -> bool:
-    """Chromium logs every 4xx as "Failed to load resource". The one exception allowed:
-    the anonymous session check (EF-07, T-12) — `POST /api/auth/refresh` answers 401 when
-    there is no refresh cookie, by design. Any other failed request stays an error."""
-    return message.text.startswith(
-        "Failed to load resource: the server responded with a status of 401"
-    ) and message.location.get("url", "").endswith("/api/auth/refresh")
+    """Chromium logs every 4xx as "Failed to load resource". The only exceptions allowed are
+    `_EXPECTED_FAILED_LOADS`, each on its own endpoint. Any other failed request stays an
+    error."""
+    url = message.location.get("url", "")
+    return any(
+        message.text.startswith(
+            f"Failed to load resource: the server responded with a status of {status}"
+        )
+        and url.endswith(endpoint)
+        for status, endpoint in _EXPECTED_FAILED_LOADS
+    )
 
 
 @pytest.fixture
