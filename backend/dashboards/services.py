@@ -11,7 +11,7 @@ fills the provider of the data it builds:
 - appointments_today, no_show_rate, appointments_to_confirm: scheduling (T-26, done)
 - waiting_room, arrived_patients: waiting room (T-28)
 - drafts_to_finalize, stale_drafts: consultations (T-30, done)
-- to_invoice, collected_month, unpaid: billing (T-40)
+- to_invoice, collected_month, unpaid: billing (T-40, done)
 - services (AI, Ollama, mail): system health (T-42); last_backup: backups (T-49)
 
 Cards and notifications carry counts and amounts only, never clinical content.
@@ -19,16 +19,18 @@ Cards and notifications carry counts and amounts only, never clinical content.
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 
 from django.db.models import Count, Q
 from django.utils import timezone
 
 from accounts.models import Role, User
+from billing import services as billing
 from common.permissions_matrix import Perm, permission_for
 from common.views import cache_ok, database_ok
 from consultations.models import Consultation, ConsultationStatus
+from documents.templatetags.pdf_format import NBSP, mad
 from scheduling.models import Appointment, AppointmentStatus
 from scheduling.services import UPCOMING_STATUSES, day_bounds
 
@@ -178,6 +180,68 @@ def active_accounts_card(user: User) -> CardValue:
     return CardValue(str(active.count()), detail)
 
 
+# --- Billing (T-40) --------------------------------------------------------------------------
+
+MONTHS = (
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+)
+
+
+def to_invoice_card(user: User) -> CardValue:
+    """Consultations finalized today without an invoice (mockup Lanceur-secretaire): the
+    first one's patient and time. Names only, nothing clinical (D-11)."""
+    pending = billing.consultations_to_invoice(timezone.localdate()).select_related("appointment")
+    count = pending.count()
+    first = pending.first()
+    if not count or first is None:
+        return CardValue("0", "Aucune consultation à facturer")
+    moment = first.appointment.start if first.appointment else first.finalized_at
+    patient = first.patient
+    return CardValue(
+        str(count),
+        f"{patient.first_name} {patient.last_name} · consultation de "
+        f"{timezone.localtime(moment):%H:%M}",
+    )
+
+
+def _previous_month_same_period(today: date) -> tuple[date, date]:
+    first = today.replace(day=1)
+    previous_end = first - timedelta(days=1)
+    start = previous_end.replace(day=1)
+    return start, min(previous_end, start + timedelta(days=today.day - 1))
+
+
+def collected_month_card(user: User) -> CardValue:
+    """KPI « Encaissements » (§5.9) since the 1st, against the same days of last month."""
+    today = timezone.localdate()
+    collected = billing.collected_between(today.replace(day=1), today)
+    start, end = _previous_month_same_period(today)
+    before = billing.collected_between(start, end)
+    month = MONTHS[start.month - 1]
+    if before <= 0:
+        return CardValue(mad(collected), f"Aucun encaissement à la même date en {month}")
+    change = round(100 * (collected - before) / before)
+    sign = "+" if change >= 0 else "-"
+    return CardValue(mad(collected), f"{sign}{abs(change)}{NBSP}% par rapport à {month}")
+
+
+def unpaid_card(user: User) -> CardValue:
+    """KPI « Impayés » (§5.9): remaining of the issued invoices not settled, today."""
+    amount, count = billing.unpaid()
+    return CardValue(mad(amount), _plural(count, "facture", "factures"))
+
+
 CARDS: dict[str, Card] = {
     card.key: card
     for card in (
@@ -186,9 +250,9 @@ CARDS: dict[str, Card] = {
         Card(
             "drafts_to_finalize", "consultations", "clinical_drafts.edit", drafts_to_finalize_card
         ),
-        Card("to_invoice", "billing", "billing.manage", _not_built_yet),
-        Card("collected_month", "dashboards", "dashboard.financial", _not_built_yet),
-        Card("unpaid", "billing", "billing.view", _not_built_yet),
+        Card("to_invoice", "billing", "billing.manage", to_invoice_card),
+        Card("collected_month", "dashboards", "dashboard.financial", collected_month_card),
+        Card("unpaid", "billing", "billing.view", unpaid_card),
         Card("no_show_rate", "dashboards", "dashboard.financial", no_show_rate_card),
         Card("services", "dashboards", "dashboard.system_health", services_card),
         Card("last_backup", "dashboards", "dashboard.system_health", _not_built_yet),

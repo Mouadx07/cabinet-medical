@@ -49,7 +49,7 @@
       <table class="patient">
         <tr><td>Patient</td><td><strong>{{ patient.name }}</strong></td></tr>
         <tr><td>N° de dossier</td><td>{{ patient.file_number }}</td></tr>
-        <tr><td>Date de naissance</td><td>{{ patient.birth_date|jjmmaaaa }} ({{ patient.sex }})</td></tr>
+        {% if patient.birth_date %}<tr><td>Date de naissance</td><td>{{ patient.birth_date|jjmmaaaa }} ({{ patient.sex }})</td></tr>{% endif %}
       </table>
     {% endif %}
     {% block content %}{% endblock %}

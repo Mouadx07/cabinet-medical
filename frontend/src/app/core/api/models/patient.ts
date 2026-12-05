@@ -15,6 +15,11 @@ export interface Patient {
    * Âge en années révolues (EF-18)
    */
   age: number;
+
+  /**
+   * Reste à payer des factures émises, en MAD (EF-18, EF-50, D-46) ; absent pour un rôle qui ne voit pas les factures
+   */
+  balance_due: string;
   birth_date: string;
   cin: string | null;
   city: string;

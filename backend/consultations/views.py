@@ -5,6 +5,7 @@ POST  /api/consultations                     start a draft: from an appointment 
 GET   /api/consultations/<id>                one consultation, its amendments, abnormal vitals
 PATCH /api/consultations/<id>                draft autosave, `version` required (author only)
 POST  /api/consultations/<id>/finalize       lock and timestamp (author only)
+POST  /api/consultations/<id>/finalize-and-invoice  finalize + draft invoice (author, EF-38)
 POST  /api/consultations/<id>/amendments     append an amendment to a finalized one (author)
 POST  /api/consultations/<id>/ai/soap-draft  SOAP draft from the notes (author, T-34, §7.2)
 
@@ -23,6 +24,9 @@ from rest_framework.response import Response
 from ai_gateway import services as ai_services
 from ai_gateway.serializers import SoapDraftNotesSerializer, SoapDraftResponseSerializer
 from ai_gateway.throttles import AIThrottle
+from billing import services as billing
+from billing.serializers import InvoiceSerializer
+from billing.views import invoice_response
 from common.schemas import ErrorSerializer
 from consultations import services
 from consultations.filters import ConsultationFilter
@@ -72,6 +76,8 @@ class ConsultationViewSet(
         "create": "consultations.create",
         "partial_update": "clinical_drafts.edit",
         "finalize": "clinical_documents.finalize",
+        # EF-38: finalizing is the author's right; the service also requires billing.manage.
+        "finalize_and_invoice": "clinical_documents.finalize",
         "amendments": "clinical_documents.amend",
         "soap_draft": "ai.use",
     }
@@ -145,6 +151,26 @@ class ConsultationViewSet(
         consultation = self.get_object()
         version = self._payload(FinalizeSerializer)["version"]
         return self._respond(services.finalize(request.user, consultation, version))
+
+    @extend_schema(
+        operation_id="consultations_finalize_and_invoice",
+        summary="Terminer et facturer (EF-38)",
+        description=(
+            "Auteur seulement. Finalise la consultation (comme `finalize`) et crée sa facture "
+            "brouillon avec l’acte par défaut du type de rendez-vous ; sans rendez-vous ou "
+            "sans acte par défaut actif, le brouillon n’a pas de ligne (D-54). Tout ou rien : "
+            "si la facture ne peut pas être créée, la consultation reste brouillon. Déjà "
+            "finalisée : 409 `consultation_already_finalized`."
+        ),
+        request=FinalizeSerializer,
+        responses={201: InvoiceSerializer, **WRITE_ERRORS},
+    )
+    @action(detail=True, methods=["post"], url_path="finalize-and-invoice")
+    def finalize_and_invoice(self, request: Request, pk: Any = None) -> Response:
+        consultation = self.get_object()
+        version = self._payload(FinalizeSerializer)["version"]
+        invoice = billing.finalize_and_invoice(request.user, consultation, version)
+        return invoice_response(invoice, status.HTTP_201_CREATED)
 
     @extend_schema(
         operation_id="consultations_amendments_create",

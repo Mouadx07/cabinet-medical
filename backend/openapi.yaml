@@ -1655,6 +1655,185 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: csrf_failed (D-20)
+  /api/billing/acts:
+    get:
+      operationId: billing_acts_list
+      description: Actes actifs du catalogue, triés par code, 25 par page.
+      summary: Actes à facturer (EF-45)
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBillingActList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/billing/cash-closing:
+    get:
+      operationId: billing_cash_closing
+      description: 'Paiements et remboursements d’un jour (Africa/Casablanca, aujourd’hui
+        par défaut) par mode, et le net du jour. Rapport seulement : la journée n’est
+        pas verrouillée (D-54).'
+      summary: Clôture de caisse (EF-51)
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+        description: Jour (AAAA-MM-JJ), aujourd’hui par défaut
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashClosing'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/billing/cash-closing/pdf:
+    get:
+      operationId: billing_cash_closing_pdf
+      description: Le même rapport en PDF ; chaque impression est journalisée (EF-57).
+      summary: Clôture de caisse en PDF (EF-51)
+      parameters:
+      - in: query
+        name: date
+        schema:
+          type: string
+          format: date
+        description: Jour (AAAA-MM-JJ), aujourd’hui par défaut
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/billing/patients/{id}:
+    get:
+      operationId: billing_patient_balance
+      description: 'Solde dû (reste à payer des factures émises), nombre de factures
+        émises, total facturé net des avoirs, total payé net des remboursements. Le
+        détail des factures, paiements et avoirs : `GET /api/invoices?patient=<id>`.'
+      summary: Solde d’un patient (EF-50)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - billing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientBalance'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/chatter/patient/{object_id}:
     get:
       operationId: chatter_patient_feed
@@ -2309,6 +2488,70 @@ paths:
               schema:
                 $ref: '#/components/schemas/ConsultationConflictError'
           description: ''
+  /api/consultations/{id}/finalize-and-invoice:
+    post:
+      operationId: consultations_finalize_and_invoice
+      description: 'Auteur seulement. Finalise la consultation (comme `finalize`)
+        et crée sa facture brouillon avec l’acte par défaut du type de rendez-vous
+        ; sans rendez-vous ou sans acte par défaut actif, le brouillon n’a pas de
+        ligne (D-54). Tout ou rien : si la facture ne peut pas être créée, la consultation
+        reste brouillon. Déjà finalisée : 409 `consultation_already_finalized`.'
+      summary: Terminer et facturer (EF-38)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) consultation.
+        required: true
+      tags:
+      - consultations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalizeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsultationConflictError'
+          description: ''
   /api/documents/{document_id}/archive:
     post:
       operationId: documents_archive
@@ -2597,6 +2840,578 @@ paths:
         '403':
           content:
             application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/invoices:
+    get:
+      operationId: invoices_list
+      description: '25 par page, les plus récentes d’abord. Filtres : patient, consultation,
+        statut (plusieurs valeurs possibles), période d’émission, numéro. Les brouillons
+        archivés sont masqués sauf `archived=true`. Avec `patient`, c’est l’historique
+        du patient (EF-50) : factures, paiements, avoirs et remboursements.'
+      summary: Lister les factures
+      parameters:
+      - in: query
+        name: archived
+        schema:
+          type: string
+      - in: query
+        name: consultation
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: issued_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: issued_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: number
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: patient
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: status
+        schema:
+          type: array
+          items:
+            type: string
+            title: Statut
+            enum:
+            - cancelled
+            - draft
+            - issued
+            - paid
+            - partially_paid
+        description: |-
+          * `draft` - Brouillon
+          * `issued` - Émise
+          * `partially_paid` - Partiellement payée
+          * `paid` - Payée
+          * `cancelled` - Annulée
+        explode: true
+        style: form
+      tags:
+      - invoices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInvoiceList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: invoices_create
+      description: 'Lignes acte x quantité : libellé et prix unitaire viennent du
+        catalogue (EF-45), un acte désactivé est refusé (400 `act_inactive`). Remise
+        en montant ou en % ; une remise supérieure au sous-total est refusée (400
+        `discount_exceeds_subtotal`). Les totaux sont calculés par le serveur ; tout
+        total envoyé est ignoré (RG-20). `consultation` : une consultation du même
+        patient, sans autre facture en cours (409 `consultation_already_invoiced`).
+        Pas de numéro tant que brouillon (RG-22).'
+      summary: Créer une facture brouillon (EF-46)
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/invoices/{id}:
+    get:
+      operationId: invoices_retrieve
+      summary: Consulter une facture
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - invoices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: invoices_partial_update
+      description: '`version` obligatoire (RG-26). `lines` remplace toutes les lignes.
+        Facture émise : 409 `invoice_issued` (RG-21) ; brouillon archivé : 409 `invoice_archived`.'
+      summary: Modifier la facture brouillon (EF-46)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedInvoiceUpdateRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/invoices/{id}/archive:
+    post:
+      operationId: invoices_archive
+      description: 'Brouillon seulement : il est conservé, masqué des listes, et sa
+        consultation peut être facturée à nouveau (D-54). Facture émise : 409 `invoice_issued`
+        (RG-21).'
+      summary: Archiver une facture brouillon (RG-27)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceVersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/invoices/{id}/credit-notes:
+    post:
+      operationId: invoices_credit_notes_create
+      description: 'Annule tout ou partie d’une facture émise : montant au plus le
+        total moins les avoirs déjà émis (400 `credit_note_exceeds_total`), motif
+        obligatoire (400 `reason_required`). Numéro AV-AAAA-NNNNN. Si les paiements
+        reçus dépassent le nouveau total, le remboursement de l’excédent est enregistré
+        avec l’avoir : `refund_mode` est alors obligatoire (400 `refund_mode_required`).
+        Un avoir total rend la facture « Annulée ». Journalisé (EF-57).'
+      summary: Émettre un avoir (EF-49, RG-25)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreditNoteCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/invoices/{id}/issue:
+    post:
+      operationId: invoices_issue
+      description: 'Au moins un acte (sinon 400 `invoice_empty`). Attribue le numéro
+        FAC-AAAA-NNNNN, continu et sans trou ; la facture devient immuable. Un total
+        nul est permis : la facture est alors « Payée » (D-54). Journalisé (EF-57).'
+      summary: Émettre la facture (RG-21, RG-22)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceVersionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/invoices/{id}/payments:
+    post:
+      operationId: invoices_payments_create
+      description: 'Montant strictement positif, au plus le reste à payer (400 `overpayment`),
+        daté au plus tard d’aujourd’hui (400 `future_date`). Facture brouillon : 409
+        `invoice_not_issued` ; annulée : 409 `invoice_cancelled`. Le statut est recalculé
+        (RG-24). Journalisé (EF-57).'
+      summary: Enregistrer un paiement (EF-48, RG-23)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - invoices
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/invoices/{id}/pdf:
+    get:
+      operationId: invoices_pdf
+      description: 'Facture émise seulement (brouillon : 409 `invoice_not_issued`)
+        : en-tête du cabinet, patient, numéro, lignes, remise, totaux en MAD, avoirs,
+        payé et reste à payer. Chaque impression est journalisée (EF-57).'
+      summary: Imprimer la facture en PDF (EF-46)
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - invoices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
@@ -3908,6 +4723,75 @@ paths:
         '400':
           content:
             application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/payments/{id}/receipt:
+    get:
+      operationId: payments_receipt
+      description: Facture, patient, date, montant, mode, référence, encaissé par
+        et reste à payer après ce paiement. Chaque impression est journalisée (EF-57).
+      summary: Reçu PDF d’un paiement (EF-48)
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) paiement.
+        required: true
+      tags:
+      - payments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
@@ -7290,6 +8174,29 @@ components:
       - closed_reason
       - date
       - open
+    BillingAct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - code
+      - id
+      - label
+      - price
     BloodPressure:
       type: object
       properties:
@@ -7321,6 +8228,65 @@ components:
       required:
       - reason
       - version
+    CashClosing:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        modes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashMode'
+        payment_count:
+          type: integer
+        total_paid:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        total_refunded:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - date
+      - modes
+      - net
+      - payment_count
+      - total_paid
+      - total_refunded
+    CashMode:
+      type: object
+      properties:
+        mode:
+          $ref: '#/components/schemas/PaymentModeEnum'
+        mode_label:
+          type: string
+        count:
+          type: integer
+        paid:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        refunded:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        net:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - count
+      - mode
+      - mode_label
+      - net
+      - paid
+      - refunded
     ChangePasswordRequest:
       type: object
       properties:
@@ -7752,6 +8718,77 @@ components:
         * `CNOPS` - CNOPS
         * `AMO_TADAMON` - AMO Tadamon
         * `OTHER` - Autre organisme
+    CreditNote:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          title: Numéro
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Montant
+        reason:
+          type: string
+          readOnly: true
+          title: Motif
+        issued_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Date
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        refund:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+          description: Remboursement lié (RG-25), ou null
+      required:
+      - amount
+      - created_by
+      - id
+      - issued_at
+      - number
+      - reason
+      - refund
+    CreditNoteCreateRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Au plus le total moins les avoirs déjà émis (RG-25)
+        reason:
+          type: string
+          maxLength: 500
+        refund_mode:
+          nullable: true
+          description: |-
+            Obligatoire si les paiements reçus dépassent le nouveau total (RG-25)
+
+            * `cash` - Espèces
+            * `card` - Carte
+            * `cheque` - Chèque
+            * `transfer` - Virement
+          oneOf:
+          - $ref: '#/components/schemas/PaymentModeEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - amount
+      - reason
     CurrentTreatment:
       type: object
       description: 'A current treatment (EF-21). Clinical: doctor only (RG-30).'
@@ -7853,6 +8890,14 @@ components:
             $ref: '#/components/schemas/DayClosingItemRequest'
       required:
       - items
+    DiscountTypeEnum:
+      enum:
+      - amount
+      - percent
+      type: string
+      description: |-
+        * `amount` - Montant
+        * `percent` - Pourcentage
     Doctor:
       type: object
       description: |-
@@ -8400,6 +9445,274 @@ components:
       required:
       - end
       - start
+    Invoice:
+      type: object
+      description: An invoice with its lines, payments and credit notes (EF-46, EF-50).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: string
+          readOnly: true
+          nullable: true
+          title: Numéro
+        status:
+          allOf:
+          - $ref: '#/components/schemas/InvoiceStatusEnum'
+          readOnly: true
+          default: draft
+          title: Statut
+        status_label:
+          type: string
+          readOnly: true
+        patient:
+          allOf:
+          - $ref: '#/components/schemas/InvoicePatient'
+          readOnly: true
+        consultation:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        issued_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Date d’émission
+        discount_type:
+          allOf:
+          - $ref: '#/components/schemas/DiscountTypeEnum'
+          readOnly: true
+          title: Type de remise
+        discount_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Remise saisie
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Sous-total
+        discount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Remise
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        credited:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Total des avoirs
+        paid:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Payé
+        remaining:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Reste à payer
+        is_archived:
+          type: boolean
+          readOnly: true
+          default: false
+          title: Archivée
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLine'
+          readOnly: true
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+          readOnly: true
+        credit_notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreditNote'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - consultation
+      - created_at
+      - credit_notes
+      - credited
+      - discount
+      - discount_type
+      - discount_value
+      - id
+      - is_archived
+      - issued_at
+      - lines
+      - number
+      - paid
+      - patient
+      - payments
+      - remaining
+      - status
+      - status_label
+      - subtotal
+      - total
+      - updated_at
+      - version
+    InvoiceCreateRequest:
+      type: object
+      properties:
+        patient:
+          type: string
+          format: uuid
+        consultation:
+          type: string
+          format: uuid
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLineInputRequest'
+        discount_type:
+          allOf:
+          - $ref: '#/components/schemas/DiscountTypeEnum'
+          default: amount
+        discount_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          default: '0.00'
+      required:
+      - patient
+    InvoiceLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+        act:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Acte
+        act_code:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+          title: Libellé
+        quantity:
+          type: integer
+          readOnly: true
+          title: Quantité
+        unit_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Prix unitaire
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Montant
+      required:
+      - act
+      - act_code
+      - amount
+      - id
+      - label
+      - position
+      - quantity
+      - unit_price
+    InvoiceLineInputRequest:
+      type: object
+      properties:
+        act:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          maximum: 99
+          minimum: 1
+          default: 1
+      required:
+      - act
+    InvoicePatient:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        file_number:
+          type: string
+          readOnly: true
+          title: N° de dossier
+        first_name:
+          type: string
+          readOnly: true
+          title: Prénom
+        last_name:
+          type: string
+          readOnly: true
+          title: Nom
+      required:
+      - file_number
+      - first_name
+      - id
+      - last_name
+    InvoiceStatusEnum:
+      enum:
+      - draft
+      - issued
+      - partially_paid
+      - paid
+      - cancelled
+      type: string
+      description: |-
+        * `draft` - Brouillon
+        * `issued` - Émise
+        * `partially_paid` - Partiellement payée
+        * `paid` - Payée
+        * `cancelled` - Annulée
+    InvoiceVersionRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - version
     KindEnum:
       enum:
       - change
@@ -8631,6 +9944,9 @@ components:
       required:
       - items
       - total
+    NullEnum:
+      enum:
+      - null
     OpeningDayWriteRequest:
       type: object
       properties:
@@ -8909,6 +10225,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditEvent'
+    PaginatedBillingActList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillingAct'
     PaginatedClosureList:
       type: object
       required:
@@ -9047,6 +10386,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GeneratedDocument'
+    PaginatedInvoiceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invoice'
     PaginatedMedicationList:
       type: object
       required:
@@ -9511,6 +10873,22 @@ components:
           type: integer
           minimum: 1
           nullable: true
+    PatchedInvoiceUpdateRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceLineInputRequest'
+        discount_type:
+          $ref: '#/components/schemas/DiscountTypeEnum'
+        discount_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
     PatchedPatientUpdateRequest:
       type: object
       description: Partial update; `version` is required all the same (RG-26).
@@ -9745,6 +11123,13 @@ components:
           readOnly: true
           description: Début du prochain rendez-vous Planifié ou Confirmé (EF-18,
             D-46)
+        balance_due:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          readOnly: true
+          description: Reste à payer des factures émises, en MAD (EF-18, EF-50, D-46)
+            ; absent pour un rôle qui ne voit pas les factures
         created_at:
           type: string
           format: date-time
@@ -9759,6 +11144,7 @@ components:
       required:
       - address
       - age
+      - balance_due
       - birth_date
       - cin
       - city
@@ -9781,6 +11167,40 @@ components:
       - status
       - updated_at
       - version
+    PatientBalance:
+      type: object
+      properties:
+        patient:
+          allOf:
+          - $ref: '#/components/schemas/InvoicePatient'
+          readOnly: true
+        balance_due:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          description: Reste à payer des factures émises
+        invoice_count:
+          type: integer
+          readOnly: true
+        total_invoiced:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          description: Σ des factures émises moins les avoirs
+        total_paid:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          description: Σ des paiements moins les remboursements
+      required:
+      - balance_due
+      - invoice_count
+      - patient
+      - total_invoiced
+      - total_paid
     PatientCounts:
       type: object
       description: Smart-button counts (EF-18). A key the role may not see is absent
@@ -9936,6 +11356,86 @@ components:
       - id
       - last_name
       - status
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Montant
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/PaymentModeEnum'
+          readOnly: true
+        paid_on:
+          type: string
+          format: date
+          readOnly: true
+          title: Date
+        reference:
+          type: string
+          readOnly: true
+          title: Référence
+        received_by:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Encaissé par
+        received_by_name:
+          type: string
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - created_at
+      - id
+      - mode
+      - paid_on
+      - received_by
+      - received_by_name
+      - reference
+    PaymentCreateRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Strictement positif, au plus le reste à payer (RG-23)
+        mode:
+          $ref: '#/components/schemas/PaymentModeEnum'
+        paid_on:
+          type: string
+          format: date
+          description: Au plus tard aujourd’hui ; par défaut aujourd’hui
+        reference:
+          type: string
+          maxLength: 60
+      required:
+      - amount
+      - mode
+    PaymentModeEnum:
+      enum:
+      - cash
+      - card
+      - cheque
+      - transfer
+      type: string
+      description: |-
+        * `cash` - Espèces
+        * `card` - Carte
+        * `cheque` - Chèque
+        * `transfer` - Virement
     Prescription:
       type: object
       description: A prescription with its lines and its current allergy alerts (EF-40).

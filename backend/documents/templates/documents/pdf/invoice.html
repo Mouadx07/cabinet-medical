@@ -18,6 +18,7 @@
     <tr><td>Sous-total</td><td class="num">{{ subtotal|mad }}</td></tr>
     {% if discount %}<tr><td>Remise</td><td class="num">{{ discount|mad }}</td></tr>{% endif %}
     <tr><td><strong>Total</strong></td><td class="num"><strong>{{ total|mad }}</strong></td></tr>
+    {% if credited %}<tr><td>Avoirs</td><td class="num">{{ credited|mad }}</td></tr>{% endif %}
     <tr><td>Déjà payé</td><td class="num">{{ paid|mad }}</td></tr>
     <tr><td>Reste à payer</td><td class="num">{{ remaining|mad }}</td></tr>
   </table>
