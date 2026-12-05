@@ -183,11 +183,28 @@ def record_console_errors(page: Page, console_errors: list[str]) -> None:
     page.on("pageerror", lambda error: console_errors.append(str(error)))
 
 
+#: Sign-in attempts answered 429 by the login throttle are retried, at most this many times.
+LOGIN_RETRIES = 2
+
+
 def sign_in(page: Page, account: Account) -> None:
+    """Fills and submits the login form. The whole suite signs in from one IP and the login is
+    limited per IP (10/min, ENF-05): a 429 is waited out for its `Retry-After` delay, then the
+    same form is submitted again, so the suite does not depend on how fast the modules run."""
     page.goto("/login")
     page.get_by_label("Adresse e-mail").fill(account.email)
     page.get_by_label("Mot de passe", exact=True).fill(account.password)
-    page.get_by_role("button", name="Se connecter").click()
+    for attempt in range(LOGIN_RETRIES + 1):
+        with page.expect_response(
+            lambda response: (
+                response.url.endswith("/api/auth/login") and response.request.method == "POST"
+            )
+        ) as login:
+            page.get_by_role("button", name="Se connecter").click()
+        response = login.value
+        if response.status != 429 or attempt == LOGIN_RETRIES:
+            return
+        page.wait_for_timeout((int(response.headers.get("retry-after", "60")) + 1) * 1000)
 
 
 def signed_in_context(browser: Browser, account: Account) -> Iterator[BrowserContext]:
