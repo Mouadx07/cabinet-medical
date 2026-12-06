@@ -64,7 +64,11 @@ WRITE_ERRORS = {
     list=extend_schema(
         operation_id="consultations_list",
         summary="Lister les consultations",
-        description="25 par page, les plus récentes d’abord. Filtres : patient, médecin, statut.",
+        description=(
+            "25 par page, les plus récentes d’abord. Filtres : patient, médecin, statut, "
+            "rendez-vous, période (`date_from`, `date_to`, jours locaux) et `search` (nom, "
+            "prénom, n° de dossier, CIN ou téléphone du patient)."
+        ),
         responses={200: ConsultationSerializer(many=True), **QUERY_ERRORS},
     ),
     retrieve=extend_schema(
@@ -95,7 +99,7 @@ class ConsultationViewSet(
 
     def get_queryset(self) -> QuerySet[Consultation]:
         return (
-            Consultation.objects.select_related("doctor")
+            Consultation.objects.select_related("doctor", "patient")
             .prefetch_related("amendments__author")
             .order_by("-date", "-created_at")
         )

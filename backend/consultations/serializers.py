@@ -28,6 +28,15 @@ def _full_name(user: User | None) -> str | None:
     return str(user.get_full_name() or user.email)
 
 
+class ConsultationPatientSerializer(serializers.ModelSerializer):
+    """The patient shown in a consultation list row: id, file number, first and last name."""
+
+    class Meta:
+        model = Patient
+        fields: ClassVar[list[str]] = ["id", "file_number", "first_name", "last_name"]
+        read_only_fields = fields
+
+
 class AmendmentSerializer(RoleFilteredFieldsMixin, serializers.ModelSerializer):
     """An amendment (RG-16): text, motive (« motif »), author, date. Never edited."""
 
@@ -89,6 +98,7 @@ def _vital_field(name: str) -> serializers.Field:
 class ConsultationSerializer(RoleFilteredFieldsMixin, VersionedModelSerializer):
     """A consultation with its amendments and the vitals to highlight (RG-15)."""
 
+    patient_detail = ConsultationPatientSerializer(source="patient", read_only=True)
     doctor_name = serializers.SerializerMethodField()
     abnormal = serializers.SerializerMethodField(
         help_text="Constantes à surligner (RG-15) : TA ≥ 140/90, température ≥ 38 °C, SpO2 < 94 %."
@@ -100,6 +110,7 @@ class ConsultationSerializer(RoleFilteredFieldsMixin, VersionedModelSerializer):
         fields: ClassVar[list[str]] = [
             "id",
             "patient",
+            "patient_detail",
             "doctor",
             "doctor_name",
             "appointment",

@@ -385,3 +385,11 @@ def apply_search(queryset: QuerySet[Patient], value: str) -> QuerySet[Patient]:
     for words in search_alternatives(value):
         condition |= _contains_all(words)
     return queryset.filter(condition)
+
+
+def filter_by_patient(queryset: QuerySet[Any], field: str, value: str) -> QuerySet[Any]:
+    """Rows of another list (consultations, prescriptions) whose patient, reached by `field`,
+    matches the patient search (EF-15): blank → unchanged."""
+    if not value.strip():
+        return queryset
+    return queryset.filter(**{f"{field}__in": apply_search(Patient.objects.all(), value)})

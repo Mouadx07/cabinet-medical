@@ -1,10 +1,12 @@
 """Consultation lifecycle (EF-33, EF-36, EF-37, RG-14, RG-16, D-47) and its permissions (§3.2)."""
 
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 import pytest
 from django.db import DatabaseError, transaction
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import Role, User
@@ -535,6 +537,54 @@ def test_rg14_list_filters_by_appointment(
 
     assert [c["id"] for c in found.data["results"]] == [str(linked.pk)]
     assert other.data["count"] == 0
+
+
+def test_ef33_list_rows_carry_patient_identity(
+    doctor_client: APIClient, patient: Patient, draft: Consultation
+) -> None:
+    row = doctor_client.get("/api/consultations").data["results"][0]
+
+    assert row["patient"] == patient.pk
+    assert row["patient_detail"] == {
+        "id": str(patient.pk),
+        "file_number": patient.file_number,
+        "first_name": "Youssef",
+        "last_name": "Amrani",
+    }
+
+
+def test_ef15_list_searches_patient_name_accent_insensitive(
+    doctor_client: APIClient, doctor: User, draft: Consultation
+) -> None:
+    other = PatientFactory.create(first_name="Hélène", last_name="Bennani")
+    found = ConsultationFactory.create(doctor=doctor, patient=other)
+
+    by_name = doctor_client.get("/api/consultations", {"search": "helene benn"})
+    by_file = doctor_client.get("/api/consultations", {"search": other.file_number})
+    blank = doctor_client.get("/api/consultations", {"search": "  "})
+
+    assert [c["id"] for c in by_name.data["results"]] == [str(found.pk)]
+    assert [c["id"] for c in by_file.data["results"]] == [str(found.pk)]
+    assert blank.data["count"] == 2
+
+
+def test_ef33_list_filters_by_local_day_period(doctor_client: APIClient, doctor: User) -> None:
+    zone = timezone.get_current_timezone()
+    late = ConsultationFactory.create(
+        doctor=doctor, date=datetime(2026, 12, 3, 23, 30, tzinfo=zone)
+    )
+    ConsultationFactory.create(doctor=doctor, date=datetime(2026, 12, 4, 0, 0, tzinfo=zone))
+    ConsultationFactory.create(doctor=doctor, date=datetime(2026, 12, 1, 9, 0, tzinfo=zone))
+
+    day = doctor_client.get(
+        "/api/consultations", {"date_from": "2026-12-03", "date_to": "2026-12-03"}
+    )
+    since = doctor_client.get("/api/consultations", {"date_from": "2026-12-02"})
+    bad = doctor_client.get("/api/consultations", {"date_from": "2026-13-45"})
+
+    assert [c["id"] for c in day.data["results"]] == [str(late.pk)]
+    assert since.data["count"] == 2
+    assert bad.status_code == 400
 
 
 def test_rg30_patient_counts_consultations_for_doctor_only(

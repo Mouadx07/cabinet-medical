@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 
 import { appLabel } from '../../core/apps/app-registry';
-import { AppPlaceholderPage } from '../../shell/app-placeholder/app-placeholder.page';
 import { unsavedChangesGuard } from '../../ui/form-view/unsaved-changes.guard';
 import { ConsultationStartPage } from './consultation-start.page';
 import { ConsultationWorkspacePage } from './consultation-workspace.page';
@@ -11,14 +10,13 @@ import { ConsultationWorkspacePage } from './consultation-workspace.page';
  * guard (doctor only: `consultations.create`, `records.view_clinical`). `nouvelle` starts a
  * consultation (EF-33: `?rendez-vous=<id>` from « Appeler » in the waiting room, or
  * `?patient=<id>` from the record) and replaces itself with the workspace `:id` (T-32).
- * The list of consultations comes with its own task.
+ * The app root lists every consultation (status, period, patient search).
  */
 export default [
   {
     path: '',
-    component: AppPlaceholderPage,
     title: appLabel('consultations'),
-    data: { appId: 'consultations' },
+    loadComponent: () => import('./consultations-list.page').then((m) => m.ConsultationsListPage),
   },
   {
     path: 'nouvelle',

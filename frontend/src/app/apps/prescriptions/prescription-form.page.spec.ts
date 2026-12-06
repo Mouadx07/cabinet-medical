@@ -67,6 +67,12 @@ function aPrescription(overrides: Partial<Prescription> = {}): Prescription {
     id: ID,
     consultation: 'c-1',
     patient: PATIENT_ID,
+    patient_detail: {
+      id: PATIENT_ID,
+      file_number: 'P-2026-00012',
+      first_name: 'Youssef',
+      last_name: 'Amrani',
+    },
     doctor: AUTHOR,
     doctor_name: 'Dr Karim Benali',
     status: 'draft',
