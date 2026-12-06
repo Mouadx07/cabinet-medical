@@ -3,7 +3,8 @@
 Five short, **fictitious** French consultation dictations used to compare the Whisper models
 (`small`, `medium`, `large-v3-turbo`) on word error rate (WER) and speed (IA-10: transcription
 time ≤ 1.5 × the audio length). The reference texts are in `cases.json`; the recordings
-`d01.webm` … `d05.webm` sit next to it.
+`d01.webm` … `d05.webm` sit next to it. **They are the owner's voice: `.gitignore` keeps
+them out of git; never commit them.**
 
 ## Recording the five files
 

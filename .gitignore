@@ -36,6 +36,13 @@ test-results/
 playwright-report/
 e2e/.auth/
 
+# --- Dictation benchmark recordings: the owner's voice, never committed (D-62) ---
+ai-service/eval/dictation/*.webm
+ai-service/eval/dictation/*.ogg
+ai-service/eval/dictation/*.wav
+ai-service/eval/dictation/*.m4a
+ai-service/eval/dictation/*.mp4
+
 # --- Backups and dumps (never commit real data) ---
 backups/
 *.dump

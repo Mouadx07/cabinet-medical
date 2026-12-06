@@ -38,7 +38,8 @@ class Settings(BaseSettings):
     # sees an NVIDIA GPU, otherwise the CPU (the reference machine has no GPU, cahier §7.4).
     ai_device: Literal["auto", "cpu", "cuda"] = "auto"
     # `WHISPER_MODEL` in .env; the ai-service downloads the chosen one into the volume (D-59).
-    whisper_model: WhisperModelName = "small"
+    # large-v3-turbo: most accurate within IA-10 on the CPU (make eval-dictation, D-62).
+    whisper_model: WhisperModelName = "large-v3-turbo"
     # Named volume (D-59): downloaded once in the background, then used offline.
     whisper_model_dir: str = "/models/whisper"
     whisper_prefetch: bool = True
