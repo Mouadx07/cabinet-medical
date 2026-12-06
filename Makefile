@@ -49,7 +49,7 @@ COMPOSE := docker compose -f compose.yaml $(GPU_COMPOSE)
 COMPOSE_DEV := docker compose -f compose.yaml -f infra/compose/dev.yml $(GPU_COMPOSE)
 
 .DEFAULT_GOAL := help
-.PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-task check-stamp eval-ai backup restore hooks
+.PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-task check-stamp eval-ai eval-dictation backup restore hooks
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -191,6 +191,17 @@ MODEL ?= qwen2.5:7b
 EVAL_OLLAMA_URL ?= http://localhost:11434
 eval-ai: ## AI evaluation report (MODEL=qwen2.5:7b, LIMIT=n, CASES=ID,ID)
 	cd ai-service && PYTHONUTF8=1 OLLAMA_BASE_URL=$(EVAL_OLLAMA_URL) $(VENV_PY) -m eval.runner --model "$(MODEL)" $(if $(LIMIT),--limit $(LIMIT)) $(if $(CASES),--cases $(CASES))
+
+# Dictation benchmark (D-62): WER and IA-10 duration ratio per Whisper model, inside the
+# ai-service image (same code path, CPU threads and device detection as /v1/transcribe).
+# Recordings: ai-service/eval/dictation/README.md. Models land in the whisper-models volume.
+# make eval-dictation MODELS=small,medium REPEAT=3 COMPARE_PROMPT=1 SHOW_TEXT=1 PROMPT=off
+# -> docs/reports/eval-dictation.md
+MODELS ?= small,medium,large-v3-turbo
+REPEAT ?= 1
+eval-dictation: env ## Dictation benchmark per Whisper model (MODELS=a,b REPEAT=n COMPARE_PROMPT=1)
+	$(COMPOSE) build ai-service
+	MSYS_NO_PATHCONV=1 $(COMPOSE) run --rm --no-deps -T 	  -v "$(CURDIR)/ai-service/eval:/app/eval:ro" -v "$(CURDIR)/docs/reports:/reports" 	  ai-service python -m eval.dictation_bench --models "$(MODELS)" --repeat $(REPEAT) 	  $(if $(filter off,$(PROMPT)),--no-prompt) $(if $(COMPARE_PROMPT),--compare-prompt) 	  $(if $(SHOW_TEXT),--show-text) --out /reports/eval-dictation.md
 
 # T-49 (ENF-24, ENF-25, CA-08, D-56): on-demand encrypted backup, run before each deployment, and
 # restore check in a throwaway container with no network (docs/backup-restore.md).

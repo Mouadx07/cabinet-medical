@@ -126,7 +126,14 @@ describe('DictationButton (T-51, M-15, IA-F2, IA-10, IA-04)', () => {
     expect(start.getAttribute('aria-label')).toBe(text.startLabel('Anamnèse'));
 
     await record();
-    expect(getUserMedia).toHaveBeenCalledWith({ audio: true });
+    expect(getUserMedia).toHaveBeenCalledWith({
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+    });
     const [recorder] = FakeRecorder.instances;
     expect(recorder.options).toEqual({
       mimeType: 'audio/webm;codecs=opus',

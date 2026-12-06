@@ -5,6 +5,17 @@ export const DICTATION_MAX_SECONDS = 60;
 /** Opus at 32 kbit/s: 60 s ≈ 240 kB, far below the 3 MiB cap of the API. */
 export const DICTATION_BITS_PER_SECOND = 32_000;
 
+/**
+ * Microphone capture for speech (D-62): one channel, with the browser's echo cancellation,
+ * noise suppression and automatic gain, so Whisper gets a clean, level voice.
+ */
+export const DICTATION_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
+  channelCount: 1,
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+};
+
 /** Fields that take dictated text (the CIM-10 code is a code, never dictated). */
 export const DICTATION_FIELDS: readonly TextField[] = [
   'visit_reason',

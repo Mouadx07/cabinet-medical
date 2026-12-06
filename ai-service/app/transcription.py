@@ -2,9 +2,13 @@
 
 - Device: `AI_DEVICE=auto` uses CUDA (float16) when ctranslate2 sees an NVIDIA GPU,
   otherwise the CPU (int8). A CUDA model that fails to load falls back to the CPU.
-- Model: `small`, stored in a named volume (D-59). When it is absent, a background thread
-  downloads it once at start-up; transcription then runs offline. Until it is ready,
-  `/v1/transcribe` answers `ai_unavailable` (IA-04).
+- Model: `WHISPER_MODEL` (small, medium or large-v3-turbo; default chosen by
+  `make eval-dictation`, D-62), stored in a named volume (D-59). When it is absent, a
+  background thread downloads it once at start-up; transcription then runs offline. Until it
+  is ready, `/v1/transcribe` answers `ai_unavailable` (IA-04).
+- Accuracy (D-62): a versioned French medical `initial_prompt` (`prompts/dictation_v1.txt`)
+  primes the vocabulary and abbreviations; VAD on, no conditioning on previous text, so a
+  misheard segment does not drag the next ones (and silence is not filled with the prompt).
 - Audio is never stored (IA-10): the bytes are decoded from memory (`io.BytesIO`), never
   written to a file, and dropped with the request. Logs carry metadata only (IA-07).
 """
@@ -23,6 +27,7 @@ import anyio.to_thread
 
 from app.config import Settings
 from app.errors import ServiceError
+from app.prompts import DICTATION_PROMPT_VERSION, load_prompt
 
 logger = logging.getLogger("medicab_ai.transcription")
 
@@ -112,6 +117,7 @@ class WhisperTranscriber:
         model_factory: ModelFactory = _whisper_model,
         decoder: Decoder = _decode,
         downloader: Downloader = _download,
+        prompt: str | None = None,
     ) -> None:
         self.model_name = f"faster-whisper-{settings.whisper_model}"
         self.device: Device = resolve_device(settings.ai_device, gpu_count)
@@ -129,6 +135,11 @@ class WhisperTranscriber:
         self._run_lock = threading.Lock()
         self._slot = asyncio.Semaphore(1)
         self._downloading = False
+        # Loaded once; a missing prompt file stops the service from starting (IA-07).
+        self.prompt_version = DICTATION_PROMPT_VERSION
+        if prompt is None:
+            prompt = load_prompt(DICTATION_PROMPT_VERSION, extension="txt")
+        self._prompt = prompt
 
     # Model files ---------------------------------------------------------------------------
 
@@ -208,6 +219,7 @@ class WhisperTranscriber:
                     beam_size=BEAM_SIZE,
                     vad_filter=True,
                     condition_on_previous_text=False,
+                    initial_prompt=self._prompt or None,
                 )
                 text = " ".join(part for s in segments if (part := s.text.strip()))
             except Exception as exc:
@@ -276,6 +288,7 @@ class WhisperTranscriber:
             "model": self.model_name,
             "device": self.device,
             "compute_type": self.compute_type,
+            "prompt_version": self.prompt_version,
             "audio_seconds": audio_seconds,
             "duration_ms": _elapsed_ms(started),
             "result": result,

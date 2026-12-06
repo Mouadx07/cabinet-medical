@@ -76,3 +76,18 @@ def test_ia01_settings_reject_missing_or_short_token(monkeypatch, token):
 
     with pytest.raises(ValidationError):
         Settings()
+
+
+@pytest.mark.parametrize("name", ["small", "medium", "large-v3-turbo"])
+def test_d62_whisper_model_read_from_environment(clean_env, name):
+    clean_env.setenv("WHISPER_MODEL", name)
+
+    assert Settings().whisper_model == name
+
+
+@pytest.mark.parametrize("name", ["large", "tiny", "Small", "../small", ""])
+def test_d62_unknown_whisper_model_is_refused_at_startup(clean_env, name):
+    clean_env.setenv("WHISPER_MODEL", name)
+
+    with pytest.raises(ValidationError):
+        Settings()
