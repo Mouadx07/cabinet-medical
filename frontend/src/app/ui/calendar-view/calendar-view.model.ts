@@ -113,6 +113,33 @@ export function viewRange(activeStart: Date, activeEnd: Date): { start: string; 
   return { start, end: addDays(start, Math.max(days, 1) - 1) };
 }
 
+/** Monday of the week of `day`: the calendar's weeks start on Monday (`firstDay: 1`). */
+function mondayOf(day: string): string {
+  return addDays(day, -((wallDay(day).getUTCDay() + 6) % 7));
+}
+
+/**
+ * The days a view of `mode` around `day` shows, as the calendar lays them out (weeks from
+ * Monday; the month grid has only the weeks of the month, `fixedWeekCount: false`): the
+ * same range as its `rangeChange`. The agenda asks for it before the calendar is first
+ * drawn (T-58, ENF-14).
+ */
+export function periodRange(
+  mode: 'day' | 'week' | 'month',
+  day: string,
+): { start: string; end: string } {
+  if (mode === 'day') return { start: day, end: day };
+  if (mode === 'week') {
+    const start = mondayOf(day);
+    return { start, end: addDays(start, 6) };
+  }
+  const first = `${day.slice(0, 8)}01`;
+  const next = wallDay(first);
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  const last = addDays(wallDate(next), -1);
+  return { start: mondayOf(first), end: addDays(mondayOf(last), 6) };
+}
+
 export interface Interval {
   readonly start: string;
   readonly end: string;

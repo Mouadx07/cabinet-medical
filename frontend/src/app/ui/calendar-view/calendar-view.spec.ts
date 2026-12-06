@@ -14,7 +14,7 @@ import {
   calendarEvents,
   modeOf,
 } from './calendar-view';
-import { ClosedRange } from './calendar-view.model';
+import { ClosedRange, periodRange } from './calendar-view.model';
 
 const ITEM: CalendarItem = {
   id: 'a-1',
@@ -206,6 +206,26 @@ describe('CalendarView (EF-25, EF-28, §9.4)', () => {
     await settle();
     fixture.detectChanges();
     expect(host.ranges.at(-1)).toMatchObject({ start: '2025-07-07', end: '2025-07-13' });
+  });
+
+  it('test_enf14_period_range_is_the_range_the_calendar_reports', async () => {
+    // The agenda asks for `periodRange` before the calendar is drawn (T-58): it must be the
+    // range the calendar then reports, in every mode, as it moves from period to period.
+    const { fixture, host, root } = await render();
+    const step = async (testid: string) => {
+      query<HTMLButtonElement>(root, `[data-testid="${testid}"]`).click();
+      await settle();
+      fixture.detectChanges();
+    };
+    for (const mode of ['week', 'month', 'day'] as const) {
+      await step(`calendar-mode-${mode}`);
+      for (let move = 0; move < 8; move += 1) {
+        const range = required(host.ranges.at(-1), 'plage');
+        expect(range.mode).toBe(mode);
+        expect({ start: range.start, end: range.end }).toEqual(periodRange(mode, range.date));
+        await step('calendar-next');
+      }
+    }
   });
 
   it('test_ef25_month_view_shows_the_item_with_its_status_class_and_label', async () => {

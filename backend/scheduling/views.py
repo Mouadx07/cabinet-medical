@@ -59,7 +59,7 @@ from scheduling.serializers import (
     DayClosingQuerySerializer,
     DayClosingSerializer,
 )
-from settings_app.availability import open_intervals
+from settings_app.availability import Rules
 from settings_app.models import AppointmentType
 
 READ_ERRORS = {401: ErrorSerializer, 403: ErrorSerializer}
@@ -262,11 +262,7 @@ class AppointmentViewSet(
         query = _query(request, CalendarQuerySerializer)
         _checked_range(query)
         queryset = services.calendar_queryset(query["start"], query["end"], query.get("doctor"))
-        rows = list(
-            services.with_billing(queryset)
-            .select_related("patient", "doctor", "type")
-            .order_by("start", "doctor_id")[: services.CALENDAR_MAX_ROWS + 1]
-        )
+        rows = services.calendar_rows(queryset, services.CALENDAR_MAX_ROWS + 1)
         if len(rows) > services.CALENDAR_MAX_ROWS:
             raise BusinessRuleError("calendar_too_many_rows", TOO_MANY_ROWS)
         return Response(
@@ -329,21 +325,24 @@ class AvailabilityView(APIView):
     def get(self, request: Request) -> Response:
         query = _query(request, AvailabilityQuerySerializer)
         _checked_range(query)
+        doctor, first, last = query["doctor"], query["start"], query["end"]
+        # ENF-11 (T-58): closures, opening hours and appointments read once for the range.
+        rules = Rules.load(doctor, first, last)
+        busy = services.busy_intervals(
+            doctor, services.day_bounds(first)[0], services.day_bounds(last)[1]
+        )
         days = []
         # Count the days instead of stepping past the end: 31/12/9999 has no next day (A-02).
-        for offset in range((query["end"] - query["start"]).days + 1):
-            day = query["start"] + timedelta(days=offset)
-            intervals, reason = open_intervals(query["doctor"], day)
+        for offset in range((last - first).days + 1):
+            day = first + timedelta(days=offset)
+            intervals, reason = rules.open_intervals(doctor, day)
             start, end = services.day_bounds(day)
             days.append(
                 {
                     "date": day,
                     "open": [{"start": s, "end": e} for s, e in intervals],
                     "closed_reason": str(reason) if reason else None,
-                    "busy": [
-                        {"start": s, "end": e}
-                        for s, e in services.busy_intervals(query["doctor"], start, end)
-                    ],
+                    "busy": [{"start": s, "end": e} for s, e in busy if s < end and e > start],
                 }
             )
         return Response(AvailabilitySerializer({"days": days}).data)

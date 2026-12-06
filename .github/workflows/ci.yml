@@ -1,6 +1,7 @@
 # MediCAB pipeline (T-06, cahier §12.3, CA-07, ENF-08, ENF-09, ENF-29).
 # Runs on every pull request and on pushes to main / v2. No deploy step (D-36).
-# Lighthouse CI and image publication on main come later (§12.3 step 7).
+# Lighthouse CI (T-58, ENF-17) runs on main and on pull requests (§12.3 step 7, §13); image
+# publication on main comes later. k6 runs on demand before the acceptance run (§12.3, D-36).
 name: CI
 
 on:
@@ -216,6 +217,12 @@ jobs:
           e2e/.venv/bin/python -m playwright install-deps chromium
       - name: make e2e
         run: make e2e
+      # ENF-17 (T-58): demo data for the demo secretary, then Lighthouse CI, median of 3 runs.
+      - name: Lighthouse CI (main and pull requests)
+        if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+        run: |
+          $COMPOSE_CI run --rm --no-deps backend python manage.py seed --reset
+          make lighthouse
       - name: Stack logs on failure
         if: failure()
         run: $COMPOSE_CI logs --no-color --tail=200

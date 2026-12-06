@@ -5,6 +5,7 @@ import {
   closedRanges,
   fromClinicWall,
   minutesBetween,
+  periodRange,
   toClinicWall,
   viewRange,
   visibleHours,
@@ -63,6 +64,22 @@ describe('calendar-view.model (EF-25, RG-29, D-48)', () => {
     });
     const capped = viewRange(start, wallDay('2025-09-30'));
     expect(capped.end).toBe(addDays('2025-06-30', MAX_RANGE_DAYS - 1));
+  });
+
+  it('test_enf14_period_range_is_the_day_the_week_from_monday_or_the_weeks_of_the_month', () => {
+    expect(periodRange('day', '2025-07-16')).toEqual({ start: '2025-07-16', end: '2025-07-16' });
+    expect(periodRange('week', '2025-07-16')).toEqual({ start: '2025-07-14', end: '2025-07-20' });
+    expect(periodRange('week', '2025-07-20')).toEqual({ start: '2025-07-14', end: '2025-07-20' });
+    expect(periodRange('week', '2025-07-14')).toEqual({ start: '2025-07-14', end: '2025-07-20' });
+    expect(periodRange('month', '2025-07-14')).toEqual({ start: '2025-06-30', end: '2025-08-03' });
+    // 1 Feb 2027 is a Monday and February ends on a Sunday: exactly 4 weeks.
+    expect(periodRange('month', '2027-02-10')).toEqual({ start: '2027-02-01', end: '2027-02-28' });
+    // Six rows, the longest month grid: still within 42 days (D-48).
+    const longest = periodRange('month', '2026-08-15');
+    expect(longest).toEqual({ start: '2026-07-27', end: '2026-09-06' });
+    expect(addDays(longest.start, MAX_RANGE_DAYS - 1)).toBe(longest.end);
+    // Across a year end.
+    expect(periodRange('week', '2027-01-01')).toEqual({ start: '2026-12-28', end: '2027-01-03' });
   });
 
   it('test_ef25_closed_day_is_greyed_whole', () => {

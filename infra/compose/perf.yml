@@ -1,0 +1,14 @@
+# Performance override (T-58, cahier §8.3). Used by `make perf-up`:
+#   docker compose -f compose.yaml -f infra/compose/perf.yml up --build --wait
+# Same production stack, on its own PostgreSQL volume: the perf dataset (10 000 patients,
+# 50 000 appointments, 30 000 consultations) never lands in the demo database. `make up`
+# switches back to the demo volume; `make down` stops it (the perf volume is kept).
+
+services:
+  postgres:
+    volumes:
+      - pgdata_perf:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  pgdata_perf: {}

@@ -114,6 +114,8 @@ class Consultation(BaseModel):
         indexes: ClassVar[list[models.Index]] = [
             models.Index(fields=["patient", "-date"], name="consultation_patient_idx"),
             models.Index(fields=["doctor", "status"], name="consultation_doctor_idx"),
+            # The list order (EF-15): newest first, read off the index (T-58, ENF-11).
+            models.Index(fields=["-date", "-created_at"], name="consultation_date_idx"),
         ]
         constraints: ClassVar[list[models.BaseConstraint]] = [
             models.CheckConstraint(

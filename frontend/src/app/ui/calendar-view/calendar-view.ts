@@ -566,28 +566,21 @@ export class CalendarView {
       onCleanup(() => clearTimeout(timer));
     });
 
-    // Items, closed times or the mode changed: redraw the events.
+    // Items, closed times, hours or the mode changed: redraw, once. The hours widen to the
+    // items: set apart, they redrew the whole grid a second time (T-58, ENF-14).
     effect(() => {
       if (!this.ready()) return;
       const events = calendarEvents(this.items(), this.closed(), this.currentMode());
-      untracked(() => {
-        const calendar = this.calendar;
-        if (!calendar) return;
-        calendar.batchRendering(() => {
-          calendar.removeAllEventSources();
-          calendar.addEventSource(events);
-        });
-      });
-    });
-
-    effect(() => {
-      if (!this.ready()) return;
       const { min, max } = this.hours();
       untracked(() => {
         const calendar = this.calendar;
         if (!calendar) return;
-        calendar.setOption('slotMinTime', min);
-        calendar.setOption('slotMaxTime', max);
+        calendar.batchRendering(() => {
+          calendar.setOption('slotMinTime', min);
+          calendar.setOption('slotMaxTime', max);
+          calendar.removeAllEventSources();
+          calendar.addEventSource(events);
+        });
       });
     });
 

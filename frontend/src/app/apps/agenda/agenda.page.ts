@@ -10,6 +10,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -39,6 +40,7 @@ import { CalendarMove, CalendarRange, CalendarView } from '../../ui/calendar-vie
 import {
   clinicToday,
   closedRanges,
+  periodRange,
   toClinicWall,
   visibleHours,
   wallTime,
@@ -362,6 +364,11 @@ export class AgendaPage implements HasUnsavedChanges {
   constructor() {
     const destroyRef = inject(DestroyRef);
     void this.loadOptions();
+    // The URL's period is asked for at once, not after the calendar's first drawing: its
+    // `rangeChange` then finds the same range and loads nothing more (T-58, ENF-14).
+    const opening = untracked(this.view);
+    const day = opening.date || clinicToday();
+    this.range.set({ mode: opening.mode, date: day, ...periodRange(opening.mode, day) });
 
     this.loads
       .pipe(

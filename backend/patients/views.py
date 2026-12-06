@@ -87,6 +87,17 @@ class PatientViewSet(
             with_next_appointment(Patient.objects.select_related("merged_into"))
         )
 
+    def paginate_queryset(self, queryset: Any) -> list[Any] | None:
+        """ENF-11 (T-58): the page is cut on the ids alone (an index scan in the list order),
+        then only its 25 rows are read with their annotations (next appointment, balance
+        due). Cut on the annotated rows, every row skipped by the offset ran both subqueries:
+        page 300 of 10 000 files took 0.3 s."""
+        ids = super().paginate_queryset(queryset.values_list("pk", flat=True))
+        if ids is None:
+            return None
+        rows = queryset.in_bulk(ids)
+        return [rows[pk] for pk in ids]
+
     def filter_queryset(self, queryset: Any) -> Any:
         # The list filters (active by default, EF-17) never hide a file opened by its id:
         # archived and merged files stay readable, restorable and redirectable.
