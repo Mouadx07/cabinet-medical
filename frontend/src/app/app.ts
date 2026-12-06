@@ -9,11 +9,12 @@ import { InactivityWarningDialog } from './core/auth/inactivity-warning.dialog';
 import { SessionExpiredDialog } from './core/auth/session-expired.dialog';
 import { NotificationService, UNDO_TOAST_KEY } from './core/notifications/notification.service';
 import { fr } from './i18n/fr';
+import { CommandPalette } from './shell/command-palette/command-palette';
 import { LINK_CLASS } from './ui/buttons/button-classes';
 import { TOAST_PASS_THROUGH, UNDO_TOAST_PASS_THROUGH } from './ui/primeng/pass-through';
 
 /**
- * Root: the routed screen, the session dialogs (EF-04, §9.4) and the toast hosts (PrimeNG
+ * Root: the routed screen with the Ctrl+K palette (EF-69), the session dialogs (EF-04, §9.4) and the toast hosts (PrimeNG
  * unstyled, dressed with our tokens by the pass-through in ui/primeng/pass-through.ts): the
  * notifications, and the undo toast of EF-28 (« Annuler l’action » for 5 s). While a session
  * dialog is open the page is inert: not focusable, hidden from screen readers, but alive so
@@ -21,11 +22,18 @@ import { TOAST_PASS_THROUGH, UNDO_TOAST_PASS_THROUGH } from './ui/primeng/pass-t
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, ToastModule, SessionExpiredDialog, InactivityWarningDialog],
+  imports: [
+    RouterOutlet,
+    ToastModule,
+    SessionExpiredDialog,
+    InactivityWarningDialog,
+    CommandPalette,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div [attr.inert]="blocked() ? '' : null" [attr.aria-hidden]="blocked() ? true : null">
       <router-outlet />
+      <mc-command-palette />
     </div>
     <mc-session-expired-dialog />
     <mc-inactivity-warning-dialog />

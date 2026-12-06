@@ -651,7 +651,7 @@ export class DesignSystemPage implements HasUnsavedChanges {
         (label) => ({ id: label, label, value: label }),
       ),
     );
-  /** Page-local dark preview (D-06: the user's theme toggle arrives with T-55). */
+  /** Page-local dark preview; the user's own theme is the « Mode sombre » toggle (EF-72). */
   protected readonly darkPreview = signal(false);
 
   protected readonly demoBreadcrumb = [{ label: fr.apps.patients }];

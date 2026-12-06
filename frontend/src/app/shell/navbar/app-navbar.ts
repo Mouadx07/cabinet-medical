@@ -1,23 +1,22 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { IsActiveMatchOptions, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { AppEntry } from '../../core/apps/app-registry';
 import { fr } from '../../i18n/fr';
 import { AppIcon } from '../../ui/app-icon/app-icon';
-import { FOCUS_SEARCH_STATE } from '../launcher/launcher.page';
+import { CommandPaletteService } from '../command-palette/command-palette.service';
 import { Systray } from '../systray/systray';
 import { FreshnessIndicator } from './freshness-indicator';
 
 /**
  * Top bar of every app (cahier §9.3, D-42): grid button back to the launcher, tinted app
- * icon + name, the app's menu pills, then search, bell and avatar. Until the command
- * palette (T-54), search and Ctrl+K open the launcher with its search field focused.
+ * icon + name, the app's menu pills, then search, bell and avatar. The search button opens
+ * the Ctrl+K command palette (EF-69), whose shortcut works on every screen.
  */
 @Component({
   selector: 'mc-app-navbar',
   imports: [RouterLink, RouterLinkActive, AppIcon, FreshnessIndicator, Systray],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown)': 'onDocumentKeydown($event)' },
   template: `
     <header class="flex h-14 items-center gap-4 border-b border-border bg-surface px-5">
       <a
@@ -91,7 +90,7 @@ import { FreshnessIndicator } from './freshness-indicator';
 export class AppNavbar {
   readonly app = input.required<AppEntry>();
 
-  private readonly router = inject(Router);
+  private readonly palette = inject(CommandPaletteService);
 
   protected readonly text = fr.shell;
   /** Query strings (search, filters) never change which menu is current. */
@@ -104,14 +103,7 @@ export class AppNavbar {
   protected readonly subsetMatch: IsActiveMatchOptions = { ...this.exactMatch, paths: 'subset' };
   protected readonly menuLabel = computed(() => fr.shell.appMenu(this.app().label));
 
-  protected onDocumentKeydown(event: KeyboardEvent): void {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      this.openSearch();
-    }
-  }
-
   protected openSearch(): void {
-    void this.router.navigateByUrl('/', { state: { [FOCUS_SEARCH_STATE]: true } });
+    this.palette.open();
   }
 }

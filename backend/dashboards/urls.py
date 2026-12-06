@@ -1,4 +1,4 @@
-"""Launcher, systray and dashboards routes (no trailing slash, CLAUDE.md §5)."""
+"""Launcher, systray, command palette and dashboards routes (no trailing slash, CLAUDE.md §5)."""
 
 from django.urls import path
 
@@ -7,12 +7,14 @@ from dashboards.views import (
     ActivityExportView,
     HomeView,
     NotificationsView,
+    SearchView,
     SystemHealthView,
 )
 
 urlpatterns = [
     path("api/home", HomeView.as_view(), name="home"),
     path("api/notifications", NotificationsView.as_view(), name="notifications"),
+    path("api/search", SearchView.as_view(), name="search"),
     path("api/dashboards/activity", ActivityDashboardView.as_view(), name="dashboards-activity"),
     path(
         "api/dashboards/activity/export",

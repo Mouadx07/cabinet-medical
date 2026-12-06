@@ -4,6 +4,7 @@ POST /api/auth/login                    access token in the body, refresh in the
 POST /api/auth/refresh                  cookie + D-20 check; rotates the refresh token
 POST /api/auth/logout                   cookie + D-20 check; revokes it (public, D-43)
 GET  /api/auth/me                       the connected user (allowed during D-19)
+PATCH /api/auth/me/preferences          the user's own theme (EF-72)
 POST /api/auth/change-password          the way out of a forced change (D-19)
 POST /api/auth/password-reset           e-mail with a 30-min single-use link (EF-06)
 POST /api/auth/password-reset/confirm   new password from that link
@@ -18,17 +19,18 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts import auth_services
+from accounts import auth_services, services
 from accounts.auth_serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
     MeSerializer,
     PasswordResetConfirmSerializer,
     PasswordResetSerializer,
+    PreferencesSerializer,
     SessionSerializer,
 )
 from accounts.throttles import LoginThrottle
-from common.permissions import CookieCsrfGuard, PublicEndpoint, SelfServiceEndpoint
+from common.permissions import CookieCsrfGuard, HasAction, PublicEndpoint, SelfServiceEndpoint
 from common.schemas import ErrorSerializer
 
 TAG = ["auth"]
@@ -166,6 +168,34 @@ class MeView(APIView):
     )
     def get(self, request: Request) -> Response:
         return Response(MeSerializer(request.user).data)
+
+
+class PreferencesView(APIView):
+    """Each user sets their own display preferences; every role (`home.view`), and like
+    every other endpoint, not while a password change is forced (D-19)."""
+
+    permission_classes = [HasAction("home.view")]
+
+    @extend_schema(
+        operation_id="auth_me_preferences_update",
+        tags=TAG,
+        summary="Changer son thème clair / sombre (EF-72)",
+        request=PreferencesSerializer,
+        responses={
+            200: PreferencesSerializer,
+            400: ERROR_400,
+            401: ERROR_401_AUTH,
+            403: OpenApiResponse(ErrorSerializer, description="password_change_required (D-19)"),
+        },
+    )
+    def patch(self, request: Request) -> Response:
+        serializer = PreferencesSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        theme = services.set_theme(
+            request.user,  # type: ignore[arg-type]
+            serializer.validated_data["theme"],
+        )
+        return Response(PreferencesSerializer({"theme": theme}).data)
 
 
 class ChangePasswordView(APIView):

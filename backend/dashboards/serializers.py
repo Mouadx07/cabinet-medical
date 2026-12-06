@@ -1,4 +1,5 @@
-"""Launcher cards and systray notifications (D-04, D-42); dashboards app (EF-52 → EF-56)."""
+"""Launcher cards and systray notifications (D-04, D-42); command palette search (EF-69);
+dashboards app (EF-52 → EF-56)."""
 
 from datetime import date
 from typing import Any
@@ -6,7 +7,7 @@ from typing import Any
 from rest_framework import serializers
 
 from common.errors import BusinessRuleError
-from dashboards import health, kpis
+from dashboards import health, kpis, search_services
 from dashboards.services import CARDS, NOTICES
 
 CARD_KEYS = [(key, key) for key in CARDS]
@@ -189,3 +190,60 @@ class SystemHealthSerializer(serializers.Serializer):
         allow_null=True, help_text="Date de la dernière sauvegarde ; null si aucune"
     )
     checked_at = serializers.DateTimeField()
+
+
+# --- Command palette (EF-69, T-54) ---------------------------------------------------------
+
+
+class SearchQuerySerializer(serializers.Serializer):
+    q = serializers.CharField(
+        min_length=search_services.MIN_LENGTH,
+        max_length=search_services.MAX_LENGTH,
+        trim_whitespace=True,
+        help_text="Texte recherché : nom, prénom, téléphone, CIN, n° de dossier ou de facture",
+    )
+
+
+class SearchPatientRefSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    file_number = serializers.CharField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+
+
+class SearchPatientSerializer(SearchPatientRefSerializer):
+    birth_date = serializers.DateField()
+
+
+class SearchAppointmentSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    start = serializers.DateTimeField()
+    end = serializers.DateTimeField()
+    status = serializers.CharField()
+    status_label = serializers.CharField()
+    doctor = serializers.UUIDField()
+    doctor_name = serializers.CharField()
+    patient = SearchPatientRefSerializer()
+
+
+class SearchInvoiceSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    number = serializers.CharField(allow_null=True, help_text="null pour un brouillon (RG-22)")
+    status = serializers.CharField()
+    status_label = serializers.CharField()
+    total = serializers.DecimalField(max_digits=10, decimal_places=2)
+    patient = SearchPatientRefSerializer()
+
+
+class SearchResultsSerializer(serializers.Serializer):
+    """Each section is present only for the roles allowed to read it (cahier §3.2)."""
+
+    patients = SearchPatientSerializer(
+        many=True, required=False, help_text="Absent sans le droit patients.view"
+    )
+    appointments = SearchAppointmentSerializer(
+        many=True, required=False, help_text="Absent sans le droit agenda.view"
+    )
+    invoices = SearchInvoiceSerializer(
+        many=True, required=False, help_text="Absent sans le droit billing.view"
+    )

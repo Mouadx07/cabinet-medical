@@ -52,6 +52,7 @@ def test_ef01_valid_login_returns_access_token_and_user(client: APIClient, docto
         "full_name": doctor.get_full_name(),
         "role": Role.MEDECIN,
         "must_change_password": False,
+        "theme": "light",  # EF-72: until the user chooses
     }
     assert set(body) == {"access", "access_expires_at", "session_expires_at", "user"}
 

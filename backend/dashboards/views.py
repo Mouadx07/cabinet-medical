@@ -3,6 +3,7 @@ dashboards app (T-42, EF-52 → EF-56).
 
 GET  /api/home                          launcher cards of the caller's role
 GET  /api/notifications                 systray bell
+GET  /api/search?q=                     command palette (EF-69): data sections by role
 GET  /api/dashboards/activity           the caller's activity dashboard (EF-52, EF-53, EF-54)
 GET  /api/dashboards/activity/export    the manager's indicators as CSV (EF-54, audited)
 GET  /api/dashboards/system-health      services, version, last backup (EF-56)
@@ -21,12 +22,14 @@ from rest_framework.views import APIView
 from common.permissions import HasAction
 from common.renderers import CSVRenderer
 from common.schemas import ErrorSerializer
-from dashboards import services
+from dashboards import search_services, services
 from dashboards.serializers import (
     DashboardQuerySerializer,
     DashboardSerializer,
     HomeSerializer,
     NotificationsSerializer,
+    SearchQuerySerializer,
+    SearchResultsSerializer,
     SystemHealthSerializer,
 )
 
@@ -62,6 +65,34 @@ class NotificationsView(APIView):
     def get(self, request: Request) -> Response:
         body = services.notifications(request.user)  # type: ignore[arg-type]
         return Response(NotificationsSerializer(body).data)
+
+
+class SearchView(APIView):
+    """Every role reaches the palette (`home.view`); each data section is gated by the matrix
+    action of the data it shows (dashboards.search_services)."""
+
+    permission_classes = [HasAction("home.view")]
+
+    @extend_schema(
+        operation_id="search_list",
+        tags=TAG,
+        summary="Recherche globale de la palette Ctrl+K (EF-69)",
+        description=(
+            "Patients (actifs), rendez-vous et factures correspondant au texte, 5 au plus par "
+            "section. Une section n’est présente que si le rôle peut la lire (§3.2) ; aucune "
+            "donnée clinique, quel que soit le rôle."
+        ),
+        parameters=[SearchQuerySerializer],
+        responses={200: SearchResultsSerializer, **QUERY_ERRORS},
+    )
+    def get(self, request: Request) -> Response:
+        query = SearchQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        results = search_services.global_search(
+            request.user,  # type: ignore[arg-type]
+            query.validated_data["q"],
+        )
+        return Response(SearchResultsSerializer(results).data)
 
 
 def _query(request: Request) -> services.DashboardQuery:

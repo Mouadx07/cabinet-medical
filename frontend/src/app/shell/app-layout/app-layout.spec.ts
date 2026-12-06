@@ -1,14 +1,14 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { APPS, appById } from '../../core/apps/app-registry';
 import { settle } from '../../core/auth/testing/auth-fakes';
 import { fr } from '../../i18n/fr';
 import { query } from '../../testing/dom';
-import { FOCUS_SEARCH_STATE } from '../launcher/launcher.page';
+import { CommandPaletteService } from '../command-palette/command-palette.service';
 import { AppNavbar } from '../navbar/app-navbar';
 import { flushNotifications, shellProviders, signIn } from '../testing/shell-testing';
 import { AppLayout, appIdFromUrl } from './app-layout';
@@ -63,28 +63,20 @@ describe('AppLayout and AppNavbar', () => {
     expect(query(page, '[data-testid="avatar"]')).toBeTruthy();
   });
 
-  it('test_t13_navbar_search_and_ctrl_k_open_the_launcher_search', async () => {
+  it('test_ef69_navbar_search_button_opens_the_command_palette', async () => {
     await signIn('MEDECIN');
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const palette = TestBed.inject(CommandPaletteService);
     const fixture = TestBed.createComponent(AppNavbar);
     fixture.componentRef.setInput('app', appById('agenda'));
     fixture.detectChanges();
     TestBed.tick();
     flushNotifications();
     await fixture.whenStable();
+    expect(palette.isOpen()).toBe(false);
 
     query<HTMLButtonElement>(fixture.nativeElement, '[data-testid="search-button"]').click();
-    const event = new KeyboardEvent('keydown', {
-      key: 'k',
-      ctrlKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
-    document.body.dispatchEvent(event);
 
-    expect(navigate).toHaveBeenCalledTimes(2);
-    expect(navigate).toHaveBeenCalledWith('/', { state: { [FOCUS_SEARCH_STATE]: true } });
-    expect(event.defaultPrevented).toBe(true);
+    expect(palette.isOpen()).toBe(true);
   });
 
   it('test_t13_navbar_renders_the_app_menus_as_pills', async () => {

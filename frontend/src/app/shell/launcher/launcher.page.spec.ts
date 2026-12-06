@@ -13,6 +13,7 @@ import {
   shellProviders,
   signIn,
 } from '../testing/shell-testing';
+import { CommandPaletteService } from '../command-palette/command-palette.service';
 import { LauncherPage, normalize } from './launcher.page';
 import { SKELETON_DELAY_MS } from '../../ui/states/loading';
 import { todayLabel } from './today-strip';
@@ -158,14 +159,15 @@ describe('LauncherPage', () => {
     expect(page.querySelector('[data-testid="no-match"]')).toBeNull();
   });
 
-  it('test_t13_ctrl_k_focuses_the_search_field', async () => {
-    const { search, key } = await render('SECRETAIRE');
+  it('test_ef69_ctrl_k_key_of_the_search_field_opens_the_command_palette', async () => {
+    const { page } = await render('SECRETAIRE');
+    const palette = TestBed.inject(CommandPaletteService);
 
-    const event = await key(document.body, { key: 'k', ctrlKey: true });
+    const shortcut = page.querySelector<HTMLButtonElement>('[data-testid="palette-shortcut"]');
+    expect(shortcut?.getAttribute('aria-label')).toMatch(/^Ctrl K/);
+    shortcut?.click();
 
-    expect(event.defaultPrevented).toBe(true);
-    expect(document.activeElement).toBe(search);
-    expect(search.value).toBe('');
+    expect(palette.isOpen()).toBe(true);
   });
 
   it('test_t13_enter_opens_first_match', async () => {

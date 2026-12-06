@@ -1624,6 +1624,47 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: not_authenticated
+  /api/auth/me/preferences:
+    patch:
+      operationId: auth_me_preferences_update
+      description: |-
+        Each user sets their own display preferences; every role (`home.view`), and like
+        every other endpoint, not while a password change is forced (D-19).
+      summary: Changer son thème clair / sombre (EF-72)
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPreferencesRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: validation_error
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: not_authenticated
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: password_change_required (D-19)
   /api/auth/password-reset:
     post:
       operationId: auth_password_reset
@@ -6144,6 +6185,52 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PrescriptionConflictError'
+          description: ''
+  /api/search:
+    get:
+      operationId: search_list
+      description: Patients (actifs), rendez-vous et factures correspondant au texte,
+        5 au plus par section. Une section n’est présente que si le rôle peut la lire
+        (§3.2) ; aucune donnée clinique, quel que soit le rôle.
+      summary: Recherche globale de la palette Ctrl+K (EF-69)
+      parameters:
+      - in: query
+        name: q
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 100
+        description: 'Texte recherché : nom, prénom, téléphone, CIN, n° de dossier
+          ou de facture'
+        required: true
+      tags:
+      - home
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResults'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
           description: ''
   /api/settings/acts:
     get:
@@ -11148,6 +11235,11 @@ components:
           type: boolean
           readOnly: true
           title: Mot de passe à changer
+        theme:
+          allOf:
+          - $ref: '#/components/schemas/ThemeEnum'
+          description: Thème choisi par l’utilisateur (EF-72)
+          readOnly: true
       required:
       - email
       - first_name
@@ -11156,6 +11248,7 @@ components:
       - last_name
       - must_change_password
       - role
+      - theme
     MedicalRecord:
       type: object
       properties:
@@ -12336,6 +12429,12 @@ components:
         version:
           type: integer
           minimum: 1
+    PatchedPreferencesRequest:
+      type: object
+      description: The user's own display preferences (EF-72).
+      properties:
+        theme:
+          $ref: '#/components/schemas/ThemeEnum'
     PatchedPrescriptionUpdateRequest:
       type: object
       description: 'Draft save: the whole list of lines, `version` required (RG-26).'
@@ -12876,6 +12975,14 @@ components:
         * `month` - Mois en cours
         * `year` - Année en cours
         * `custom` - Période personnalisée
+    Preferences:
+      type: object
+      description: The user's own display preferences (EF-72).
+      properties:
+        theme:
+          $ref: '#/components/schemas/ThemeEnum'
+      required:
+      - theme
     Prescription:
       type: object
       description: A prescription with its lines and its current allergy alerts (EF-40).
@@ -13399,6 +13506,123 @@ components:
         * `SECRETAIRE` - Secrétaire
         * `RESPONSABLE` - Responsable du cabinet
         * `ADMIN` - Administrateur technique
+    SearchAppointment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        status:
+          type: string
+        status_label:
+          type: string
+        doctor:
+          type: string
+          format: uuid
+        doctor_name:
+          type: string
+        patient:
+          $ref: '#/components/schemas/SearchPatientRef'
+      required:
+      - doctor
+      - doctor_name
+      - end
+      - id
+      - patient
+      - start
+      - status
+      - status_label
+    SearchInvoice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          nullable: true
+          description: null pour un brouillon (RG-22)
+        status:
+          type: string
+        status_label:
+          type: string
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        patient:
+          $ref: '#/components/schemas/SearchPatientRef'
+      required:
+      - id
+      - number
+      - patient
+      - status
+      - status_label
+      - total
+    SearchPatient:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        file_number:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        birth_date:
+          type: string
+          format: date
+      required:
+      - birth_date
+      - file_number
+      - first_name
+      - id
+      - last_name
+    SearchPatientRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        file_number:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+      required:
+      - file_number
+      - first_name
+      - id
+      - last_name
+    SearchResults:
+      type: object
+      description: Each section is present only for the roles allowed to read it (cahier
+        §3.2).
+      properties:
+        patients:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchPatient'
+          description: Absent sans le droit patients.view
+        appointments:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchAppointment'
+          description: Absent sans le droit agenda.view
+        invoices:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchInvoice'
+          description: Absent sans le droit billing.view
     ServiceStateEnum:
       enum:
       - ok
@@ -13754,6 +13978,11 @@ components:
       - position
       - posology
       - quantity
+    ThemeEnum:
+      enum:
+      - light
+      - dark
+      type: string
     TimelineEntry:
       type: object
       properties:

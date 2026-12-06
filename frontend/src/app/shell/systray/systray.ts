@@ -1,9 +1,10 @@
-import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { CdkMenu, CdkMenuItem, CdkMenuItemCheckbox, CdkMenuTrigger } from '@angular/cdk/menu';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { appById } from '../../core/apps/app-registry';
 import { AuthService } from '../../core/auth/auth.service';
+import { ThemeService } from '../../core/theme/theme.service';
 import { fr } from '../../i18n/fr';
 import { NotificationsService } from './notifications.service';
 
@@ -16,12 +17,12 @@ const ITEM_CLASS =
 
 /**
  * Right side of the launcher header and of every app navbar (cahier §9.3): the bell with
- * the polled notifications (D-04) and the avatar menu (identity, password, logout). The
- * theme item stays hidden until T-55 (D-06).
+ * the polled notifications (D-04) and the avatar menu (identity, password, dark mode toggle
+ * remembered per user — EF-72, logout).
  */
 @Component({
   selector: 'mc-systray',
-  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, RouterLink],
+  imports: [CdkMenuTrigger, CdkMenu, CdkMenuItem, CdkMenuItemCheckbox, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex items-center gap-2.5' },
   template: `
@@ -88,7 +89,27 @@ const ITEM_CLASS =
         <a cdkMenuItem [class]="itemClass + ' mt-1'" routerLink="/changer-mot-de-passe">{{
           text.changePassword
         }}</a>
-        <!-- D-06: the theme item ("Thème clair / sombre") appears with the toggle in T-55. -->
+        <button
+          type="button"
+          cdkMenuItemCheckbox
+          [class]="itemClass"
+          [cdkMenuItemChecked]="dark()"
+          [cdkMenuItemDisabled]="themeSaving()"
+          (cdkMenuItemTriggered)="toggleTheme()"
+          data-testid="theme-toggle"
+        >
+          <span class="flex-1">{{ text.darkMode }}</span>
+          <span
+            class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-border-strong transition-colors duration-fast"
+            [class]="dark() ? 'bg-primary' : 'bg-surface-muted'"
+            aria-hidden="true"
+          >
+            <span
+              class="absolute size-3.5 rounded-full bg-surface shadow-sm transition-[left] duration-fast"
+              [class]="dark() ? 'left-[18px]' : 'left-0.5'"
+            ></span>
+          </span>
+        </button>
         <button
           type="button"
           cdkMenuItem
@@ -108,6 +129,7 @@ export class Systray {
 
   private readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationsService);
+  private readonly theme = inject(ThemeService);
 
   protected readonly text = fr.shell;
   protected readonly menuClass = MENU_CLASS;
@@ -115,6 +137,8 @@ export class Systray {
   protected readonly user = this.auth.user;
   protected readonly items = this.notifications.items;
   protected readonly total = this.notifications.total;
+  protected readonly dark = computed(() => this.theme.theme() === 'dark');
+  protected readonly themeSaving = this.theme.saving;
 
   protected readonly buttonSize = computed(() =>
     this.size() === 'launcher' ? 'size-10 rounded-[12px]' : 'size-9 rounded-control',
@@ -142,6 +166,10 @@ export class Systray {
 
   protected itemLabel(key: keyof typeof fr.shell.notificationItems, count: number): string {
     return fr.shell.notificationItems[key](count);
+  }
+
+  protected toggleTheme(): void {
+    void this.theme.toggle();
   }
 
   protected logout(): void {
