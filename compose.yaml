@@ -2,7 +2,8 @@
 # Start with `make up` (creates .env and its secrets, then `docker compose up --build --wait`).
 #
 # Networks:
-#   internal  — no Internet, no published port: backend, postgres, redis, ai-service, mailpit.
+#   internal  — no Internet, no published port: backend, worker, beat, postgres, redis,
+#               ai-service, mailpit.
 #   public    — the only network with published ports: nginx (443, 80 → 443), mailpit UI (127.0.0.1).
 #   ai-egress — ai-service only, to reach Ollama running natively on the host (D-29).
 
@@ -13,6 +14,17 @@ x-defaults: &defaults
   logging:
     driver: json-file
     options: { max-size: '10m', max-file: '3' }
+
+# Django settings of the backend image, shared by the API and the Celery services (T-56).
+x-backend-env: &backend-env # Overrides the value in .env (meant for running Django on the host).
+  DJANGO_SETTINGS_MODULE: config.settings.prod
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: '5432'
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/1
+  AI_SERVICE_URL: http://ai-service:8001
+  EMAIL_HOST: mailpit
+  EMAIL_PORT: '1025'
 
 services:
   nginx:
@@ -46,15 +58,7 @@ services:
     build: ./backend
     image: medicab/backend:local
     env_file: .env
-    environment:
-      # Overrides the value in .env (meant for running Django on the host).
-      DJANGO_SETTINGS_MODULE: config.settings.prod
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: '5432'
-      REDIS_URL: redis://redis:6379/0
-      AI_SERVICE_URL: http://ai-service:8001
-      EMAIL_HOST: mailpit
-      EMAIL_PORT: '1025'
+    environment: *backend-env
     volumes:
       - api-static:/app/staticfiles
       # `make backup` files (T-49), read-only: only the date of the last one is shown (EF-56).
@@ -78,6 +82,63 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+
+  # Celery (T-56, D-30): the daily e-mail reminders at 18:00 (EF-66). Same image and settings
+  # as the backend; the entrypoint is celery itself, so collectstatic and migrate run only in
+  # the backend, which the Celery services wait for (healthy = migrations applied).
+  worker:
+    <<: *defaults
+    image: medicab/backend:local
+    env_file: .env
+    environment: *backend-env
+    entrypoint: ['celery', '-A', 'config']
+    command:
+      ['worker', '--loglevel=INFO', '--concurrency=2', '--without-gossip', '--without-mingle']
+    networks: [internal]
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      # The worker answers a broadcast ping through the broker.
+      test:
+        ['CMD-SHELL', 'celery -A config inspect ping -d "celery@$$HOSTNAME" --timeout 5 >/dev/null']
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 30s
+
+  beat:
+    <<: *defaults
+    image: medicab/backend:local
+    env_file: .env
+    environment: *backend-env
+    entrypoint: ['celery', '-A', 'config']
+    # The schedule state goes to /tmp: /app is read-only for the app user.
+    command: ['beat', '--loglevel=INFO', '--schedule', '/tmp/celerybeat-schedule']
+    networks: [internal]
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # Beat has no probe of its own: it is up while its process runs (PID 1) and it can
+      # reach the broker it publishes the 18:00 job to.
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import os, redis; redis.Redis.from_url(os.environ['CELERY_BROKER_URL'], socket_timeout=4).ping()",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
 
   postgres:
     <<: *defaults

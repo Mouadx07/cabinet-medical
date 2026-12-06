@@ -1835,6 +1835,7 @@ export const fr = {
         'user.reactivate': 'Réactivation de compte',
         'user.unlock': 'Déverrouillage de compte',
         'ai.call': 'Appel IA',
+        'reminder.send': 'Rappel de rendez-vous envoyé',
       },
     },
     notFound: {

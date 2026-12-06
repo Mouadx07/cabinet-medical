@@ -74,6 +74,11 @@ class Appointment(BaseModel):
     cancel_reason = models.CharField("motif d’annulation", max_length=255, blank=True)
     arrived_at = models.DateTimeField("arrivé à", null=True, blank=True)
     called_at = models.DateTimeField("appelé à", null=True, blank=True)
+    # EF-66 (T-56): the start announced by the last e-mail reminder. Written only by the
+    # reminder job; a reminder is due again when the appointment moves to another time.
+    reminder_sent_for = models.DateTimeField(
+        "rappel envoyé pour", null=True, blank=True, editable=False
+    )
 
     # `own` scope of "Créer, déplacer, annuler un rendez-vous" (§3.2, D-08): the doctor's agenda.
     permission_owner_field = "doctor"

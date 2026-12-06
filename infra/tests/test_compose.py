@@ -1,4 +1,5 @@
-"""Static checks of the Compose stack (T-05): ENF-22, D-28, D-29, D-58, IA-01, IA-05, OBJ-08."""
+"""Static checks of the Compose stack (T-05, T-56): ENF-22, D-28, D-29, D-30, D-58, IA-01,
+IA-05, OBJ-08, EF-66."""
 
 import re
 from typing import Any
@@ -8,7 +9,18 @@ import yaml
 
 from conftest import ROOT
 
-EXPECTED_SERVICES = {"nginx", "backend", "postgres", "redis", "ai-service", "mailpit", "ollama"}
+EXPECTED_SERVICES = {
+    "nginx",
+    "backend",
+    "worker",  # Celery, T-56 (D-30)
+    "beat",  # Celery, T-56 (D-30)
+    "postgres",
+    "redis",
+    "ai-service",
+    "mailpit",
+    "ollama",
+}
+CELERY_SERVICES = ("worker", "beat")
 DEFAULT_SERVICES = EXPECTED_SERVICES - {"ollama"}
 
 
@@ -67,7 +79,7 @@ def test_d29_ai_service_on_internal_and_egress_networks(compose: dict[str, Any])
 def test_d28_network_membership(services: dict[str, Any]) -> None:
     assert _networks(services["nginx"]) == {"public", "internal"}
     assert _networks(services["mailpit"]) == {"public", "internal"}
-    for name in ("backend", "postgres", "redis"):
+    for name in ("backend", "worker", "beat", "postgres", "redis"):
         assert _networks(services[name]) == {"internal"}, name
 
 
@@ -114,6 +126,41 @@ def test_enf10_backend_runs_prod_settings_and_dev_override_runs_dev(
     assert "gunicorn" not in str(backend.get("command", ""))  # gunicorn is the image CMD
     dev_backend = compose_dev["services"]["backend"]
     assert dev_backend["environment"]["DJANGO_SETTINGS_MODULE"] == "config.settings.dev"
+
+
+@pytest.mark.parametrize("name", CELERY_SERVICES)
+def test_ef66_celery_services_run_the_backend_image_and_settings(
+    services: dict[str, Any], compose_dev: dict[str, Any], name: str
+) -> None:
+    celery, backend = services[name], services["backend"]
+    assert celery["image"] == backend["image"] == "medicab/backend:local"
+    assert celery["environment"] == backend["environment"]
+    assert celery["environment"]["CELERY_BROKER_URL"] == "redis://redis:6379/1"
+    assert celery["env_file"] == backend["env_file"]
+    assert "ports" not in celery
+    # celery is the entrypoint: collectstatic and migrate run once, in the backend.
+    assert celery["entrypoint"] == ["celery", "-A", "config"]
+    assert celery["command"][0] == name
+    dev = compose_dev["services"][name]
+    assert dev["environment"]["DJANGO_SETTINGS_MODULE"] == "config.settings.dev"
+
+
+@pytest.mark.parametrize("name", CELERY_SERVICES)
+def test_ef66_celery_services_wait_for_migrated_backend_and_broker(
+    services: dict[str, Any], name: str
+) -> None:
+    depends = services[name]["depends_on"]
+    for dependency in ("backend", "redis"):
+        assert depends[dependency]["condition"] == "service_healthy", dependency
+
+
+def test_ef66_worker_waits_for_mailpit_and_beat_keeps_state_in_tmp(
+    services: dict[str, Any],
+) -> None:
+    assert services["worker"]["depends_on"]["mailpit"]["condition"] == "service_healthy"
+    assert "inspect ping" in " ".join(services["worker"]["healthcheck"]["test"])
+    beat = services["beat"]["command"]
+    assert beat[beat.index("--schedule") + 1].startswith("/tmp/")  # noqa: S108 - beat state, not a secret
 
 
 def test_enf22_backend_health_uses_allowed_host_and_api_health(services: dict[str, Any]) -> None:

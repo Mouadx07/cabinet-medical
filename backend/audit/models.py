@@ -47,6 +47,8 @@ class AuditAction(models.TextChoices):
     PRESCRIPTION_ALLERGY_OVERRIDE = "prescription.allergy_override", "Alerte allergie outrepassée"
     # Documents (T-38): issuing a certificate or a letter is a finalisation (EF-57).
     DOCUMENT_ISSUE = "document.issue", "Émission de document"
+    # Reminders (T-56, EF-66): one event per e-mail, by the system (no actor).
+    REMINDER_SEND = "reminder.send", "Rappel de rendez-vous envoyé"
 
 
 class AuditResult(models.TextChoices):

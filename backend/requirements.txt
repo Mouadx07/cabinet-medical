@@ -11,3 +11,5 @@ redis==8.2.0
 gunicorn==27.0.1
 httpx==0.29.0
 weasyprint==70.0
+# Daily e-mail reminders (T-56, EF-66, D-30); `[redis]` = the kombu Redis transport.
+celery[redis]==5.7.0

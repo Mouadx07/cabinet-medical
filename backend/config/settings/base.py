@@ -7,6 +7,8 @@ Everything that differs between machines comes from environment variables (ENF-0
 from datetime import timedelta
 from pathlib import Path
 
+from celery.schedules import crontab
+
 from config.env import env, env_bool, env_list
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -210,6 +212,23 @@ EMAIL_TIMEOUT = 5
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "no-reply@medicab.local")
 # Lock and reset e-mails leave after the response (no timing leak, D-16; accounts.mailer).
 MAIL_SEND_IN_BACKGROUND = True
+
+# --- Celery: appointment reminders (T-56, EF-66, D-30) -------------------------------------
+# Worker and beat run the backend image (compose services `worker` and `beat`). Redis db 1 is
+# the broker (db 0 is the cache). No result backend: the outcome of a send is the audit event.
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", "redis://redis:6379/1")
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TIMEZONE = TIME_ZONE  # crontab hours are Africa/Casablanca hours
+CELERY_BEAT_SCHEDULE = {
+    # EF-66: « envoyé la veille à 18 h ». A run delayed past midnight would remind the wrong
+    # day (tomorrow is computed when the task runs), so the message expires after 6 h.
+    "appointment-reminders": {
+        "task": "scheduling.send_appointment_reminders",
+        "schedule": crontab(hour=18, minute=0),
+        "options": {"expires": 6 * 3600},
+    },
+}
 
 # --- System health (EF-56, T-42) ----------------------------------------------------------
 # Deployed version, shown on the administrator's dashboard and in the OpenAPI schema.
