@@ -9,6 +9,7 @@ from rest_framework.validators import UniqueValidator
 
 from accounts.models import Role, User
 from common.validators import normalize_phone, validate_moroccan_phone
+from patients.models import CoverageOrganism
 from settings_app import services
 from settings_app.images import ImageField, data_url
 from settings_app.models import (
@@ -20,6 +21,7 @@ from settings_app.models import (
     Closure,
     ClosureKind,
     OpeningHours,
+    ReimbursementRule,
 )
 
 DURATION_STEP = 5
@@ -256,6 +258,76 @@ class AppointmentTypeWriteSerializer(_VersionOnUpdate, serializers.ModelSerializ
         if act is not None and not act.is_active and act.pk != current:
             raise serializers.ValidationError(INACTIVE_ACT)
         return act
+
+
+# --- Reimbursement rules (EF-64, D-60) --------------------------------------------------------
+
+RULE_ORGANISMS = [(value, label) for value, label in CoverageOrganism.choices if value != "NONE"]
+RATE_FIELD: dict[str, Any] = {
+    "max_digits": 5,
+    "decimal_places": 2,
+    "min_value": Decimal("0"),
+    "max_value": Decimal("100"),
+}
+
+
+class ReimbursementRuleSerializer(serializers.ModelSerializer):
+    act_code = serializers.CharField(source="act.code", read_only=True)
+    act_label = serializers.CharField(source="act.label", read_only=True)
+    act_price = serializers.DecimalField(
+        source="act.price", max_digits=10, decimal_places=2, read_only=True
+    )
+    organism = serializers.ChoiceField(choices=RULE_ORGANISMS, read_only=True)
+    organism_label = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ReimbursementRule
+        fields = ["id", "act", "act_code", "act_label", "act_price", "organism"]
+        fields += ["organism_label", "base", "rate", "ald_rate", "to_verify", "is_active"]
+        fields += ["updated_at", "version"]
+        read_only_fields = fields
+
+    def get_organism_label(self, rule: ReimbursementRule) -> str:
+        return str(CoverageOrganism(rule.organism).label)
+
+
+class ReimbursementRuleWriteSerializer(_VersionOnUpdate, serializers.ModelSerializer):
+    act = serializers.PrimaryKeyRelatedField(queryset=Act.objects.all())
+    organism = serializers.ChoiceField(choices=RULE_ORGANISMS)
+    base = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0"),
+        help_text="Base de remboursement par unité (tarif de référence), en MAD.",
+    )
+    rate = serializers.DecimalField(help_text="Taux de remboursement, en %.", **RATE_FIELD)
+    ald_rate = serializers.DecimalField(
+        help_text="Taux appliqué à un patient en ALD, en %.", **RATE_FIELD
+    )
+    version = serializers.IntegerField(min_value=1, required=False)
+
+    class Meta:
+        model = ReimbursementRule
+        fields = ["act", "organism", "base", "rate", "ald_rate", "to_verify", "is_active"]
+        fields += ["version"]
+        validators: list[Any] = []  # the duplicate check below names the field
+
+    def validate_act(self, act: Act) -> Act:
+        current = getattr(self.instance, "act_id", None)
+        if not act.is_active and act.pk != current:
+            raise serializers.ValidationError(INACTIVE_ACT)
+        return act
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        attrs = super().validate(attrs)
+        act = attrs.get("act", getattr(self.instance, "act", None))
+        organism = attrs.get("organism", getattr(self.instance, "organism", None))
+        others = ReimbursementRule.objects.filter(act=act, organism=organism)
+        if self.instance is not None:
+            others = others.exclude(pk=self.instance.pk)
+        if others.exists():
+            raise serializers.ValidationError({"organism": [services.DUPLICATE_RULE]})
+        return attrs
 
 
 # --- Doctor profiles (D-09, EF-62) -----------------------------------------------------------

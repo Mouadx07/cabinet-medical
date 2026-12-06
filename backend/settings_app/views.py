@@ -14,6 +14,8 @@ GET|POST /api/settings/appointment-types      types with default durations (EF-6
 GET|PATCH /api/settings/appointment-types/<id>
 GET|POST /api/settings/acts                   act catalog (EF-45)
 GET|PATCH|DELETE /api/settings/acts/<id>      DELETE only if the act was never used
+GET|POST /api/settings/reimbursement-rules     AMO rules per act and organism (EF-64, D-60)
+GET|PATCH /api/settings/reimbursement-rules/<id>  PATCH also (de)activates; never deleted
 GET   /api/settings/doctors                   doctors with INPE, signature, stamp (D-09)
 GET   /api/settings/doctors/<id>              one doctor, images as data URLs
 PATCH /api/settings/doctors/<id>              multipart: INPE, signature, stamp
@@ -38,8 +40,14 @@ from accounts.models import User
 from accounts.serializers import VersionSerializer
 from common.schemas import ErrorSerializer, StaleVersionErrorSerializer
 from settings_app import services
-from settings_app.filters import ActFilter, AppointmentTypeFilter, ClosureFilter, DoctorFilter
-from settings_app.models import Act, AppointmentType, Closure
+from settings_app.filters import (
+    ActFilter,
+    AppointmentTypeFilter,
+    ClosureFilter,
+    DoctorFilter,
+    ReimbursementRuleFilter,
+)
+from settings_app.models import Act, AppointmentType, Closure, ReimbursementRule
 from settings_app.serializers import (
     ActSerializer,
     ActWriteSerializer,
@@ -54,6 +62,8 @@ from settings_app.serializers import (
     DoctorSerializer,
     OpeningHoursSerializer,
     OpeningWeekWriteSerializer,
+    ReimbursementRuleSerializer,
+    ReimbursementRuleWriteSerializer,
 )
 
 MANAGE = "settings.manage"
@@ -312,6 +322,63 @@ class ActViewSet(
     def destroy(self, request: Request, pk: Any = None) -> Response:
         services.delete_act(request.user, self.get_object())  # type: ignore[arg-type]
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema_view(
+    list=extend_schema(
+        operation_id="settings_reimbursement_rules_list",
+        summary="Lister les règles de remboursement AMO (EF-64)",
+        description="Triées par code d’acte puis organisme, 25 par page.",
+        responses={200: ReimbursementRuleSerializer(many=True), **READ_ERRORS},
+    ),
+    retrieve=extend_schema(
+        operation_id="settings_reimbursement_rules_retrieve",
+        summary="Consulter une règle de remboursement",
+        responses={200: ReimbursementRuleSerializer, **OBJECT_ERRORS},
+    ),
+)
+class ReimbursementRuleViewSet(
+    _ManageAll,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet[ReimbursementRule],
+):
+    serializer_class = ReimbursementRuleSerializer
+    filterset_class = ReimbursementRuleFilter
+
+    def get_queryset(self) -> QuerySet[ReimbursementRule]:
+        return ReimbursementRule.objects.select_related("act").order_by(
+            "act__code", "organism", "id"
+        )
+
+    @extend_schema(
+        operation_id="settings_reimbursement_rules_create",
+        summary="Créer une règle de remboursement (EF-64, D-60)",
+        description=(
+            "Une règle par acte et par organisme (400 sinon) : base en MAD ≥ 0, taux et taux "
+            "ALD entre 0 et 100 %, case « À vérifier auprès de l’ANAM »."
+        ),
+        request=ReimbursementRuleWriteSerializer,
+        responses={201: ReimbursementRuleSerializer, **CREATE_ERRORS},
+    )
+    def create(self, request: Request) -> Response:
+        data = _payload(request, ReimbursementRuleWriteSerializer)
+        data.pop("version", None)
+        rule = services.create_rule(request.user, **data)  # type: ignore[arg-type]
+        return Response(ReimbursementRuleSerializer(rule).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(
+        operation_id="settings_reimbursement_rules_partial_update",
+        summary="Modifier, activer ou désactiver une règle de remboursement (EF-64)",
+        request=ReimbursementRuleWriteSerializer,
+        responses={200: ReimbursementRuleSerializer, **WRITE_ERRORS},
+    )
+    def partial_update(self, request: Request, pk: Any = None) -> Response:
+        rule = self.get_object()
+        data = _payload(request, ReimbursementRuleWriteSerializer, instance=rule, partial=True)
+        version = data.pop("version")
+        rule = services.update_rule(request.user, rule, version, **data)  # type: ignore[arg-type]
+        return Response(ReimbursementRuleSerializer(rule).data)
 
 
 @extend_schema_view(

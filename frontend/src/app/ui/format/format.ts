@@ -63,6 +63,15 @@ export function formatMoney(value: NumericValue): string {
   return `${MONEY.format(number).replace(GROUP_SEPARATOR, NBSP)}${NBSP}MAD`;
 }
 
+/** « 70 % », « 72,5 % » (a rate sent as "72.50"); a non-breaking space before « % ». */
+export function formatPercent(value: NumericValue): string {
+  const number = toNumber(value);
+  if (number === null) {
+    return EMPTY_VALUE;
+  }
+  return `${NUMBER.format(number).replace(GROUP_SEPARATOR, NBSP)}${NBSP}%`;
+}
+
 const LOCAL_PHONE = /^0[5-7]\d{8}$/;
 const INTERNATIONAL_PHONE = /^\+212([5-7])(\d{8})$/;
 

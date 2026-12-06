@@ -3,6 +3,7 @@ import { CashClosing } from '../../../core/api/models/cash-closing';
 import { Invoice } from '../../../core/api/models/invoice';
 import { InvoiceSummary } from '../../../core/api/models/invoice-summary';
 import { Payment } from '../../../core/api/models/payment';
+import { AmoSimulation } from '../../../core/api/models/amo-simulation';
 
 /** Fictitious acts of the catalog (API shape of `GET /api/billing/acts`). */
 export const ACTS: BillingAct[] = [
@@ -115,6 +116,35 @@ export function aCashClosing(overrides: Partial<CashClosing> = {}): CashClosing 
     total_paid: '500.00',
     total_refunded: '50.00',
     net: '450.00',
+    ...overrides,
+  };
+}
+
+/** AMO simulation of `anInvoice()` for a CNSS patient (EF-64): 70 % of an 80,00 base. */
+export function aSimulation(overrides: Partial<AmoSimulation> = {}): AmoSimulation {
+  return {
+    organism: 'CNSS',
+    organism_label: 'CNSS',
+    registration_number: '123456789',
+    is_ald: false,
+    lines: [
+      {
+        position: 1,
+        act_code: 'C',
+        label: 'Consultation',
+        quantity: 1,
+        amount: '200.00',
+        base: '80.00',
+        rate: '70.00',
+        reimbursed: '56.00',
+        rule_missing: false,
+        to_verify: true,
+      },
+    ],
+    net_total: '200.00',
+    reimbursed: '56.00',
+    patient_part: '144.00',
+    to_verify: true,
     ...overrides,
   };
 }

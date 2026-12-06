@@ -5,6 +5,7 @@ import { Closure } from '../../../core/api/models/closure';
 import { DoctorDetail } from '../../../core/api/models/doctor-detail';
 import { OpeningHours } from '../../../core/api/models/opening-hours';
 import { WeekdayEnum } from '../../../core/api/models/weekday-enum';
+import { ReimbursementRule } from '../../../core/api/models/reimbursement-rule';
 
 /** Fictitious settings of the tests (API shapes of `/api/settings/...`). */
 export function aClinic(overrides: Partial<ClinicSettings> = {}): ClinicSettings {
@@ -102,4 +103,24 @@ export function aDoctor(overrides: Partial<DoctorDetail> = {}): DoctorDetail {
 /** A DRF page of `rows`. */
 export function aPage<T>(rows: T[]): { count: number; next: null; previous: null; results: T[] } {
   return { count: rows.length, next: null, previous: null, results: rows };
+}
+
+export function aRule(overrides: Partial<ReimbursementRule> = {}): ReimbursementRule {
+  return {
+    id: 'rule-1',
+    act: 'act-1',
+    act_code: 'CS',
+    act_label: 'Consultation simple',
+    act_price: '250.00',
+    organism: 'CNSS',
+    organism_label: 'CNSS',
+    base: '80.00',
+    rate: '70.00',
+    ald_rate: '100.00',
+    to_verify: true,
+    is_active: true,
+    updated_at: '2026-12-01T09:00:00Z',
+    version: 1,
+    ...overrides,
+  };
 }

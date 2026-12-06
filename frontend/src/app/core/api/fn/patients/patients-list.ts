@@ -16,7 +16,7 @@ export interface PatientsList$Params {
  * * `CNSS` - CNSS
  * * `CNOPS` - CNOPS
  * * `AMO_TADAMON` - AMO Tadamon
- * * `OTHER` - Autre organisme
+ * * `OTHER` - Assurance privée
  */
   coverage_organism?: 'AMO_TADAMON' | 'CNOPS' | 'CNSS' | 'NONE' | 'OTHER';
 

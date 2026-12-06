@@ -129,8 +129,12 @@ export type { InvoicesRetrieve$Params as InvoicesRetrieve$Params } from './fn/in
 export { invoicesRetrieve as invoicesRetrieve } from './fn/invoices/invoices-retrieve';
 export type { InvoicesPartialUpdate$Params as InvoicesPartialUpdate$Params } from './fn/invoices/invoices-partial-update';
 export { invoicesPartialUpdate as invoicesPartialUpdate } from './fn/invoices/invoices-partial-update';
+export type { InvoicesAmoSimulation$Params as InvoicesAmoSimulation$Params } from './fn/invoices/invoices-amo-simulation';
+export { invoicesAmoSimulation as invoicesAmoSimulation } from './fn/invoices/invoices-amo-simulation';
 export type { InvoicesArchive$Params as InvoicesArchive$Params } from './fn/invoices/invoices-archive';
 export { invoicesArchive as invoicesArchive } from './fn/invoices/invoices-archive';
+export type { InvoicesCareSheet$Params as InvoicesCareSheet$Params } from './fn/invoices/invoices-care-sheet';
+export { invoicesCareSheet as invoicesCareSheet } from './fn/invoices/invoices-care-sheet';
 export type { InvoicesCreditNotesCreate$Params as InvoicesCreditNotesCreate$Params } from './fn/invoices/invoices-credit-notes-create';
 export { invoicesCreditNotesCreate as invoicesCreditNotesCreate } from './fn/invoices/invoices-credit-notes-create';
 export type { InvoicesIssue$Params as InvoicesIssue$Params } from './fn/invoices/invoices-issue';
@@ -259,6 +263,14 @@ export type { SettingsOpeningHoursList$Params as SettingsOpeningHoursList$Params
 export { settingsOpeningHoursList as settingsOpeningHoursList } from './fn/settings/settings-opening-hours-list';
 export type { SettingsOpeningHoursUpdate$Params as SettingsOpeningHoursUpdate$Params } from './fn/settings/settings-opening-hours-update';
 export { settingsOpeningHoursUpdate as settingsOpeningHoursUpdate } from './fn/settings/settings-opening-hours-update';
+export type { SettingsReimbursementRulesList$Params as SettingsReimbursementRulesList$Params } from './fn/settings/settings-reimbursement-rules-list';
+export { settingsReimbursementRulesList as settingsReimbursementRulesList } from './fn/settings/settings-reimbursement-rules-list';
+export type { SettingsReimbursementRulesCreate$Params as SettingsReimbursementRulesCreate$Params } from './fn/settings/settings-reimbursement-rules-create';
+export { settingsReimbursementRulesCreate as settingsReimbursementRulesCreate } from './fn/settings/settings-reimbursement-rules-create';
+export type { SettingsReimbursementRulesRetrieve$Params as SettingsReimbursementRulesRetrieve$Params } from './fn/settings/settings-reimbursement-rules-retrieve';
+export { settingsReimbursementRulesRetrieve as settingsReimbursementRulesRetrieve } from './fn/settings/settings-reimbursement-rules-retrieve';
+export type { SettingsReimbursementRulesPartialUpdate$Params as SettingsReimbursementRulesPartialUpdate$Params } from './fn/settings/settings-reimbursement-rules-partial-update';
+export { settingsReimbursementRulesPartialUpdate as settingsReimbursementRulesPartialUpdate } from './fn/settings/settings-reimbursement-rules-partial-update';
 export type { TreatmentsRetrieve$Params as TreatmentsRetrieve$Params } from './fn/treatments/treatments-retrieve';
 export { treatmentsRetrieve as treatmentsRetrieve } from './fn/treatments/treatments-retrieve';
 export type { TreatmentsPartialUpdate$Params as TreatmentsPartialUpdate$Params } from './fn/treatments/treatments-partial-update';

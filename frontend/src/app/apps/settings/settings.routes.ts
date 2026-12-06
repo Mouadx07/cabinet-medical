@@ -10,7 +10,7 @@ const title = (page: string): string => `${page} · ${appLabel('settings')}`;
 /**
  * Routes of the "settings" app (T-24), lazy-loaded from /apps/settings behind the app guard:
  * Responsable only (§3.2 « Gérer actes, tarifs, horaires, congés, en-tête des documents »,
- * D-02, D-09). EF-45, EF-60 → EF-62.
+ * D-02, D-09). EF-45, EF-60 → EF-62; AMO reimbursement rules EF-64 (T-53, D-60).
  */
 export default [
   {
@@ -59,6 +59,19 @@ export default [
     title: title(menus.acts),
     canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./act-form.page').then((m) => m.ActFormPage),
+  },
+  {
+    path: 'remboursements',
+    title: title(menus.rules),
+    loadComponent: () =>
+      import('./reimbursement-rules-list.page').then((m) => m.ReimbursementRulesListPage),
+  },
+  {
+    path: 'remboursements/:id',
+    title: title(menus.rules),
+    canDeactivate: [unsavedChangesGuard],
+    loadComponent: () =>
+      import('./reimbursement-rule-form.page').then((m) => m.ReimbursementRuleFormPage),
   },
   {
     path: 'medecins',

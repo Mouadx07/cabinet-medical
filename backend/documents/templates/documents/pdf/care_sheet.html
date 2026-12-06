@@ -1,0 +1,44 @@
+{% extends "documents/pdf/base.html" %}
+{% load pdf_format %}
+{% block title %}Feuille de soins{% endblock %}
+{% block heading %}Feuille de soins{% endblock %}
+{% block style %}
+  .box { border: 0.6pt solid silver; padding: 2mm 3mm; margin-bottom: 4mm; }
+  .box td { padding: 0.4mm 4mm 0.4mm 0; }
+  .box-title { font-weight: bold; margin-bottom: 1mm; }
+  .sign { margin-top: 8mm; margin-left: auto; width: 70mm; height: 28mm; border: 0.6pt solid silver; padding: 2mm; }
+{% endblock %}
+{% block content %}
+  <div class="box">
+    <div class="box-title">Assuré</div>
+    <table>
+      <tr><td>Organisme</td><td><strong>{{ organism }}</strong></td></tr>
+      <tr><td>N° d’immatriculation</td><td>{{ registration_number|default:"—" }}</td></tr>
+      <tr><td>CIN</td><td>{{ cin|default:"—" }}</td></tr>
+      <tr><td>Affection de longue durée (ALD)</td><td>{% if is_ald %}Oui{% else %}Non{% endif %}</td></tr>
+    </table>
+  </div>
+  <div class="box">
+    <div class="box-title">Médecin</div>
+    <table>
+      <tr><td>Nom</td><td>{% if doctor_name %}Dr {{ doctor_name }}{% else %}&nbsp;{% endif %}</td></tr>
+      <tr><td>INPE</td><td>{{ doctor_inpe|default:"&nbsp;" }}</td></tr>
+      <tr><td>Date des soins</td><td>{{ care_date|jjmmaaaa }}</td></tr>
+    </table>
+  </div>
+  <table class="grid">
+    <tr><th>Code</th><th>Acte</th><th class="num">Quantité</th><th class="num">Montant</th></tr>
+    {% for act in acts %}
+      <tr>
+        <td>{{ act.code }}</td>
+        <td>{{ act.label }}</td>
+        <td class="num">{{ act.quantity }}</td>
+        <td class="num">{{ act.amount|mad }}</td>
+      </tr>
+    {% endfor %}
+    <tr><td></td><td><strong>Total des honoraires</strong></td><td></td><td class="num"><strong>{{ total|mad }}</strong></td></tr>
+  </table>
+  <p class="muted">Facture {{ invoice_number }} du {{ issued_at|jjmmaaaa }}.</p>
+  <div class="sign">Signature et cachet du médecin</div>
+  <p class="muted">Document pré-rempli par le cabinet : il ne remplace pas le formulaire officiel de l’organisme.</p>
+{% endblock %}

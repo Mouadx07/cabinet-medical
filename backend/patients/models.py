@@ -23,7 +23,7 @@ class CoverageOrganism(models.TextChoices):
     CNSS = "CNSS", "CNSS"
     CNOPS = "CNOPS", "CNOPS"
     AMO_TADAMON = "AMO_TADAMON", "AMO Tadamon"
-    OTHER = "OTHER", "Autre organisme"
+    OTHER = "OTHER", "Assurance privée"  # EF-63, D-60: the code stays OTHER
 
 
 class PatientStatus(models.TextChoices):

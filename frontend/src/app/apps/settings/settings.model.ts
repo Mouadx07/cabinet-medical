@@ -3,6 +3,7 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { SettingsActsList$Params } from '../../core/api/fn/settings/settings-acts-list';
 import { SettingsAppointmentTypesList$Params } from '../../core/api/fn/settings/settings-appointment-types-list';
 import { SettingsClosuresList$Params } from '../../core/api/fn/settings/settings-closures-list';
+import { SettingsReimbursementRulesList$Params } from '../../core/api/fn/settings/settings-reimbursement-rules-list';
 import { Act } from '../../core/api/models/act';
 import { APPOINTMENT_COLOR_ENUM } from '../../core/api/models/appointment-color-enum-array';
 import { AppointmentColorEnum } from '../../core/api/models/appointment-color-enum';
@@ -11,9 +12,13 @@ import { Closure } from '../../core/api/models/closure';
 import { CLOSURE_KIND_ENUM } from '../../core/api/models/closure-kind-enum-array';
 import { ClosureKindEnum } from '../../core/api/models/closure-kind-enum';
 import { Doctor } from '../../core/api/models/doctor';
+import { ORGANISM_ENUM } from '../../core/api/models/organism-enum-array';
+import { OrganismEnum } from '../../core/api/models/organism-enum';
+import { ReimbursementRule } from '../../core/api/models/reimbursement-rule';
 import { fr } from '../../i18n/fr';
 import { ControlPanelState, FilterOption } from '../../ui/control-panel/control-panel.state';
 import { StatusOption as ControlStatusOption } from '../../ui/form-view/status-control';
+import { formatPercent } from '../../ui/format/format';
 import { ListColumn, StatusOption } from '../../ui/list-view/list-view.model';
 
 const text = fr.pages.settings;
@@ -25,6 +30,7 @@ export const HOURS_URL = `${SETTINGS_URL}/horaires`;
 export const CLOSURES_URL = `${SETTINGS_URL}/fermetures`;
 export const TYPES_URL = `${SETTINGS_URL}/types-rendez-vous`;
 export const ACTS_URL = `${SETTINGS_URL}/actes`;
+export const RULES_URL = `${SETTINGS_URL}/remboursements`;
 export const DOCTORS_URL = `${SETTINGS_URL}/medecins`;
 
 export const recordUrl = (base: string, record: Pick<{ id: string }, 'id'>): string =>
@@ -302,6 +308,85 @@ export const ACT_COLUMNS: readonly ListColumn<Act>[] = [
 ];
 
 export const actName = (act: Pick<Act, 'code' | 'label'>): string => `${act.code} — ${act.label}`;
+
+// --- AMO reimbursement rules (EF-64, D-60) ------------------------------------------------
+
+/** Organisms a rule may target (never « Aucune couverture »), labelled as on the patient file
+ * (EF-63: OTHER is « Assurance privée »). */
+export const RULE_ORGANISMS = ORGANISM_ENUM;
+export const organismLabel = (organism: OrganismEnum): string =>
+  fr.pages.patients.coverages[organism];
+
+/** 0 to 100 with 2 decimals at most, « , » or « . » (same bounds as the server). */
+export const RATE_PATTERN = /^(?:100(?:[.,]0{1,2})?|\d{1,2}(?:[.,]\d{1,2})?)$/;
+
+export type RuleVerification = 'toVerify' | 'checked';
+export const RULE_VERIFICATIONS: Readonly<Record<RuleVerification, StatusOption>> = {
+  toVerify: { label: text.rules.verification.toVerify, tone: 'warning' },
+  checked: { label: text.rules.verification.checked, tone: 'success' },
+};
+export const ruleVerification = (rule: Pick<ReimbursementRule, 'to_verify'>): RuleVerification =>
+  rule.to_verify ? 'toVerify' : 'checked';
+
+const ORGANISM_PREFIX = 'organism:';
+const TO_VERIFY = 'to-verify';
+export const RULE_FILTERS: readonly FilterOption[] = [
+  { id: TO_VERIFY, label: text.rules.toVerifyFilter, group: text.rules.verifyGroup },
+  ...RULE_ORGANISMS.map((organism) => ({
+    id: ORGANISM_PREFIX + organism,
+    label: organismLabel(organism),
+    group: text.rules.organismGroup,
+    exclusive: true,
+  })),
+  ...STATUS_FILTERS,
+];
+
+export function rulesListParams(state: ListState): SettingsReimbursementRulesList$Params {
+  const params: SettingsReimbursementRulesList$Params = baseParams(state);
+  const organism = lastValue(state.filters, ORGANISM_PREFIX, RULE_ORGANISMS);
+  const status = lastValue(state.filters, STATUS_PREFIX, ['active', 'inactive'] as const);
+  if (organism) params.organism = organism;
+  if (status) params.status = status;
+  if (state.filters.includes(TO_VERIFY)) params.to_verify = true;
+  return params;
+}
+
+export const ruleName = (rule: Pick<ReimbursementRule, 'act_code' | 'organism'>): string =>
+  `${rule.act_code} — ${organismLabel(rule.organism)}`;
+
+export const RULE_COLUMNS: readonly ListColumn<ReimbursementRule>[] = [
+  {
+    key: 'act',
+    label: text.rules.columns.act,
+    value: (row) => `${row.act_code} — ${row.act_label}`,
+  },
+  {
+    key: 'organism',
+    label: text.rules.columns.organism,
+    value: (row) => organismLabel(row.organism),
+  },
+  { key: 'base', label: text.rules.columns.base, type: 'money' },
+  { key: 'rate', label: text.rules.columns.rate, value: (row) => formatPercent(row.rate) },
+  {
+    key: 'ald_rate',
+    label: text.rules.columns.aldRate,
+    value: (row) => formatPercent(row.ald_rate),
+  },
+  {
+    key: 'verification',
+    label: text.rules.columns.verification,
+    type: 'status',
+    statuses: RULE_VERIFICATIONS,
+    value: ruleVerification,
+  },
+  {
+    key: 'status',
+    label: text.rules.columns.status,
+    type: 'status',
+    statuses: ACTIVE_STATUSES,
+    value: activeStatus,
+  },
+];
 
 // --- Doctors (D-09, EF-62) -------------------------------------------------------------------
 

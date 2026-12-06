@@ -23,6 +23,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 
 from django.contrib.auth import password_validation
@@ -44,6 +45,7 @@ from settings_app.models import (
     ClosureKind,
     DoctorProfile,
     OpeningHours,
+    ReimbursementRule,
 )
 
 SEED = 2025
@@ -223,6 +225,22 @@ def seed_settings(users: dict[str, User], report: SeedReport) -> None:
             values={"label": label, "price": price, "is_active": True},
             new_id=stable_id("act", code),
         )
+    for code, base in data.REIMBURSEMENT_BASES.items():
+        for organism, (rate, ald_rate) in data.REIMBURSEMENT_RATES.items():
+            _sync(
+                ReimbursementRule,
+                report,
+                "règles de remboursement",
+                lookup={"act": acts[code], "organism": organism},
+                values={
+                    "base": base,
+                    "rate": rate if base else Decimal("0.00"),
+                    "ald_rate": ald_rate if base else Decimal("0.00"),
+                    "to_verify": True,
+                    "is_active": True,
+                },
+                new_id=stable_id("reimbursement-rule", f"{code}:{organism}"),
+            )
     for label, duration, color, act_code in data.APPOINTMENT_TYPES:
         _sync(
             AppointmentType,
