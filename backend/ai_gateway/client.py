@@ -30,12 +30,15 @@ AUDIO_CONTENT_TYPE: Final = "application/octet-stream"
 UNAVAILABLE: Final = "ai_unavailable"
 TIMEOUT: Final = "ai_timeout"
 INVALID_OUTPUT: Final = "ai_invalid_output"
+BUSY: Final = "ai_busy"
 
 # Error codes of the ai-service that Django passes on as they are (T-33, T-51).
 _PASSED_ON: Final = {
     UNAVAILABLE: AICallResult.UNAVAILABLE,
     TIMEOUT: AICallResult.TIMEOUT,
     INVALID_OUTPUT: AICallResult.INVALID_OUTPUT,
+    # D-61: one generation at a time on the local model; the doctor retries in a moment.
+    BUSY: AICallResult.BUSY,
     # Dictation: the recording itself is refused (T-51); the doctor records again.
     "audio_empty": AICallResult.INVALID_INPUT,
     "audio_invalid": AICallResult.INVALID_INPUT,

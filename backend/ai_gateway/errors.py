@@ -15,6 +15,11 @@ AI_MESSAGES: Final = {
     "ai_invalid_output": (
         "L’assistant a produit une réponse inexploitable. Vos notes sont conservées, réessayez."
     ),
+    # D-61: one generation at a time on the local model (SOAP draft or record summary).
+    "ai_busy": (
+        "L’assistant traite déjà une autre demande. Vos notes sont conservées, "
+        "réessayez dans un instant."
+    ),
     # Dictation (T-51, IA-10): same wording as the ai-service; the audio is never stored.
     "audio_empty": "L’enregistrement est vide. Dictez à nouveau.",
     "audio_invalid": "L’enregistrement audio est illisible. Dictez à nouveau.",
@@ -26,6 +31,7 @@ AI_STATUS: Final = {
     "ai_unavailable": status.HTTP_503_SERVICE_UNAVAILABLE,
     "ai_timeout": status.HTTP_504_GATEWAY_TIMEOUT,
     "ai_invalid_output": status.HTTP_502_BAD_GATEWAY,
+    "ai_busy": status.HTTP_503_SERVICE_UNAVAILABLE,
     "audio_empty": status.HTTP_400_BAD_REQUEST,
     "audio_invalid": status.HTTP_400_BAD_REQUEST,
     "audio_too_long": status.HTTP_400_BAD_REQUEST,

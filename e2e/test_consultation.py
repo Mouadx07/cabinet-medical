@@ -290,7 +290,9 @@ def test_rg19_accept_two_sections_reject_one_consultation_stays_draft(
     expect(page.locator("#note-anamnesis-tag")).to_have_text("Issu d’un brouillon IA")
     expect(page.locator("#note-plan-tag")).to_have_text("Issu d’un brouillon IA")
     expect(page.locator("#note-diagnosis-tag")).to_have_count(0)
-    expect(panel).to_contain_text("Généré localement sur le serveur du cabinet · qwen2.5:7b")
+    # No model name in the footer (D-61).
+    expect(panel).to_contain_text("Généré localement sur le serveur du cabinet · ")
+    expect(panel).not_to_contain_text("qwen2.5:7b")
 
     # Saved by the autosave, still a draft (IA-03): kept and tagged after a reload.
     expect(page.get_by_test_id("save-indicator")).to_contain_text(

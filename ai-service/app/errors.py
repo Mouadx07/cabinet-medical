@@ -24,6 +24,11 @@ MESSAGES = {
     "ai_invalid_output": (
         "L’assistant a produit une réponse inexploitable. Vos notes sont conservées, réessayez."
     ),
+    # D-61: one generation at a time on the local model.
+    "ai_busy": (
+        "L’assistant traite déjà une autre demande. Vos notes sont conservées, "
+        "réessayez dans un instant."
+    ),
     # Dictation (T-51, IA-10): the audio is never stored.
     "audio_empty": "L’enregistrement est vide. Dictez à nouveau.",
     "audio_invalid": "L’enregistrement audio est illisible. Dictez à nouveau.",

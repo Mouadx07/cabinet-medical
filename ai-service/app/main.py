@@ -6,6 +6,9 @@
 - `POST /v1/soap-draft`: SOAP draft from the doctor's notes (§7.2, §7.3, T-33).
 - `POST /v1/patient-summary`: ≤ 5-sentence record summary with sources (T-52, IA-F3).
 - `POST /v1/transcribe`: French dictation, raw audio body, never stored (T-51, IA-10).
+
+The two generation routes share one slot: while one runs, the other answers 503 `ai_busy`
+at once instead of queuing in Ollama past its deadline (D-61).
 """
 
 import asyncio
@@ -26,6 +29,7 @@ from app.logging_config import configure_logging
 from app.ollama import OllamaClient
 from app.prompts import SOAP_PROMPT_VERSION, SUMMARY_PROMPT_VERSION, load_prompt
 from app.security import require_service_token
+from app.slot import GenerationSlot
 from app.soap import SoapDraftResponse, SoapRequest, generate_soap_draft
 from app.summary import SummaryRequest, SummaryResponse, generate_patient_summary
 from app.transcription import WhisperTranscriber
@@ -53,6 +57,14 @@ def get_transcriber(request: Request) -> WhisperTranscriber:
 
 Transcriber = Annotated[WhisperTranscriber, Depends(get_transcriber)]
 
+
+def get_slot(request: Request) -> GenerationSlot:
+    slot: GenerationSlot = request.app.state.generation_slot
+    return slot
+
+
+Slot = Annotated[GenerationSlot, Depends(get_slot)]
+
 v1 = APIRouter(prefix="/v1", dependencies=[Depends(require_service_token)])
 
 
@@ -63,21 +75,25 @@ async def ping() -> dict[str, str]:
 
 
 @v1.post("/soap-draft")
-async def soap_draft(payload: SoapRequest, request: Request, ollama: Ollama) -> SoapDraftResponse:
+async def soap_draft(
+    payload: SoapRequest, request: Request, ollama: Ollama, slot: Slot
+) -> SoapDraftResponse:
     """Draft only: nothing is saved here; the doctor accepts each section in Django (RG-19)."""
     settings: Settings = request.app.state.settings
     prompt: str = request.app.state.soap_prompt
-    return await generate_soap_draft(ollama, payload, prompt, settings.ai_draft_timeout)
+    async with slot.hold(request.url.path):
+        return await generate_soap_draft(ollama, payload, prompt, settings.ai_draft_timeout)
 
 
 @v1.post("/patient-summary")
 async def patient_summary(
-    payload: SummaryRequest, request: Request, ollama: Ollama
+    payload: SummaryRequest, request: Request, ollama: Ollama, slot: Slot
 ) -> SummaryResponse:
     """Draft only, read by the doctor: nothing is saved anywhere (IA-F3, RG-19)."""
     settings: Settings = request.app.state.settings
     prompt: str = request.app.state.summary_prompt
-    return await generate_patient_summary(ollama, payload, prompt, settings.ai_draft_timeout)
+    async with slot.hold(request.url.path):
+        return await generate_patient_summary(ollama, payload, prompt, settings.ai_draft_timeout)
 
 
 async def _read_audio(request: Request, limit: int) -> bytes:
@@ -184,6 +200,8 @@ def create_app(settings: Settings) -> FastAPI:
     )
     app.state.settings = settings
     app.state.transcriber = WhisperTranscriber(settings)
+    # One Ollama generation at a time, SOAP draft and summary alike (D-61).
+    app.state.generation_slot = GenerationSlot()
     # Loaded once; a missing prompt file stops the service from starting.
     app.state.soap_prompt = load_prompt(SOAP_PROMPT_VERSION)
     app.state.summary_prompt = load_prompt(SUMMARY_PROMPT_VERSION)

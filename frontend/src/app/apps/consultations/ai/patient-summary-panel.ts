@@ -26,6 +26,7 @@ import {
 } from '../../../ui/buttons/button-classes';
 import { formatDate } from '../../../ui/format/format';
 import { consultationUrl } from '../consultations.model';
+import { AiActivity } from './ai-activity';
 import { durationLabel } from './soap-draft.model';
 
 const summary = fr.pages.consultations.summary;
@@ -91,7 +92,7 @@ type Phase = 'idle' | 'pending' | 'error' | 'done';
       @if (current.model) {
         <p data-testid="summary-footer" class="flex items-start gap-1.5 text-12 text-text-muted">
           <svg lucideLock [size]="13" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
-          {{ text.local(current.model, current.consultations_count, duration()) }}
+          {{ text.local(current.consultations_count, duration()) }}
         </p>
       }
     } @else if (phase() !== 'pending') {
@@ -137,6 +138,7 @@ type Phase = 'idle' | 'pending' | 'error' | 'done';
           type="button"
           data-testid="summary-retry"
           [class]="secondaryClass + ' self-start'"
+          [disabled]="draftRunning()"
           (click)="generate()"
         >
           <svg lucideRotateCw [size]="14" aria-hidden="true"></svg>{{ text.retry }}
@@ -148,15 +150,24 @@ type Phase = 'idle' | 'pending' | 'error' | 'done';
           {{ message }}
         </p>
       }
-      <button
-        type="button"
-        data-testid="summary-generate"
-        [class]="(response() ? secondaryClass : primaryClass) + ' self-start'"
-        (click)="generate()"
-      >
-        <svg lucideFileText [size]="15" aria-hidden="true"></svg>
-        {{ response() ? text.regenerate : text.generate }}
-      </button>
+      <div class="flex flex-col gap-1">
+        <button
+          type="button"
+          data-testid="summary-generate"
+          [class]="(response() ? secondaryClass : primaryClass) + ' self-start'"
+          [disabled]="draftRunning()"
+          [attr.aria-describedby]="draftRunning() ? 'summary-busy' : null"
+          (click)="generate()"
+        >
+          <svg lucideFileText [size]="15" aria-hidden="true"></svg>
+          {{ response() ? text.regenerate : text.generate }}
+        </button>
+        @if (draftRunning()) {
+          <p id="summary-busy" data-testid="summary-busy" class="text-12 text-text-muted">
+            {{ text.busy }}
+          </p>
+        }
+      </div>
     }
   `,
 })
@@ -172,6 +183,7 @@ export class PatientSummaryPanel implements OnDestroy {
 
   private readonly api = inject(Api);
   private readonly http = inject(HttpClient);
+  private readonly activity = inject(AiActivity);
 
   protected readonly phase = signal<Phase>('idle');
   protected readonly response = signal<PatientSummaryResponse | null>(null);
@@ -184,6 +196,8 @@ export class PatientSummaryPanel implements OnDestroy {
 
   protected readonly sentences = computed(() => this.response()?.sentences ?? []);
   protected readonly duration = computed(() => durationLabel(this.durationMs()));
+  /** The SOAP draft holds the local model: one generation at a time (D-61). */
+  protected readonly draftRunning = computed(() => this.activity.running() === 'draft');
 
   ngOnDestroy(): void {
     this.stopRequest();
@@ -191,8 +205,9 @@ export class PatientSummaryPanel implements OnDestroy {
 
   /** « Générer la synthèse » / « Réessayer » (IA-F3). */
   generate(): void {
-    if (this.phase() === 'pending') return;
+    if (this.phase() === 'pending' || this.draftRunning()) return;
     this.stopRequest();
+    this.activity.start('summary');
     this.phase.set('pending');
     this.error.set(null);
     this.notice.set(null);
@@ -250,5 +265,6 @@ export class PatientSummaryPanel implements OnDestroy {
     this.request = null;
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
+    this.activity.stop('summary');
   }
 }

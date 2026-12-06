@@ -270,7 +270,7 @@ def test_iaf3_invalid_answer_is_a_controlled_error(doctor, consultation, history
 @respx.mock
 @pytest.mark.parametrize(
     ("status", "code"),
-    [(503, "ai_unavailable"), (504, "ai_timeout"), (502, "ai_invalid_output")],
+    [(503, "ai_unavailable"), (504, "ai_timeout"), (502, "ai_invalid_output"), (503, "ai_busy")],
 )
 def test_ia04_summary_service_errors_are_passed_on(doctor, consultation, history, status, code):
     respx.post(SUMMARY_URL).mock(
@@ -281,6 +281,25 @@ def test_ia04_summary_service_errors_are_passed_on(doctor, consultation, history
 
     assert response.status_code == status
     assert response.json()["code"] == code
+
+
+@respx.mock
+def test_d61_summary_while_another_generation_runs_is_busy_and_traced(
+    doctor, consultation, history
+):
+    respx.post(SUMMARY_URL).mock(
+        return_value=httpx.Response(503, json={"code": "ai_busy", "message": "…", "fields": {}})
+    )
+
+    response = _post(doctor, consultation)
+
+    assert response.status_code == 503
+    assert response.json()["message"] == (
+        "L’assistant traite déjà une autre demande. Vos notes sont conservées, "
+        "réessayez dans un instant."
+    )
+    call = AICall.objects.get()
+    assert (call.feature, call.result) == ("patient_summary", AICallResult.BUSY)
 
 
 @respx.mock

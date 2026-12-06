@@ -215,6 +215,7 @@ class ConsultationViewSet(
             "la consultation : le médecin accepte chaque section ensuite (IA-03). 10 appels "
             "par minute et par utilisateur (IA-08, sinon 429 `throttled`). Erreurs contrôlées "
             "(IA-04) : 503 `ai_unavailable`, 504 `ai_timeout`, 502 `ai_invalid_output` ; "
+            "503 `ai_busy` quand une autre génération est en cours (D-61) ; "
             "409 `patient_sex_unsupported`."
         ),
         request=SoapDraftNotesSerializer,
@@ -253,7 +254,8 @@ class ConsultationViewSet(
             "en lecture seule : rien n’est enregistré (RG-19). Sans consultation finalisée, "
             "le modèle n’est pas appelé et `sentences` est vide. 10 appels par minute et par "
             "utilisateur (IA-08, sinon 429 `throttled`). Erreurs contrôlées (IA-04) : 503 "
-            "`ai_unavailable`, 504 `ai_timeout`, 502 `ai_invalid_output` ; 409 "
+            "`ai_unavailable`, 504 `ai_timeout`, 502 `ai_invalid_output` ; 503 `ai_busy` "
+            "quand une autre génération est en cours (D-61) ; 409 "
             "`patient_sex_unsupported`."
         ),
         request=None,

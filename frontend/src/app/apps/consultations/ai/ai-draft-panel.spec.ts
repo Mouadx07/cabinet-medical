@@ -9,6 +9,7 @@ import { fr } from '../../../i18n/fr';
 import { shellProviders, signIn } from '../../../shell/testing/shell-testing';
 import { query } from '../../../testing/dom';
 import { CONSULTATION_ID } from '../testing/consultation-fixtures';
+import { AiActivity } from './ai-activity';
 import { AcceptedSection, AiDraftPanel } from './ai-draft-panel';
 import { aSoapDraft, aSoapDraftResponse } from './testing/soap-draft-fixtures';
 
@@ -101,7 +102,8 @@ describe('AiDraftPanel (IA-F1, IA-03, IA-04, IA-06, RG-19, D-42)', () => {
     expect(el('ai-warnings').textContent).toContain('« MAPA ? »');
     expect(el('ai-progress').textContent).toContain('0 / 4 acceptée');
     expect(el('ai-footer').textContent).toMatch(
-      /Généré localement sur le serveur du cabinet · qwen2\.5:7b · [\d,]+ s · aucune donnée identifiante envoyée/,
+      // No model name or other technical words in the footer (D-61).
+      /^\s*Généré localement sur le serveur du cabinet · [\d,]+ s · aucune donnée identifiante envoyée\s*$/,
     );
   });
 
@@ -250,5 +252,39 @@ describe('AiDraftPanel (IA-F1, IA-03, IA-04, IA-06, RG-19, D-42)', () => {
     (await generate()).flush(aSoapDraftResponse());
     await done();
     expect(el('ai-section-plan').dataset['state']).toBe('pending');
+  });
+
+  it('test_d61_generate_waits_while_the_record_summary_runs', async () => {
+    await setup();
+    const activity = TestBed.inject(AiActivity);
+    activity.start('summary');
+    await done();
+
+    const button = el<HTMLButtonElement>('ai-generate');
+    expect(button.disabled).toBe(true);
+    expect(el('ai-busy').textContent).toContain(ai.busy);
+    expect(button.getAttribute('aria-describedby')).toBe('ai-busy');
+    button.click();
+    backend.expectNone({ method: 'POST', url: URL });
+
+    activity.stop('summary');
+    await done();
+    expect(el<HTMLButtonElement>('ai-generate').disabled).toBe(false);
+    expect(has('ai-busy')).toBe(false);
+  });
+
+  it('test_d61_draft_holds_the_assistant_until_it_ends_or_is_cancelled', async () => {
+    await setup();
+    const activity = TestBed.inject(AiActivity);
+    const request = await generate();
+    expect(activity.running()).toBe('draft');
+    request.flush(aSoapDraftResponse());
+    await done();
+    expect(activity.running()).toBeNull();
+
+    await generate();
+    expect(activity.running()).toBe('draft');
+    await click('ai-cancel');
+    expect(activity.running()).toBeNull();
   });
 });
