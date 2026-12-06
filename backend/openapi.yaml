@@ -2034,7 +2034,8 @@ paths:
     get:
       operationId: consultations_list
       description: '25 par page, les plus récentes d’abord. Filtres : patient, médecin,
-        statut.'
+        statut, rendez-vous, période (`date_from`, `date_to`, jours locaux) et `search`
+        (nom, prénom, n° de dossier, CIN ou téléphone du patient).'
       summary: Lister les consultations
       parameters:
       - in: query
@@ -2042,6 +2043,18 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: À partir du jour
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Jusqu’au jour (inclus)
       - in: query
         name: doctor
         schema:
@@ -2058,6 +2071,10 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
       - in: query
         name: status
         schema:
@@ -5705,7 +5722,9 @@ paths:
     get:
       operationId: prescriptions_list
       description: '25 par page, les plus récentes d’abord. Filtres : patient, consultation,
-        médecin, statut. Une ordonnance annulée reste listée avec son motif (RG-17).'
+        médecin, statut, période de création (`date_from`, `date_to`, jours locaux)
+        et `search` (nom, prénom, n° de dossier, CIN ou téléphone du patient). Une
+        ordonnance annulée reste listée avec son motif (RG-17).'
       summary: Lister les ordonnances
       parameters:
       - in: query
@@ -5713,6 +5732,18 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+        description: Créée à partir du jour
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
+        description: Créée jusqu’au jour (inclus)
       - in: query
         name: doctor
         schema:
@@ -5729,6 +5760,10 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
       - in: query
         name: status
         schema:
@@ -9747,6 +9782,10 @@ components:
           type: string
           format: uuid
           readOnly: true
+        patient_detail:
+          allOf:
+          - $ref: '#/components/schemas/ConsultationPatient'
+          readOnly: true
         doctor:
           type: string
           format: uuid
@@ -9887,6 +9926,7 @@ components:
       - finalized_at
       - id
       - patient
+      - patient_detail
       - status
       - updated_at
     ConsultationConflictError:
@@ -9929,6 +9969,32 @@ components:
         appointment:
           type: string
           format: uuid
+    ConsultationPatient:
+      type: object
+      description: 'The patient shown in a consultation list row: id, file number,
+        first and last name.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        file_number:
+          type: string
+          readOnly: true
+          title: N° de dossier
+        first_name:
+          type: string
+          readOnly: true
+          title: Prénom
+        last_name:
+          type: string
+          readOnly: true
+          title: Nom
+      required:
+      - file_number
+      - first_name
+      - id
+      - last_name
     ConsultationStatusEnum:
       enum:
       - draft
@@ -12999,6 +13065,10 @@ components:
           type: string
           format: uuid
           readOnly: true
+        patient_detail:
+          allOf:
+          - $ref: '#/components/schemas/PrescriptionPatient'
+          readOnly: true
         doctor:
           type: string
           format: uuid
@@ -13073,6 +13143,7 @@ components:
       - lines
       - number
       - patient
+      - patient_detail
       - renewed_from
       - status
       - updated_at
@@ -13247,6 +13318,32 @@ components:
           maxLength: 1000
       required:
       - posology
+    PrescriptionPatient:
+      type: object
+      description: 'The patient shown in a prescription list row: id, file number,
+        first and last name.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        file_number:
+          type: string
+          readOnly: true
+          title: N° de dossier
+        first_name:
+          type: string
+          readOnly: true
+          title: Prénom
+        last_name:
+          type: string
+          readOnly: true
+          title: Nom
+      required:
+      - file_number
+      - first_name
+      - id
+      - last_name
     PrescriptionStatusEnum:
       enum:
       - draft

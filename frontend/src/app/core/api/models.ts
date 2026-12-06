@@ -61,6 +61,7 @@ export type { ClosureWriteRequest } from './models/closure-write-request';
 export type { Consultation } from './models/consultation';
 export type { ConsultationConflictError } from './models/consultation-conflict-error';
 export type { ConsultationCreateRequest } from './models/consultation-create-request';
+export type { ConsultationPatient } from './models/consultation-patient';
 export type { ConsultationStatusEnum } from './models/consultation-status-enum';
 export type { CoverageOrganismEnum } from './models/coverage-organism-enum';
 export type { CreditNote } from './models/credit-note';
@@ -184,6 +185,7 @@ export type { PrescriptionConflictError } from './models/prescription-conflict-e
 export type { PrescriptionCreateRequest } from './models/prescription-create-request';
 export type { PrescriptionLine } from './models/prescription-line';
 export type { PrescriptionLineInputRequest } from './models/prescription-line-input-request';
+export type { PrescriptionPatient } from './models/prescription-patient';
 export type { PrescriptionStatusEnum } from './models/prescription-status-enum';
 export type { PrescriptionTemplate } from './models/prescription-template';
 export type { PrescriptionVersionRequest } from './models/prescription-version-request';

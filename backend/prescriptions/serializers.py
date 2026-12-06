@@ -10,6 +10,7 @@ from accounts.models import User
 from common.locking import VersionedModelSerializer
 from common.serializers import RoleFilteredFieldsMixin
 from consultations.models import Consultation
+from patients.models import Patient
 from prescriptions import services
 from prescriptions.models import (
     MAX_DURATION_DAYS,
@@ -139,10 +140,20 @@ class AllergyAlertSerializer(serializers.Serializer):
     matched_on = serializers.ChoiceField(choices=["dci", "class"])
 
 
+class PrescriptionPatientSerializer(serializers.ModelSerializer):
+    """The patient shown in a prescription list row: id, file number, first and last name."""
+
+    class Meta:
+        model = Patient
+        fields: ClassVar[list[str]] = ["id", "file_number", "first_name", "last_name"]
+        read_only_fields = fields
+
+
 class PrescriptionSerializer(RoleFilteredFieldsMixin, VersionedModelSerializer):
     """A prescription with its lines and its current allergy alerts (EF-40)."""
 
     patient = serializers.UUIDField(source="consultation.patient_id", read_only=True)
+    patient_detail = PrescriptionPatientSerializer(source="consultation.patient", read_only=True)
     doctor_name = serializers.SerializerMethodField()
     lines = PrescriptionLineSerializer(many=True, read_only=True)
     allergy_alerts = serializers.SerializerMethodField(
@@ -155,6 +166,7 @@ class PrescriptionSerializer(RoleFilteredFieldsMixin, VersionedModelSerializer):
             "id",
             "consultation",
             "patient",
+            "patient_detail",
             "doctor",
             "doctor_name",
             "status",

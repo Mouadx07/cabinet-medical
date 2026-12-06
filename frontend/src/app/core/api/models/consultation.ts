@@ -3,6 +3,7 @@
 
 import { AbnormalEnum } from '../models/abnormal-enum';
 import { Amendment } from '../models/amendment';
+import { ConsultationPatient } from '../models/consultation-patient';
 import { ConsultationStatusEnum } from '../models/consultation-status-enum';
 
 /**
@@ -33,6 +34,7 @@ export interface Consultation {
   icd10_code?: string;
   id: string;
   patient: string;
+  patient_detail: ConsultationPatient;
   plan?: string;
   spo2?: number | null;
   status: ConsultationStatusEnum;

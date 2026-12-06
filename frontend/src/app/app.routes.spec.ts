@@ -126,6 +126,9 @@ describe('app routes', () => {
       .forEach((req) => req.flush([]));
     // T-41: the Facturation app loads its invoice list and the totals per status.
     backend
+      .match((req) => ['/api/consultations', '/api/prescriptions'].includes(req.url))
+      .forEach((req) => req.flush({ count: 0, next: null, previous: null, results: [] }));
+    backend
       .match((req) => req.url === '/api/invoices')
       .forEach((req) => req.flush({ count: 0, next: null, previous: null, results: [] }));
     backend.match((req) => req.url === '/api/invoices/summary').forEach((req) => req.flush([]));
@@ -200,14 +203,15 @@ describe('app routes', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Patients · MediCAB');
   });
 
-  it('ENF-27 an app still to build renders the app placeholder', async () => {
-    // Agenda, billing (T-41), dashboards (T-43), then audit (T-44) were the example until
-    // built; the consultation list (the app's home) is still to build.
+  it('ENF-27 apps/consultations is lazy-loaded and renders the consultation list', async () => {
+    // Agenda, billing (T-41), dashboards (T-43), audit (T-44), then the consultation and
+    // prescription lists replaced the « en construction » placeholder: no app shows it now.
     await signInAs('MEDECIN');
     const { text } = await navigate('/apps/consultations');
 
     expect(text).toContain(fr.apps.consultations);
-    expect(text).toContain(fr.pages.appPlaceholder.pending);
+    expect(text).toContain(fr.pages.consultations.list.searchLabel);
+    expect(TestBed.inject(Title).getTitle()).toBe('Consultations · MediCAB');
   });
 
   it('test_ef25_agenda_is_lazy_loaded_for_its_roles_and_forbidden_to_admin', async () => {

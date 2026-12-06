@@ -10,6 +10,12 @@ export function aConsultation(overrides: Partial<Consultation> = {}): Consultati
   return {
     id: CONSULTATION_ID,
     patient: PATIENT_ID,
+    patient_detail: {
+      id: PATIENT_ID,
+      file_number: 'P-2026-00012',
+      first_name: 'Youssef',
+      last_name: 'Amrani',
+    },
     doctor: AUTHOR_ID,
     doctor_name: 'Dr Salma Bennani',
     appointment: null,

@@ -3,6 +3,7 @@
 
 import { AllergyAlert } from '../models/allergy-alert';
 import { PrescriptionLine } from '../models/prescription-line';
+import { PrescriptionPatient } from '../models/prescription-patient';
 import { PrescriptionStatusEnum } from '../models/prescription-status-enum';
 
 /**
@@ -24,6 +25,7 @@ export interface Prescription {
   lines: Array<PrescriptionLine>;
   number: string | null;
   patient: string;
+  patient_detail: PrescriptionPatient;
   renewed_from: string | null;
   status: PrescriptionStatusEnum;
   updated_at: string;

@@ -803,3 +803,44 @@ def test_ef39_list_filters_by_patient_and_status(doctor_client, doctor):
 
     assert [row["id"] for row in by_patient["results"]] == [str(mine.pk)]
     assert len(validated["results"]) == 1
+
+
+def test_ef39_list_rows_carry_patient_identity(doctor_client, doctor):
+    patient = PatientFactory.create(first_name="Youssef", last_name="Amrani")
+    PrescriptionFactory.create(
+        consultation=ConsultationFactory.create(doctor=doctor, patient=patient)
+    )
+
+    row = doctor_client.get("/api/prescriptions").json()["results"][0]
+
+    assert row["patient_detail"] == {
+        "id": str(patient.pk),
+        "file_number": patient.file_number,
+        "first_name": "Youssef",
+        "last_name": "Amrani",
+    }
+
+
+def test_ef15_prescription_list_searches_patient_name(doctor_client, doctor):
+    patient = PatientFactory.create(first_name="Hélène", last_name="Bennani")
+    found = PrescriptionFactory.create(
+        consultation=ConsultationFactory.create(doctor=doctor, patient=patient)
+    )
+    PrescriptionFactory.create(consultation=ConsultationFactory.create(doctor=doctor))
+
+    rows = doctor_client.get("/api/prescriptions", {"search": "HELENE"}).json()["results"]
+
+    assert [row["id"] for row in rows] == [str(found.pk)]
+
+
+def test_ef39_prescription_list_filters_by_creation_day(doctor_client, doctor):
+    today = PrescriptionFactory.create(consultation=ConsultationFactory.create(doctor=doctor))
+    old = PrescriptionFactory.create(consultation=ConsultationFactory.create(doctor=doctor))
+    Prescription.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=40))
+    day = timezone.localdate().isoformat()
+
+    rows = doctor_client.get("/api/prescriptions", {"date_from": day, "date_to": day}).json()[
+        "results"
+    ]
+
+    assert [row["id"] for row in rows] == [str(today.pk)]

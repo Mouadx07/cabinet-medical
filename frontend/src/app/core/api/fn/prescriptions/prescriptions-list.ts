@@ -11,6 +11,16 @@ import { PaginatedPrescriptionList } from '../../models/paginated-prescription-l
 
 export interface PrescriptionsList$Params {
   consultation?: string;
+
+/**
+ * Créée à partir du jour
+ */
+  date_from?: string;
+
+/**
+ * Créée jusqu’au jour (inclus)
+ */
+  date_to?: string;
   doctor?: string;
 
 /**
@@ -18,6 +28,7 @@ export interface PrescriptionsList$Params {
  */
   page?: number;
   patient?: string;
+  search?: string;
 
 /**
  * * `draft` - Brouillon
@@ -31,9 +42,12 @@ export function prescriptionsList(http: HttpClient, rootUrl: string, params?: Pr
   const rb = new RequestBuilder(rootUrl, prescriptionsList.PATH, 'get');
   if (params) {
     rb.query('consultation', params.consultation, {});
+    rb.query('date_from', params.date_from, {});
+    rb.query('date_to', params.date_to, {});
     rb.query('doctor', params.doctor, {});
     rb.query('page', params.page, {});
     rb.query('patient', params.patient, {});
+    rb.query('search', params.search, {});
     rb.query('status', params.status, {});
   }
 

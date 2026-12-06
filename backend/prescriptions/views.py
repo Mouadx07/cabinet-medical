@@ -87,7 +87,9 @@ def _payload(view: Any, serializer_class: Any) -> dict[str, Any]:
         operation_id="prescriptions_list",
         summary="Lister les ordonnances",
         description="25 par page, les plus récentes d’abord. Filtres : patient, consultation, "
-        "médecin, statut. Une ordonnance annulée reste listée avec son motif (RG-17).",
+        "médecin, statut, période de création (`date_from`, `date_to`, jours locaux) et "
+        "`search` (nom, prénom, n° de dossier, CIN ou téléphone du patient). Une ordonnance "
+        "annulée reste listée avec son motif (RG-17).",
         responses={200: PrescriptionSerializer(many=True), **QUERY_ERRORS},
     ),
     retrieve=extend_schema(
