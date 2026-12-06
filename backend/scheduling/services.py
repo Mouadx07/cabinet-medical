@@ -14,7 +14,7 @@ from collections.abc import Callable, Iterable
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import OuterRef, Q, QuerySet, Subquery
 from django.utils import timezone
 from rest_framework import serializers
@@ -45,6 +45,7 @@ SUGGESTION_HORIZON_DAYS = 30  # D-49
 BOOKING_HORIZON_DAYS = 365  # D-57: the last bookable local day is today + 365
 CALENDAR_MAX_DAYS = 42  # D-48
 CALENDAR_MAX_ROWS = 2000  # D-48
+DEADLOCK_RETRIES = 3  # CA-03: a booking that loses a deadlock is written again (409 then)
 
 # Cahier §6.7, exactly. Planifié → Arrivé goes through Confirmé (two recorded transitions).
 TRANSITIONS: dict[str, frozenset[str]] = {
@@ -235,6 +236,11 @@ def _check_slot(
         raise refuse(reason.value, UNAVAILABLE_MESSAGES[reason])
 
 
+def _is_deadlock(exc: OperationalError) -> bool:
+    """PostgreSQL `deadlock_detected` (SQLSTATE 40P01), from the driver error."""
+    return getattr(exc.__cause__, "sqlstate", None) == "40P01"
+
+
 def _constraint_name(exc: IntegrityError) -> str | None:
     diag = getattr(exc.__cause__, "diag", None)
     return getattr(diag, "constraint_name", None)
@@ -250,23 +256,34 @@ def _write_or_conflict[T](
     exclude_id: Any,
 ) -> T:
     """Run `write` in a savepoint; an overlap refused by the database (RG-08, RG-11) becomes
-    a 409 with the next free slots (EF-27)."""
-    try:
-        with transaction.atomic():
-            return write()
-    except IntegrityError as exc:
-        constraint = _constraint_name(exc)
-        if constraint not in OVERLAP_MESSAGES:
-            raise
-        raise _slot_refused(
-            "slot_conflict",
-            OVERLAP_MESSAGES[constraint],
-            doctor_id=doctor_id,
-            patient_id=patient_id,
-            start=start,
-            duration=duration,
-            exclude_id=exclude_id,
-        ) from exc
+    a 409 with the next free slots (EF-27).
+
+    CA-03: bookings racing for one slot may deadlock while PostgreSQL checks the exclusion
+    constraints (each waits for the other's uncommitted row). The victim's savepoint is rolled
+    back and the write runs again: it then meets the committed winner, hence the 409, never a
+    500. Other database errors are not retried.
+    """
+    for attempt in range(DEADLOCK_RETRIES + 1):
+        try:
+            with transaction.atomic():
+                return write()
+        except OperationalError as exc:
+            if not _is_deadlock(exc) or attempt == DEADLOCK_RETRIES:
+                raise
+        except IntegrityError as exc:
+            constraint = _constraint_name(exc)
+            if constraint not in OVERLAP_MESSAGES:
+                raise
+            raise _slot_refused(
+                "slot_conflict",
+                OVERLAP_MESSAGES[constraint],
+                doctor_id=doctor_id,
+                patient_id=patient_id,
+                start=start,
+                duration=duration,
+                exclude_id=exclude_id,
+            ) from exc
+    raise AssertionError("unreachable: the last attempt returns or raises")
 
 
 def _record(
