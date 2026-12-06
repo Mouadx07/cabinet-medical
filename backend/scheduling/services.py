@@ -20,7 +20,7 @@ from typing import Any
 from django.conf import settings
 from django.core.mail import send_mail
 from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import F, OuterRef, Q, QuerySet, Subquery
+from django.db.models import F, OuterRef, Prefetch, Q, QuerySet, Subquery
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -533,6 +533,46 @@ def with_billing(queryset: QuerySet[Any]) -> QuerySet[Any]:
         billing_invoice_id=Subquery(latest.values("pk")[:1]),
         billing_invoice_number=Subquery(latest.values("number")[:1]),
         billing_invoice_status=Subquery(latest.values("status")[:1]),
+    )
+
+
+# The columns a calendar row shows (`CalendarAppointmentSerializer`): the rest of the
+# appointment, of its doctor and of its type is not read (T-58, ENF-11).
+CALENDAR_COLUMNS = (
+    "id",
+    "patient_id",
+    "doctor_id",
+    "type_id",
+    "start",
+    "end",
+    "reason",
+    "status",
+    "cancel_reason",
+    "arrived_at",
+    "called_at",
+    "created_at",
+    "updated_at",
+    "version",
+    "doctor__first_name",
+    "doctor__last_name",
+    "doctor__email",
+    "type__label",
+    "type__color",
+)
+
+
+def calendar_rows(queryset: QuerySet[Any], limit: int) -> list[Appointment]:
+    """The calendar's appointments (at most `limit`) by start then doctor, with their
+    billing summary (`with_billing`), doctor and type, in two queries. The patients are read
+    by primary key in the second one: joined, the planner hash-joins the whole patients
+    table for a week of appointments (T-58, ENF-11)."""
+    patients = Patient.objects.only("id", "file_number", "first_name", "last_name")
+    return list(
+        with_billing(queryset)
+        .select_related("doctor", "type")
+        .only(*CALENDAR_COLUMNS)
+        .prefetch_related(Prefetch("patient", queryset=patients))
+        .order_by("start", "doctor_id")[:limit]
     )
 
 

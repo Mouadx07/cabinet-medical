@@ -79,8 +79,11 @@ class Patient(BaseModel):
         ordering = ["last_name", "first_name", "file_number"]
         indexes = [
             models.Index(fields=["birth_date"], name="patient_birth_date_idx"),
+            # The list order (EF-17, active files by default): the page is read off this index
+            # (T-58, ENF-11), no sort of the whole table.
             models.Index(
-                fields=["status", "last_name", "first_name"], name="patient_status_name_idx"
+                fields=["status", "last_name", "first_name", "file_number"],
+                name="patient_status_sort_idx",
             ),
             GinIndex(
                 fields=["search_text"], name="patient_search_trgm_idx", opclasses=["gin_trgm_ops"]

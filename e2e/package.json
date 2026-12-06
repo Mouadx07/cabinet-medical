@@ -1,9 +1,10 @@
 {
   "name": "medicab-e2e",
   "private": true,
-  "description": "axe-core for the Playwright (Python) accessibility checks (T-47, CA-12). Exact pin.",
+  "description": "axe-core for the Playwright (Python) accessibility checks (T-47, CA-12) and Lighthouse CI (T-58, ENF-17). Exact pins.",
   "license": "UNLICENSED",
   "devDependencies": {
+    "@lhci/cli": "0.16.1",
     "axe-core": "4.14.1"
   }
 }

@@ -4,6 +4,8 @@ from collections.abc import Callable
 from datetime import time, timedelta
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils.dateparse import parse_datetime
 from rest_framework.test import APIClient
 
@@ -183,6 +185,61 @@ def test_ef25_availability_reports_open_busy_and_closed_days(
         "closed_reason": "doctor_on_leave",
         "busy": [],
     }
+
+
+def test_enf11_availability_reads_the_range_in_constant_queries(
+    client_for: Client, secretary: User, doctor: User, django_assert_max_num_queries
+) -> None:
+    """T-58: closures, opening hours and appointments are read once for the whole range, not
+    once per day (it was 5 queries a day: 34 for a week, 210 for 42 days)."""
+    open_clinic(start=time(9), end=time(18), break_start=time(13))
+    first = future_day()
+    last = first + timedelta(days=41)
+    for offset in range(0, 42, 3):
+        day = first + timedelta(days=offset)
+        AppointmentFactory.create(doctor=doctor, start=at(10, day=day), end=at(10, 30, day=day))
+    ClosureFactory.create(kind=ClosureKind.LEAVE, start_date=last, end_date=last, doctor=doctor)
+    api = client_for(secretary)
+
+    with django_assert_max_num_queries(8):
+        response = api.get(f"/api/agenda/availability?doctor={doctor.pk}&start={first}&end={last}")
+
+    days = response.json()["days"]
+    assert len(days) == 42
+    assert sum(len(d["busy"]) for d in days) == 14
+    assert days[-1]["closed_reason"] == "doctor_on_leave"
+
+
+def test_enf11_calendar_reads_its_patients_by_key_not_by_a_join(
+    client_for: Client, secretary: User, doctor: User
+) -> None:
+    """T-58: joined, the planner hash-joined the whole patients table (10 000 files) for a
+    week of appointments; the page's patients are read by primary key instead."""
+    day = future_day()
+    booked = [
+        AppointmentFactory.create(doctor=doctor, start=at(h, day=day), end=at(h, 20, day=day))
+        for h in range(8, 14)
+    ]
+    api = client_for(secretary)
+
+    with CaptureQueriesContext(connection) as queries:
+        response = api.get(f"/api/appointments/calendar?start={day}&end={day}")
+
+    rows = {row["id"]: row for row in response.json()}
+    for appointment in booked:
+        patient = rows[str(appointment.pk)]["patient"]
+        assert patient == {
+            "id": str(appointment.patient.pk),
+            "file_number": appointment.patient.file_number,
+            "first_name": appointment.patient.first_name,
+            "last_name": appointment.patient.last_name,
+        }
+    calendar = [q["sql"] for q in queries if 'FROM "scheduling_appointment"' in q["sql"]]
+    assert len(calendar) == 1
+    assert '"patients_patient"' not in calendar[0].split("FROM", 1)[1].split("WHERE", 1)[0]
+    patients = [q["sql"] for q in queries if 'FROM "patients_patient"' in q["sql"]]
+    assert len(patients) == 1
+    assert '"patients_patient"."id") IN' in patients[0]
 
 
 def test_ef25_availability_requires_doctor_and_bounded_range(

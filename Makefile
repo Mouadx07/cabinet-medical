@@ -49,7 +49,7 @@ COMPOSE := docker compose -f compose.yaml $(GPU_COMPOSE)
 COMPOSE_DEV := docker compose -f compose.yaml -f infra/compose/dev.yml $(GPU_COMPOSE)
 
 .DEFAULT_GOAL := help
-.PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-task check-stamp eval-ai eval-dictation backup restore hooks reminders
+.PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-task check-stamp eval-ai eval-dictation backup restore hooks reminders perf-up perf lighthouse
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -179,6 +179,27 @@ e2e-venv: ## Create e2e/.venv with Playwright and its Chromium, and install axe-
 e2e: ## Playwright end-to-end + axe-core against the running stack
 	cd e2e && E2E_BASE_URL=$(E2E_BASE_URL) $(VENV_PY) -m pytest
 	@sh scripts/check-stamp.sh e2e
+
+# T-58 (cahier §8.3, CA-11): performance. The perf stack is the production stack on its own
+# PostgreSQL volume (infra/compose/perf.yml), loaded with the demo seed and the perf dataset
+# (10 000 patients, 50 000 appointments, 30 000 consultations); `make up` switches back to the
+# demo volume. `make perf`: k6, 20 API users + 2 browser users, thresholds ENF-11 to ENF-14 and
+# ENF-16 (e2e/perf/load.js). `make lighthouse`: Lighthouse CI, ENF-17 (e2e/perf/lighthouse.py).
+COMPOSE_PERF := docker compose -f compose.yaml -f infra/compose/perf.yml $(GPU_COMPOSE)
+K6_IMAGE ?= grafana/k6:1.8.3-with-browser
+DURATION ?= 3m
+perf-up: env ## Perf stack (own DB volume) with the demo seed and the perf dataset (cahier §8.3)
+	@mkdir -p backups
+	$(COMPOSE_PERF) up -d --build --wait --remove-orphans
+	$(if $(SEED_TODAY),SEED_TODAY=$(SEED_TODAY) ,)$(COMPOSE_PERF) run --rm --no-deps backend python manage.py seed --reset
+	$(if $(SEED_TODAY),SEED_TODAY=$(SEED_TODAY) ,)$(COMPOSE_PERF) run --rm --no-deps backend python manage.py seed_perf
+	@echo "Pile de performance : https://localhost (make up pour revenir aux données de démonstration)"
+
+perf: ## k6 load test on the perf stack: ENF-11..14, ENF-16 thresholds (DURATION=3m) -> docs/reports/perf-k6.json
+	ROOT="$(CURDIR)" K6_IMAGE=$(K6_IMAGE) DURATION=$(DURATION) sh scripts/perf.sh
+
+lighthouse: ## Lighthouse CI on the running stack: ENF-17 scores (median of 3 runs per screen)
+	cd e2e && E2E_BASE_URL=$(E2E_BASE_URL) $(VENV_PY) perf/lighthouse.py
 
 # ENF-29: OpenAPI schema exported from Django, Angular client generated from it (ng-openapi-gen).
 # Both are committed; `api-client-check` (in `make check` and CI) fails if they are stale.

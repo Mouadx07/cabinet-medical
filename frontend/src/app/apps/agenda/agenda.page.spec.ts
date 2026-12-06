@@ -161,6 +161,20 @@ describe('AgendaPage (EF-25 → EF-29, RG-26, D-08, D-10, D-48, §9.4)', () => {
     expect(query<HTMLSelectElement>(root, '[data-testid="doctor-filter"]').value).toBe(DOCTOR_ID);
   });
 
+  it('test_enf14_the_url_period_is_asked_for_once_without_waiting_for_the_calendar', async () => {
+    // T-58: the page asks for the month of the URL itself; the calendar, once drawn, reports
+    // the same range and nothing is asked for a second time (`backend.verify`).
+    await open('SECRETAIRE', `mode=month&date=2025-07-14&doctor=${DOCTOR_ID}`);
+
+    const request = calendarRequest();
+    expect(request.request.params.get('start')).toBe('2025-06-30');
+    expect(request.request.params.get('end')).toBe('2025-08-03');
+    request.flush([anAppointment()]);
+    backend.expectOne((req) => req.url === '/api/agenda/availability').flush({ days: [OPEN_DAY] });
+    await done();
+    expect(calendar().mode()).toBe('month');
+  });
+
   it('test_ef25_all_doctors_greys_only_what_no_doctor_works_and_names_the_doctor', async () => {
     await open('SECRETAIRE', 'mode=week&date=2025-07-14&doctor=all');
     const request = calendarRequest();

@@ -56,6 +56,9 @@ backups/
 
 # --- AI evaluation outputs ---
 ai-service/eval/out/
+# T-58: k6 and Lighthouse CI working folders (the reports land in docs/reports/)
+e2e/perf/out/
+.lighthouseci/
 
 # --- OS / IDE ---
 .DS_Store
