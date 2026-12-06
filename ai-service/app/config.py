@@ -12,6 +12,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MAX_DOWN_DETECTION_TIMEOUT = 2.0
 
+# Whisper models benchmarked by `make eval-dictation` (D-62); any other name is refused at
+# start-up instead of failing the download in the background.
+WhisperModelName = Literal["small", "medium", "large-v3-turbo"]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="", case_sensitive=False, extra="ignore")
@@ -33,7 +37,8 @@ class Settings(BaseSettings):
     # Dictation (T-51, IA-10, M-15): faster-whisper, French. `auto` picks CUDA when ctranslate2
     # sees an NVIDIA GPU, otherwise the CPU (the reference machine has no GPU, cahier §7.4).
     ai_device: Literal["auto", "cpu", "cuda"] = "auto"
-    whisper_model: str = "small"
+    # `WHISPER_MODEL` in .env; the ai-service downloads the chosen one into the volume (D-59).
+    whisper_model: WhisperModelName = "small"
     # Named volume (D-59): downloaded once in the background, then used offline.
     whisper_model_dir: str = "/models/whisper"
     whisper_prefetch: bool = True

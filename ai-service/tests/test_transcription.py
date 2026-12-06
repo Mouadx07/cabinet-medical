@@ -27,6 +27,7 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.errors import ServiceError
 from app.main import create_app
+from app.prompts import load_prompt
 from app.transcription import (
     COMPLETE_MARKER,
     SAMPLE_RATE,
@@ -122,6 +123,7 @@ def ready_settings(tmp_path: Path, **overrides: Any) -> Settings:
     values: dict[str, Any] = {
         "ai_service_token": TEST_TOKEN,
         "ai_device": "cpu",
+        "whisper_model": "small",
         "whisper_model_dir": str(model_dir),
         "whisper_prefetch": False,
         **overrides,
@@ -474,6 +476,58 @@ def test_ia07_transcription_logs_never_contain_text(tmp_path, auth, capsys, capl
     assert '"audio_seconds": 1.0' in logged
     assert "céphalées" not in logged.lower()
     assert all("céphalées" not in r.getMessage().lower() for r in caplog.records)
+
+
+def test_ia07_transcription_logs_carry_the_prompt_version(tmp_path, auth, capsys):
+    settings = ready_settings(tmp_path)
+    transcriber = WhisperTranscriber(settings, model_factory=FakeFactory(FakeModel(["Texte"])))
+
+    with client_with(settings, transcriber) as client:
+        client.post("/v1/transcribe", content=wav_bytes(1), headers={**OCTET, **auth})
+
+    logged = capsys.readouterr().out
+    assert '"prompt_version": "dictation_v1"' in logged
+    assert "amlodipine" not in logged  # the prompt text itself is never logged
+
+
+# Accuracy options (D-62) ----------------------------------------------------------------
+
+
+def test_d62_transcription_is_primed_with_the_french_medical_prompt(ready, auth, model):
+    response = ready.post("/v1/transcribe", content=wav_bytes(1), headers={**OCTET, **auth})
+
+    assert response.status_code == 200
+    options = model.calls[0]
+    assert options["initial_prompt"] == load_prompt("dictation_v1", extension="txt")
+    assert options["condition_on_previous_text"] is False
+    assert options["vad_filter"] is True
+    assert options["beam_size"] == 5
+
+
+def test_d62_empty_prompt_sends_no_initial_prompt(tmp_path, auth, model):
+    settings = ready_settings(tmp_path)
+    transcriber = WhisperTranscriber(settings, model_factory=FakeFactory(model), prompt="")
+
+    with client_with(settings, transcriber) as client:
+        client.post("/v1/transcribe", content=wav_bytes(1), headers={**OCTET, **auth})
+
+    assert model.calls[0]["initial_prompt"] is None
+
+
+@pytest.mark.parametrize("name", ["medium", "large-v3-turbo"])
+def test_d62_chosen_model_is_read_from_its_own_volume_folder(tmp_path, name):
+    settings = Settings(
+        ai_service_token=TEST_TOKEN, whisper_model=name, whisper_model_dir=str(tmp_path)
+    )
+
+    transcriber = WhisperTranscriber(settings)
+
+    assert transcriber.model_name == f"faster-whisper-{name}"
+    statuses = [transcriber.status]
+    (tmp_path / name).mkdir()
+    (tmp_path / name / COMPLETE_MARKER).touch()
+    statuses.append(transcriber.status)
+    assert statuses == ["missing", "ready"]
 
 
 # Model download (D-59) ------------------------------------------------------------------

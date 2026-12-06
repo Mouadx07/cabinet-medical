@@ -1,0 +1,27 @@
+[
+  {
+    "id": "d01",
+    "theme": "Constantes et abréviations",
+    "text": "Patiente de 58 ans suivie pour HTA. TA à 15/9, FC à 88 par minute, SpO2 à 97 %, IMC à 31. Céphalées occipitales le matin depuis deux semaines, pas de troubles visuels."
+  },
+  {
+    "id": "d02",
+    "theme": "Prescription",
+    "text": "Je prescris amlodipine 10 mg, un comprimé le matin, et bisoprolol 2,5 mg, un comprimé le soir, pendant trois mois. Contrôle de la tension par MAPA avant la prochaine consultation."
+  },
+  {
+    "id": "d03",
+    "theme": "Examen clinique",
+    "text": "Auscultation cardiaque : souffle systolique au foyer aortique. Auscultation pulmonaire : crépitants aux deux bases. Œdèmes des membres inférieurs prenant le godet, dyspnée d'effort."
+  },
+  {
+    "id": "d04",
+    "theme": "Bilan biologique",
+    "text": "Diabète de type 2 sous metformine 1000 mg deux fois par jour, glycémie à jeun à 1,45 g/l. Je demande une NFS, un ionogramme sanguin, une créatininémie avec DFG, une HbA1c, un bilan lipidique et une TSH."
+  },
+  {
+    "id": "d05",
+    "theme": "Pédiatrie, vocabulaire hors prompt",
+    "text": "Enfant de 4 ans, fièvre à 38,7 depuis hier, otalgie droite. Otoscopie : tympan droit bombé et congestif, otite moyenne aiguë. Amoxicilline 80 mg par kilo et par jour en deux prises pendant huit jours, paracétamol si fièvre."
+  }
+]

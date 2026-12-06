@@ -19,6 +19,7 @@ import { silentErrors } from '../../../core/http/http-context';
 import { fr } from '../../../i18n/fr';
 import { SPINNER_CLASS } from '../../../ui/buttons/button-classes';
 import {
+  DICTATION_AUDIO_CONSTRAINTS,
   DICTATION_BITS_PER_SECOND,
   DICTATION_MAX_SECONDS,
   clockLabel,
@@ -182,7 +183,7 @@ export class DictationButton implements OnDestroy {
     this.notice.set(null);
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: DICTATION_AUDIO_CONSTRAINTS });
     } catch (failure: unknown) {
       this.phase.set('idle');
       this.error.set(micMessage(failure));

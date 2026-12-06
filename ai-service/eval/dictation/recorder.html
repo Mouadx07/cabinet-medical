@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dictées de test</title>
+    <style>
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #1f2933;
+        background: #fff;
+      }
+      li {
+        margin-bottom: 1.25rem;
+      }
+      blockquote {
+        margin: 0.25rem 0 0.5rem;
+        padding: 0.5rem 0.75rem;
+        border-left: 3px solid #8899aa;
+        background: #f4f6f8;
+      }
+      button {
+        font: inherit;
+        padding: 0.25rem 0.75rem;
+        margin-right: 0.5rem;
+      }
+      .rec {
+        color: #b42318;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Dictées de test (make eval-dictation)</h1>
+    <p>
+      Même capture que le bouton « Dicter » de MediCAB : mono, annulation d’écho, réduction de
+      bruit, gain automatique, Opus 32 kbit/s. Chaque bouton « Arrêter » télécharge
+      <code>dNN.webm</code> ; déplacez les cinq fichiers dans
+      <code>ai-service/eval/dictation/</code>. Rien n’est envoyé sur le réseau.
+    </p>
+    <ol id="cases"></ol>
+    <script>
+      // Same text as cases.json (a test keeps README.md, cases.json and this page in sync).
+      const CASES = [
+        [
+          'd01',
+          'Patiente de 58 ans suivie pour HTA. TA à 15/9, FC à 88 par minute, SpO2 à 97 %, IMC à 31. Céphalées occipitales le matin depuis deux semaines, pas de troubles visuels.',
+        ],
+        [
+          'd02',
+          'Je prescris amlodipine 10 mg, un comprimé le matin, et bisoprolol 2,5 mg, un comprimé le soir, pendant trois mois. Contrôle de la tension par MAPA avant la prochaine consultation.',
+        ],
+        [
+          'd03',
+          "Auscultation cardiaque : souffle systolique au foyer aortique. Auscultation pulmonaire : crépitants aux deux bases. Œdèmes des membres inférieurs prenant le godet, dyspnée d'effort.",
+        ],
+        [
+          'd04',
+          'Diabète de type 2 sous metformine 1000 mg deux fois par jour, glycémie à jeun à 1,45 g/l. Je demande une NFS, un ionogramme sanguin, une créatininémie avec DFG, une HbA1c, un bilan lipidique et une TSH.',
+        ],
+        [
+          'd05',
+          'Enfant de 4 ans, fièvre à 38,7 depuis hier, otalgie droite. Otoscopie : tympan droit bombé et congestif, otite moyenne aiguë. Amoxicilline 80 mg par kilo et par jour en deux prises pendant huit jours, paracétamol si fièvre.',
+        ],
+      ];
+      const CONSTRAINTS = {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      };
+      let current = null;
+
+      function save(id, chunks) {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob(chunks, { type: 'audio/webm' }));
+        link.download = `${id}.webm`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      async function start(id, status) {
+        if (current) return;
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: CONSTRAINTS });
+        const chunks = [];
+        const recorder = new MediaRecorder(stream, {
+          mimeType: 'audio/webm;codecs=opus',
+          audioBitsPerSecond: 32000,
+        });
+        recorder.ondataavailable = (event) => event.data.size > 0 && chunks.push(event.data);
+        recorder.onstop = () => {
+          stream.getTracks().forEach((track) => track.stop());
+          save(id, chunks);
+          status.textContent = `${id}.webm téléchargé`;
+          status.className = '';
+          current = null;
+        };
+        recorder.start();
+        current = recorder;
+        status.textContent = '● Enregistrement…';
+        status.className = 'rec';
+      }
+
+      const list = document.getElementById('cases');
+      for (const [id, text] of CASES) {
+        const item = document.createElement('li');
+        const quote = document.createElement('blockquote');
+        quote.textContent = text;
+        const record = document.createElement('button');
+        record.textContent = `Enregistrer ${id}`;
+        const stop = document.createElement('button');
+        stop.textContent = 'Arrêter';
+        const status = document.createElement('span');
+        record.onclick = () => start(id, status).catch((e) => (status.textContent = String(e)));
+        stop.onclick = () => current && current.stop();
+        item.append(`${id}`, quote, record, stop, status);
+        list.append(item);
+      }
+    </script>
+  </body>
+</html>

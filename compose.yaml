@@ -127,6 +127,7 @@ services:
       AI_DRAFT_TIMEOUT: ${AI_DRAFT_TIMEOUT:-120}
       # Dictation (T-51, D-59): `auto` = CUDA when the container sees an NVIDIA GPU (only
       # with infra/compose/gpu.yml, added by `make up` when nvidia-smi works), else CPU.
+      # WHISPER_MODEL: small | medium | large-v3-turbo, chosen with `make eval-dictation` (D-62).
       AI_DEVICE: ${AI_DEVICE:-auto}
       WHISPER_MODEL: ${WHISPER_MODEL:-small}
     # Whisper model, downloaded once at first start, then used offline (D-59).
