@@ -160,6 +160,48 @@ class Act(BaseModel):
         return f"{self.code} — {self.label}"
 
 
+RATE_RANGE = [MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))]
+
+
+class ReimbursementRule(BaseModel):
+    """How an organism reimburses an act (EF-64, M-14, §11 Règle de remboursement, D-60).
+
+    The simulation reimburses `rate` % (or `ald_rate` % for an ALD patient) of the act's price,
+    capped at `base` (the reference tariff), per unit. Default rules are flagged `to_verify`
+    (« À vérifier auprès de l’ANAM ») until the Responsable has checked them. A rule is
+    deactivated, never deleted. Nothing here is clinical (D-11).
+    """
+
+    act = models.ForeignKey(Act, on_delete=models.PROTECT, related_name="reimbursement_rules")
+    organism = models.CharField(max_length=16)
+    base = models.DecimalField(max_digits=10, decimal_places=2)
+    rate = models.DecimalField(max_digits=5, decimal_places=2, validators=RATE_RANGE)
+    ald_rate = models.DecimalField(max_digits=5, decimal_places=2, validators=RATE_RANGE)
+    to_verify = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["act__code", "organism"]
+        constraints = [
+            models.UniqueConstraint(fields=["act", "organism"], name="rule_act_organism_uniq"),
+            models.CheckConstraint(
+                condition=Q(organism__in=["CNSS", "CNOPS", "AMO_TADAMON", "OTHER"]),
+                name="rule_organism_valid",
+            ),
+            models.CheckConstraint(condition=Q(base__gte=Decimal("0")), name="rule_base_gte_0"),
+            models.CheckConstraint(
+                condition=Q(rate__gte=Decimal("0"))
+                & Q(rate__lte=Decimal("100"))
+                & Q(ald_rate__gte=Decimal("0"))
+                & Q(ald_rate__lte=Decimal("100")),
+                name="rule_rates_range",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.organism} — {self.act_id}"
+
+
 class AppointmentColor(models.TextChoices):
     """Colour of an appointment type: one of the tile tones of docs/ui-identity.md (D-42),
     rendered with design tokens, never a hex value."""

@@ -9,6 +9,9 @@ import {
   dayErrors,
   doctorLabel,
   durationValidator,
+  RATE_PATTERN,
+  ruleName,
+  rulesListParams,
   toApiDecimal,
   toApiTime,
   toInputDecimal,
@@ -39,13 +42,14 @@ describe('settings model (EF-45, EF-60, EF-61, D-02)', () => {
     }
   });
 
-  it('T-24 settings app has its six menus', () => {
+  it('T-24 T-53 settings app has its seven menus', () => {
     expect(appById('settings')?.menus.map((menu) => menu.path)).toEqual([
       '/apps/settings',
       '/apps/settings/horaires',
       '/apps/settings/fermetures',
       '/apps/settings/types-rendez-vous',
       '/apps/settings/actes',
+      '/apps/settings/remboursements',
       '/apps/settings/medecins',
     ]);
   });
@@ -106,6 +110,28 @@ describe('settings model (EF-45, EF-60, EF-61, D-02)', () => {
       status: 'inactive',
     });
     expect(typesListParams(state({ search: ['ctrl'] }))).toEqual({ page: 1, search: 'ctrl' });
+  });
+
+  it('test_ef64_rules_list_query_and_name', () => {
+    expect(
+      rulesListParams(
+        state({ search: ['cs'], filters: ['to-verify', 'organism:CNSS', 'organism:OTHER'] }),
+      ),
+    ).toEqual({ page: 1, search: 'cs', organism: 'OTHER', to_verify: true });
+    expect(rulesListParams(state({ filters: ['status:active'] }))).toEqual({
+      page: 1,
+      status: 'active',
+    });
+    expect(ruleName({ act_code: 'CS', organism: 'OTHER' })).toBe('CS — Assurance privée');
+  });
+
+  it('test_ef64_rate_pattern_accepts_0_to_100_with_2_decimals', () => {
+    for (const valid of ['0', '70', '72,5', '99.99', '100', '100,00']) {
+      expect(RATE_PATTERN.test(valid)).toBe(true);
+    }
+    for (const invalid of ['100,01', '101', '-1', '7,555', 'abc', '']) {
+      expect(RATE_PATTERN.test(invalid)).toBe(false);
+    }
   });
 
   it('test_ef60_closure_without_doctor_concerns_the_whole_clinic', () => {

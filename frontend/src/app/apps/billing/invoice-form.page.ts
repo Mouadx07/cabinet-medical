@@ -31,6 +31,7 @@ import {
   invoicesCreate,
   invoicesIssue,
   invoicesPartialUpdate,
+  invoicesCareSheet,
   invoicesPdf,
   invoicesRetrieve,
   patientsList,
@@ -84,6 +85,7 @@ import {
   toCents,
   toInputMoney,
 } from './billing.model';
+import { AmoSimulationPanel } from './amo-simulation-panel';
 import { CreditNoteWizard } from './credit-note-wizard';
 import { PaymentDialog } from './payment-dialog';
 
@@ -143,6 +145,7 @@ const CREDIT_COLUMNS: readonly ListColumn<CreditNote>[] = [
 @Component({
   selector: 'mc-invoice-form-page',
   imports: [
+    AmoSimulationPanel,
     Autocomplete,
     CreditNoteWizard,
     FormField,
@@ -461,6 +464,17 @@ const CREDIT_COLUMNS: readonly ListColumn<CreditNote>[] = [
       }
 
       @if (invoice(); as current) {
+        @if (canSimulate()) {
+          <mc-amo-simulation-panel
+            [invoiceId]="current.id"
+            [version]="current.version"
+            [printable]="!!current.number && current.status !== 'cancelled'"
+            (careSheet)="printCareSheet(current)"
+          />
+        }
+      }
+
+      @if (invoice(); as current) {
         @if (current.number) {
           <section class="flex flex-col gap-3" data-testid="payments">
             <h2 class="text-15 font-bold text-text">{{ text.payments.heading }}</h2>
@@ -621,6 +635,13 @@ export class InvoiceFormPage implements HasUnsavedChanges {
       canIssueCreditNote(this.role()) &&
       !!invoice?.number &&
       (toCents(creditable(invoice)) ?? 0) > 0
+    );
+  });
+  /** EF-64, D-60: doctor and secretary only (organism and registration number, D-10). */
+  protected readonly canSimulate = computed(() => {
+    const invoice = this.invoice();
+    return (
+      canManageBilling(this.role()) && !!invoice && !invoice.is_archived && invoice.lines.length > 0
     );
   });
   protected readonly steps = computed(() => statusSteps(this.invoice()?.status ?? 'draft'));
@@ -1026,6 +1047,16 @@ export class InvoiceFormPage implements HasUnsavedChanges {
       name: invoiceName(invoice),
       fileName: `${invoice.number}.pdf`,
       load: () => this.api.invoke(invoicesPdf, { id }, silentErrors()),
+    });
+  }
+
+  /** EF-65: the care sheet pre-filled from the consultation and the invoice (audited). */
+  protected printCareSheet(invoice: Invoice): void {
+    const id = invoice.id;
+    this.pdf.set({
+      name: text.amo.careSheetName(invoice.number ?? ''),
+      fileName: `feuille-de-soins-${invoice.number ?? ''}.pdf`,
+      load: () => this.api.invoke(invoicesCareSheet, { id }, silentErrors()),
     });
   }
 

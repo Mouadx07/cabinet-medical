@@ -20,6 +20,7 @@ from settings_app.models import (
     Closure,
     DoctorProfile,
     OpeningHours,
+    ReimbursementRule,
 )
 
 ACT_IN_USE = (
@@ -186,6 +187,40 @@ def delete_act(actor: User, act: Act) -> None:
             act.delete()
     except (ProtectedError, RestrictedError) as exc:
         raise ConflictError("act_in_use", ACT_IN_USE) from exc
+
+
+# --- Reimbursement rules (EF-64, D-60) --------------------------------------------------------
+
+
+DUPLICATE_RULE = "Une règle existe déjà pour cet acte et cet organisme : modifiez-la."
+
+
+def _duplicate() -> BusinessRuleError:
+    """Two writers raced past the serializer's check: the unique constraint decided."""
+    return BusinessRuleError(
+        "duplicate_rule", DUPLICATE_RULE, fields={"organism": [DUPLICATE_RULE]}
+    )
+
+
+def create_rule(actor: User, **data: Any) -> ReimbursementRule:
+    try:
+        with transaction.atomic():
+            return ReimbursementRule.objects.create(
+                created_by=_stamp(actor), updated_by=_stamp(actor), **data
+            )
+    except IntegrityError as exc:
+        raise _duplicate() from exc
+
+
+def update_rule(
+    actor: User, rule: ReimbursementRule, version: int, **data: Any
+) -> ReimbursementRule:
+    """Version-checked (RG-26). A rule is deactivated, never deleted (RG-27)."""
+    try:
+        with transaction.atomic():
+            return update_with_version(rule, version, actor, **data)
+    except IntegrityError as exc:
+        raise _duplicate() from exc
 
 
 # --- Doctor profiles (D-09, EF-62) -----------------------------------------------------------

@@ -12,7 +12,8 @@ import { ActsListPage } from './acts-list.page';
 import { AppointmentTypesListPage } from './appointment-types-list.page';
 import { ClosuresListPage } from './closures-list.page';
 import { DoctorsListPage } from './doctors-list.page';
-import { aClosure, aDoctor, aPage, aType, anAct } from './testing/settings-fixtures';
+import { ReimbursementRulesListPage } from './reimbursement-rules-list.page';
+import { aClosure, aDoctor, aPage, aRule, aType, anAct } from './testing/settings-fixtures';
 
 const text = fr.pages.settings;
 
@@ -62,6 +63,15 @@ const CASES: ListCase[] = [
     rows: [aDoctor({ inpe: '123456789' })],
     cell: '123456789',
     empty: text.doctors.emptyTitle,
+  },
+  {
+    name: 'EF-64 reimbursement rules',
+    page: ReimbursementRulesListPage,
+    path: 'apps/settings/remboursements',
+    api: '/api/settings/reimbursement-rules',
+    rows: [aRule()],
+    cell: text.rules.verification.toVerify,
+    empty: text.rules.emptyTitle,
   },
 ];
 

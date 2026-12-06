@@ -6,18 +6,28 @@ import { todayIso } from '../patients/patients.model';
 import { aPatient } from '../patients/testing/patients-fixtures';
 import { PageHarness } from '../settings/testing/page-harness';
 import { InvoiceFormPage } from './invoice-form.page';
-import { ACTS, aPayment, anInvoice, anIssuedInvoice } from './testing/billing-fixtures';
+import {
+  ACTS,
+  aPayment,
+  aSimulation,
+  anInvoice,
+  anIssuedInvoice,
+} from './testing/billing-fixtures';
 
 const text = fr.pages.billing;
 const PATIENT = '11111111-2222-3333-4444-555555555555';
 const ID = anInvoice().id;
 const ONE = `/api/invoices/${ID}`;
+const SIMULATION = `${ONE}/amo-simulation`;
 
 describe('InvoiceFormPage (EF-46 → EF-49, RG-20 → RG-26)', () => {
   let page: PageHarness<InvoiceFormPage>;
 
   afterEach(() => {
     document.body.querySelectorAll('.cdk-overlay-container').forEach((node) => node.remove());
+    // The AMO panel (EF-64) loads its simulation for every saved invoice with lines: tests
+    // that do not look at it answer it here.
+    page.backend.match(SIMULATION).forEach((request) => request.flush(aSimulation()));
     page.verify();
     vi.unstubAllGlobals();
   });
@@ -332,6 +342,97 @@ describe('InvoiceFormPage (EF-46 → EF-49, RG-20 → RG-26)', () => {
     expect(has('invoice-pay')).toBe(false);
     expect(has('invoice-credit')).toBe(true);
     expect(has('form-save')).toBe(false);
+  });
+
+  // --- AMO simulation and care sheet (EF-64, EF-65, D-60) ---------------------------------
+
+  it('test_ef64_simulation_panel_shows_reimbursed_and_patient_parts', async () => {
+    await open(anInvoice());
+    page.backend.expectOne(SIMULATION).flush(aSimulation());
+    await page.done();
+    expect(el('amo-coverage').textContent).toContain('123456789');
+    expect(el('amo-reimbursed').textContent?.trim()).toBe(formatMoney('56.00'));
+    expect(el('amo-patient-part').textContent?.trim()).toBe(formatMoney('144.00'));
+    expect(el('amo-panel').textContent).toContain('70 %');
+    expect(el('amo-notice').textContent?.trim()).toBe(text.amo.toVerify);
+    expect(has('care-sheet')).toBe(false); // a draft has no care sheet
+  });
+
+  it('test_ef64_missing_rule_and_no_coverage_notices', async () => {
+    await open(anInvoice());
+    const missing = aSimulation({ to_verify: false, reimbursed: '0.00', patient_part: '200.00' });
+    missing.lines = [
+      { ...missing.lines[0], base: null, rate: null, reimbursed: '0.00', rule_missing: true },
+    ];
+    page.backend.expectOne(SIMULATION).flush(missing);
+    await page.done();
+    expect(el('amo-notice').textContent?.trim()).toBe(text.amo.missingRule);
+    expect(el('amo-panel').textContent).toContain(text.amo.noRule);
+  });
+
+  it('test_ef64_simulation_load_error_offers_retry', async () => {
+    await open(anInvoice());
+    page.backend
+      .expectOne(SIMULATION)
+      .flush({ code: 'server_error', message: 'x' }, { status: 500, statusText: 'Error' });
+    await page.done();
+    expect(el('amo-panel').textContent).toContain(text.amo.loadError);
+    const retry = [...el('amo-panel').querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('Réessayer'),
+    );
+    retry?.click();
+    await page.done();
+    page.backend.expectOne(SIMULATION).flush(aSimulation());
+    await page.done();
+    expect(el('amo-patient-part').textContent?.trim()).toBe(formatMoney('144.00'));
+  });
+
+  it('test_ef64_simulation_hidden_for_responsable', async () => {
+    await open(anIssuedInvoice(), 'RESPONSABLE');
+    page.backend.expectNone(SIMULATION);
+    expect(has('amo-panel')).toBe(false);
+    expect(has('care-sheet')).toBe(false);
+  });
+
+  it('test_ef65_uncovered_patient_has_no_care_sheet', async () => {
+    await open(anIssuedInvoice());
+    page.backend.expectOne(SIMULATION).flush(
+      aSimulation({
+        organism: 'NONE',
+        organism_label: 'Aucune couverture',
+        registration_number: '',
+        to_verify: false,
+        reimbursed: '0.00',
+        patient_part: '200.00',
+      }),
+    );
+    await page.done();
+    expect(el('amo-notice').textContent?.trim()).toBe(text.amo.noCoverage);
+    expect(has('care-sheet')).toBe(false);
+  });
+
+  it('test_ef65_care_sheet_pdf_of_an_issued_invoice', async () => {
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() }),
+    );
+    await open(anIssuedInvoice());
+    page.backend.expectOne(SIMULATION).flush(aSimulation());
+    await page.done();
+    expect(el('care-sheet').textContent?.trim()).toBe(text.actions.careSheet);
+    await click('care-sheet');
+    page.backend
+      .expectOne(`${ONE}/care-sheet`)
+      .flush(new Blob(['%PDF'], { type: 'application/pdf' }));
+    await page.done();
+    expect(has('pdf-frame')).toBe(true);
+  });
+
+  it('test_ef65_cancelled_invoice_has_no_care_sheet', async () => {
+    await open(anIssuedInvoice({ status: 'cancelled', status_label: 'Annulée' }));
+    page.backend.expectOne(SIMULATION).flush(aSimulation());
+    await page.done();
+    expect(has('care-sheet')).toBe(false);
   });
 
   it('test_s3_2_responsable_sees_a_draft_read_only', async () => {

@@ -52,6 +52,26 @@ ACTS = [
     ("GLY", "Glycémie capillaire", Decimal("40.00")),
 ]
 
+# EF-64, D-60: default AMO rules, all « À vérifier auprès de l’ANAM ». Base = approximate
+# reference tariff of one unit, in MAD (0 = not reimbursed); rates in % (normal, ALD).
+REIMBURSEMENT_BASES = {
+    "CS": Decimal("80.00"),
+    "PV": Decimal("80.00"),
+    "CTRL": Decimal("80.00"),
+    "VD": Decimal("120.00"),
+    "ECG": Decimal("100.00"),
+    "PANS": Decimal("30.00"),
+    "INJ": Decimal("20.00"),
+    "SUT": Decimal("150.00"),
+    "CERT": Decimal("0.00"),
+    "GLY": Decimal("20.00"),
+}
+REIMBURSEMENT_RATES = {
+    "CNSS": (Decimal("70.00"), Decimal("100.00")),
+    "CNOPS": (Decimal("80.00"), Decimal("100.00")),
+    "AMO_TADAMON": (Decimal("70.00"), Decimal("100.00")),
+}
+
 # EF-61 types (preloaded by settings_app 0002) with their demo default act.
 APPOINTMENT_TYPES = [
     ("Première visite", 30, "indigo", "PV"),

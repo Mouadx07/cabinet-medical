@@ -7,7 +7,7 @@
  * * `CNSS` - CNSS
  * * `CNOPS` - CNOPS
  * * `AMO_TADAMON` - AMO Tadamon
- * * `OTHER` - Autre organisme
+ * * `OTHER` - Assurance privée
  */
 export type CoverageOrganismEnum = 'NONE' | 'CNSS' | 'CNOPS' | 'AMO_TADAMON' | 'OTHER';
 

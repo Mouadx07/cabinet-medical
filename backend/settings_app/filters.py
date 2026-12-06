@@ -7,7 +7,8 @@ from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from accounts.models import User
-from settings_app.models import Act, AppointmentType, Closure, ClosureKind
+from patients.models import CoverageOrganism
+from settings_app.models import Act, AppointmentType, Closure, ClosureKind, ReimbursementRule
 
 STATUS_CHOICES = [("active", "Actif"), ("inactive", "Inactif")]
 
@@ -85,4 +86,28 @@ class DoctorFilter(django_filters.FilterSet):
             Q(last_name__unaccent__icontains=value)
             | Q(first_name__unaccent__icontains=value)
             | Q(email__icontains=value)
+        )
+
+
+class ReimbursementRuleFilter(django_filters.FilterSet):
+    """EF-64: rules by act (code or label), organism, status and « à vérifier » flag."""
+
+    status = django_filters.ChoiceFilter(choices=STATUS_CHOICES, method=_status)
+    organism = django_filters.ChoiceFilter(
+        choices=[(v, label) for v, label in CoverageOrganism.choices if v != "NONE"]
+    )
+    act = django_filters.UUIDFilter(field_name="act_id")
+    to_verify = django_filters.BooleanFilter(
+        help_text="Règles encore marquées « À vérifier auprès de l’ANAM »."
+    )
+    search = django_filters.CharFilter(method="filter_search")
+
+    class Meta:
+        model = ReimbursementRule
+        fields: list[str] = []
+
+    def filter_search(self, queryset: QuerySet[ReimbursementRule], name: str, value: str) -> Any:
+        value = value.strip()
+        return queryset.filter(
+            Q(act__code__icontains=value) | Q(act__label__unaccent__icontains=value)
         )

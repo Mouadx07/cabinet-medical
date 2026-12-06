@@ -140,7 +140,7 @@ describe('PatientsListPage (EF-14, EF-15, EF-17)', () => {
 
     const columns = [...root.querySelectorAll<HTMLElement>('[data-testid="kanban-column"]')];
     const headings = columns.map((column) => column.querySelector('h2, h3')?.textContent ?? '');
-    ['CNSS', 'CNOPS', 'AMO Tadamon', 'Autre organisme', 'Aucune couverture'].forEach(
+    ['CNSS', 'CNOPS', 'AMO Tadamon', 'Assurance privée', 'Aucune couverture'].forEach(
       (label, index) => expect(headings[index]).toContain(label),
     );
     const cnss = columns[0];

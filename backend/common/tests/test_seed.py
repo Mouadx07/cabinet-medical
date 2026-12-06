@@ -29,6 +29,7 @@ from settings_app.models import (
     ClosureKind,
     DoctorProfile,
     OpeningHours,
+    ReimbursementRule,
 )
 
 pytestmark = pytest.mark.django_db
@@ -51,6 +52,7 @@ SEEDED_MODELS: list[type[Model]] = [
     Closure,
     Act,
     AppointmentType,
+    ReimbursementRule,
     DoctorProfile,
     YearlyCounter,
     Appointment,
@@ -124,6 +126,19 @@ def test_annexe_b_seed_creates_staff_settings_and_200_patients(demo_password: st
     holidays = Closure.objects.filter(kind=ClosureKind.HOLIDAY, is_active=True)
     assert holidays.filter(start_date=date(2026, 11, 18)).exists()
     assert holidays.filter(start_date__year=2027).exists()
+
+
+def test_ef64_seed_default_rules_marked_to_verify(demo_password: str) -> None:
+    seed()
+
+    rules = ReimbursementRule.objects.select_related("act")
+    assert rules.count() == 30  # 10 acts x CNSS, CNOPS, AMO Tadamon (D-60)
+    assert set(rules.values_list("organism", flat=True)) == {"CNSS", "CNOPS", "AMO_TADAMON"}
+    assert all(rule.to_verify and rule.is_active for rule in rules)  # « à vérifier » (EF-64)
+    cs = {rule.organism: rule for rule in rules if rule.act.code == "CS"}
+    assert (cs["CNSS"].base, cs["CNSS"].rate) == (Decimal("80.00"), Decimal("70.00"))
+    assert cs["CNOPS"].rate == Decimal("80.00")
+    assert all(rule.ald_rate == Decimal("100.00") for rule in cs.values())
 
 
 def test_t25_seed_twice_yields_identical_data(demo_password: str) -> None:

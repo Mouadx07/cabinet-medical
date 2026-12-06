@@ -229,3 +229,37 @@ class CashClosingSerializer(serializers.Serializer):
     total_paid = _money()
     total_refunded = _money()
     net = _money()
+
+
+# --- AMO simulation (EF-64, D-60) -------------------------------------------------------------
+
+
+def _rate(**kwargs: Any) -> serializers.DecimalField:
+    return serializers.DecimalField(max_digits=5, decimal_places=2, **kwargs)
+
+
+class AmoSimulationLineSerializer(serializers.Serializer):
+    position = serializers.IntegerField()
+    act_code = serializers.CharField()
+    label = serializers.CharField()  # type: ignore[assignment]  # the act's label, not Field.label
+    quantity = serializers.IntegerField()
+    amount = _money()
+    base = _money(allow_null=True, help_text="Base de remboursement par unité ; null sans règle")
+    rate = _rate(allow_null=True, help_text="Taux appliqué (taux ALD si le patient est en ALD)")
+    reimbursed = _money(help_text="Part remboursée estimée de la ligne")
+    rule_missing = serializers.BooleanField(
+        help_text="Aucune règle active pour cet acte et cet organisme (ou patient sans couverture)"
+    )
+    to_verify = serializers.BooleanField(help_text="Règle « À vérifier auprès de l’ANAM »")
+
+
+class AmoSimulationSerializer(serializers.Serializer):
+    organism = serializers.CharField()
+    organism_label = serializers.CharField()
+    registration_number = serializers.CharField()
+    is_ald = serializers.BooleanField()
+    lines = AmoSimulationLineSerializer(many=True)
+    net_total = _money(help_text="Total de la facture moins les avoirs")
+    reimbursed = _money(help_text="Part remboursée estimée, au plus le total net")
+    patient_part = _money(help_text="Part patient estimée")
+    to_verify = serializers.BooleanField(help_text="Au moins une règle est à vérifier")

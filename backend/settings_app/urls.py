@@ -11,6 +11,11 @@ router.register(
     "api/settings/appointment-types", views.AppointmentTypeViewSet, basename="appointment-type"
 )
 router.register("api/settings/acts", views.ActViewSet, basename="act")
+router.register(
+    "api/settings/reimbursement-rules",
+    views.ReimbursementRuleViewSet,
+    basename="reimbursement-rule",
+)
 router.register("api/settings/doctors", views.DoctorViewSet, basename="doctor")
 
 urlpatterns = [

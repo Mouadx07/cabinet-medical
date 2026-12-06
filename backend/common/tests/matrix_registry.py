@@ -442,6 +442,36 @@ def _new_invoice(owner: User) -> dict[str, Any]:
     }
 
 
+# --- T-53 AMO (EF-64, EF-65, D-60) -----------------------------------------------------------
+
+
+def _rule(owner: User) -> Any:
+    from settings_app.models import ReimbursementRule
+
+    return ReimbursementRule.objects.create(
+        act=_billing_act(), organism="CNSS", base="80.00", rate="70.00", ald_rate="100.00"
+    )
+
+
+def _new_rule(owner: User) -> dict[str, Any]:
+    return {
+        "act": str(_billing_act().pk),
+        "organism": "CNOPS",
+        "base": "80.00",
+        "rate": "80.00",
+        "ald_rate": "100.00",
+    }
+
+
+def _invoice_issued_covered(owner: User) -> Any:
+    from billing import services
+    from patients.tests.factories import PatientFactory
+
+    patient = PatientFactory.create(coverage_organism="CNSS", registration_number="123456789")
+    draft = services.create_draft(None, patient, lines=[{"act": _billing_act()}])
+    return services.issue(None, draft, draft.version)
+
+
 # --- T-46 sweep: the endpoints no earlier task registered (CA-02, ENF-06) ----------------------
 
 
@@ -618,6 +648,21 @@ ENDPOINT_CASES: list[EndpointCase] = [
         make_object=_act,
     ),
     EndpointCase("settings.manage", "delete", "/api/settings/acts/{obj}", make_object=_act),
+    # T-53: AMO reimbursement rules (EF-64, D-60), Responsable only.
+    EndpointCase("settings.manage", "get", "/api/settings/reimbursement-rules"),
+    EndpointCase(
+        "settings.manage", "post", "/api/settings/reimbursement-rules", make_payload=_new_rule
+    ),
+    EndpointCase(
+        "settings.manage", "get", "/api/settings/reimbursement-rules/{obj}", make_object=_rule
+    ),
+    EndpointCase(
+        "settings.manage",
+        "patch",
+        "/api/settings/reimbursement-rules/{obj}",
+        {"rate": "75.00", "version": 1},
+        make_object=_rule,
+    ),
     EndpointCase("settings.manage", "get", "/api/settings/doctors"),
     EndpointCase("settings.manage", "get", "/api/settings/doctors/{obj}", make_object=_account),
     EndpointCase(
@@ -808,6 +853,16 @@ ENDPOINT_CASES: list[EndpointCase] = [
         _invoice_issued,
     ),
     EndpointCase("billing.view", "get", "/api/payments/{obj}/receipt", make_object=_payment),
+    # T-53: AMO simulation and care sheet, doctor and secretary (D-60, D-10).
+    EndpointCase(
+        "billing.manage", "get", "/api/invoices/{obj}/amo-simulation", make_object=_invoice_draft
+    ),
+    EndpointCase(
+        "billing.manage",
+        "get",
+        "/api/invoices/{obj}/care-sheet",
+        make_object=_invoice_issued_covered,
+    ),
     EndpointCase("billing.manage", "get", "/api/billing/acts"),
     EndpointCase(
         "billing.view", "get", "/api/billing/patients/{obj}", make_object=_billing_patient

@@ -4,6 +4,7 @@ import {
   formatDateTime,
   formatMoney,
   formatNumber,
+  formatPercent,
   formatPhone,
   formatTime,
   sumDecimals,
@@ -18,6 +19,12 @@ describe('format (cahier §9.5)', () => {
     expect(formatPhone('')).toBe(EMPTY_VALUE);
     expect(formatPhone(null)).toBe(EMPTY_VALUE);
     expect(formatPhone('12345')).toBe('12345');
+  });
+
+  it('test_ef64_rate_shown_as_french_percent', () => {
+    expect(formatPercent('70.00')).toBe(`70${NBSP}%`);
+    expect(formatPercent('72.50')).toBe(`72,5${NBSP}%`);
+    expect(formatPercent(null)).toBe(EMPTY_VALUE);
   });
 
   it('test_s9_5_money_shows_two_decimals_and_mad', () => {

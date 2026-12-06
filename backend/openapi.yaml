@@ -3516,6 +3516,51 @@ paths:
               schema:
                 $ref: '#/components/schemas/StaleVersionError'
           description: ''
+  /api/invoices/{id}/amo-simulation:
+    get:
+      operationId: invoices_amo_simulation
+      description: 'Calculé à chaque appel avec les règles actuelles (organisme du
+        patient, base, taux ou taux ALD) : part remboursée et part patient estimées,
+        par ligne et au total. Rien n’est enregistré. `to_verify` signale une règle
+        « À vérifier auprès de l’ANAM ».'
+      summary: Simuler le remboursement AMO de la facture (EF-64, D-60)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - invoices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AmoSimulation'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/invoices/{id}/archive:
     post:
       operationId: invoices_archive
@@ -3577,6 +3622,77 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StaleVersionError'
+          description: ''
+  /api/invoices/{id}/care-sheet:
+    get:
+      operationId: invoices_care_sheet
+      description: 'Facture émise et non annulée (409 `invoice_not_issued` / `invoice_cancelled`)
+        d’un patient couvert (409 `patient_not_covered`) : organisme, n° d’immatriculation,
+        ALD, médecin de la consultation, date et actes. Aucune donnée clinique (D-11).
+        Chaque impression est journalisée (EF-57).'
+      summary: Imprimer la feuille de soins pré-remplie (EF-65)
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - pdf
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) facture.
+        required: true
+      tags:
+      - invoices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            application/pdf:
+              schema:
+                $ref: '#/components/schemas/Error'
           description: ''
   /api/invoices/{id}/credit-notes:
     post:
@@ -4065,7 +4181,7 @@ paths:
           * `CNSS` - CNSS
           * `CNOPS` - CNOPS
           * `AMO_TADAMON` - AMO Tadamon
-          * `OTHER` - Autre organisme
+          * `OTHER` - Assurance privée
       - in: query
         name: ordering
         schema:
@@ -7027,6 +7143,220 @@ paths:
               schema:
                 $ref: '#/components/schemas/StaleVersionError'
           description: ''
+  /api/settings/reimbursement-rules:
+    get:
+      operationId: settings_reimbursement_rules_list
+      description: Triées par code d’acte puis organisme, 25 par page.
+      summary: Lister les règles de remboursement AMO (EF-64)
+      parameters:
+      - in: query
+        name: act
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: organism
+        schema:
+          type: string
+          enum:
+          - AMO_TADAMON
+          - CNOPS
+          - CNSS
+          - OTHER
+        description: |-
+          * `CNSS` - CNSS
+          * `CNOPS` - CNOPS
+          * `AMO_TADAMON` - AMO Tadamon
+          * `OTHER` - Assurance privée
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+        description: |-
+          * `active` - Actif
+          * `inactive` - Inactif
+      - in: query
+        name: to_verify
+        schema:
+          type: boolean
+        description: Règles encore marquées « À vérifier auprès de l’ANAM ».
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReimbursementRuleList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: settings_reimbursement_rules_create
+      description: 'Une règle par acte et par organisme (400 sinon) : base en MAD
+        ≥ 0, taux et taux ALD entre 0 et 100 %, case « À vérifier auprès de l’ANAM
+        ».'
+      summary: Créer une règle de remboursement (EF-64, D-60)
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReimbursementRuleWriteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReimbursementRule'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/settings/reimbursement-rules/{id}:
+    get:
+      operationId: settings_reimbursement_rules_retrieve
+      description: Every action of the view is `settings.manage`.
+      summary: Consulter une règle de remboursement
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) reimbursement rule.
+        required: true
+      tags:
+      - settings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReimbursementRule'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    patch:
+      operationId: settings_reimbursement_rules_partial_update
+      description: Every action of the view is `settings.manage`.
+      summary: Modifier, activer ou désactiver une règle de remboursement (EF-64)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: Un(une) Chaîne UUID identifiant ce(cette) reimbursement rule.
+        required: true
+      tags:
+      - settings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedReimbursementRuleWriteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReimbursementRule'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaleVersionError'
+          description: ''
   /api/treatments/{id}:
     get:
       operationId: treatments_retrieve
@@ -7956,6 +8286,99 @@ components:
       required:
       - motive
       - text
+    AmoSimulation:
+      type: object
+      properties:
+        organism:
+          type: string
+        organism_label:
+          type: string
+        registration_number:
+          type: string
+        is_ald:
+          type: boolean
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/AmoSimulationLine'
+        net_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Total de la facture moins les avoirs
+        reimbursed:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Part remboursée estimée, au plus le total net
+        patient_part:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Part patient estimée
+        to_verify:
+          type: boolean
+          description: Au moins une règle est à vérifier
+      required:
+      - is_ald
+      - lines
+      - net_total
+      - organism
+      - organism_label
+      - patient_part
+      - registration_number
+      - reimbursed
+      - to_verify
+    AmoSimulationLine:
+      type: object
+      properties:
+        position:
+          type: integer
+        act_code:
+          type: string
+        label:
+          type: string
+        quantity:
+          type: integer
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        base:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+          description: Base de remboursement par unité ; null sans règle
+        rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+          description: Taux appliqué (taux ALD si le patient est en ALD)
+        reimbursed:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Part remboursée estimée de la ligne
+        rule_missing:
+          type: boolean
+          description: Aucune règle active pour cet acte et cet organisme (ou patient
+            sans couverture)
+        to_verify:
+          type: boolean
+          description: Règle « À vérifier auprès de l’ANAM »
+      required:
+      - act_code
+      - amount
+      - base
+      - label
+      - position
+      - quantity
+      - rate
+      - reimbursed
+      - rule_missing
+      - to_verify
     Antecedent:
       type: object
       description: 'An antecedent (EF-19). Clinical: doctor only (RG-30).'
@@ -9439,7 +9862,7 @@ components:
         * `CNSS` - CNSS
         * `CNOPS` - CNOPS
         * `AMO_TADAMON` - AMO Tadamon
-        * `OTHER` - Autre organisme
+        * `OTHER` - Assurance privée
     CreditNote:
       type: object
       properties:
@@ -10950,6 +11373,18 @@ components:
             $ref: '#/components/schemas/OpeningDayWriteRequest'
       required:
       - days
+    OrganismEnum:
+      enum:
+      - CNSS
+      - CNOPS
+      - AMO_TADAMON
+      - OTHER
+      type: string
+      description: |-
+        * `CNSS` - CNSS
+        * `CNOPS` - CNOPS
+        * `AMO_TADAMON` - AMO Tadamon
+        * `OTHER` - Assurance privée
     PaginatedActList:
       type: object
       required:
@@ -11410,6 +11845,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PrescriptionTemplate'
+    PaginatedReimbursementRuleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReimbursementRule'
     PaginatedTimelineEntryList:
       type: object
       required:
@@ -11889,6 +12347,38 @@ components:
           items:
             $ref: '#/components/schemas/PrescriptionLineInputRequest'
           maxItems: 30
+    PatchedReimbursementRuleWriteRequest:
+      type: object
+      description: '`version` is required when an existing record is updated (RG-26),
+        even in a PATCH.'
+      properties:
+        act:
+          type: string
+          format: uuid
+        organism:
+          $ref: '#/components/schemas/OrganismEnum'
+        base:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Base de remboursement par unité (tarif de référence), en MAD.
+        rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: Taux de remboursement, en %.
+        ald_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: Taux appliqué à un patient en ALD, en %.
+        to_verify:
+          type: boolean
+        is_active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
     PatchedTemplateUpdateRequest:
       type: object
       properties:
@@ -12765,6 +13255,116 @@ components:
       - timeline
       - treatments
       - vitals
+    ReimbursementRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        act:
+          type: string
+          format: uuid
+          readOnly: true
+        act_code:
+          type: string
+          readOnly: true
+        act_label:
+          type: string
+          readOnly: true
+        act_price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        organism:
+          allOf:
+          - $ref: '#/components/schemas/OrganismEnum'
+          readOnly: true
+        organism_label:
+          type: string
+          readOnly: true
+        base:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        ald_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        to_verify:
+          type: boolean
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+      required:
+      - act
+      - act_code
+      - act_label
+      - act_price
+      - ald_rate
+      - base
+      - id
+      - is_active
+      - organism
+      - organism_label
+      - rate
+      - to_verify
+      - updated_at
+      - version
+    ReimbursementRuleWriteRequest:
+      type: object
+      description: '`version` is required when an existing record is updated (RG-26),
+        even in a PATCH.'
+      properties:
+        act:
+          type: string
+          format: uuid
+        organism:
+          $ref: '#/components/schemas/OrganismEnum'
+        base:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          description: Base de remboursement par unité (tarif de référence), en MAD.
+        rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: Taux de remboursement, en %.
+        ald_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          description: Taux appliqué à un patient en ALD, en %.
+        to_verify:
+          type: boolean
+        is_active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - act
+      - ald_rate
+      - base
+      - organism
+      - rate
     RenewRequest:
       type: object
       properties:

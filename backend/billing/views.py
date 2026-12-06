@@ -11,6 +11,8 @@ POST  /api/invoices/<id>/archive           archive a wrong draft (RG-27, D-54)
 POST  /api/invoices/<id>/payments          record a payment (RG-23)
 POST  /api/invoices/<id>/credit-notes      credit note AV-AAAA-NNNNN, refund if overpaid (RG-25)
 GET   /api/invoices/<id>/pdf               PDF of an issued invoice (audited)
+GET   /api/invoices/<id>/amo-simulation    AMO reimbursement simulation (EF-64, D-60)
+GET   /api/invoices/<id>/care-sheet        pre-filled care sheet PDF (EF-65, audited)
 GET   /api/payments/<id>/receipt           receipt PDF of one payment (EF-48, audited)
 GET   /api/billing/acts                    active acts to bill (EF-45)
 GET   /api/billing/patients/<id>           patient balance due and totals (EF-50)
@@ -19,7 +21,8 @@ GET   /api/billing/cash-closing/pdf        the same as a PDF (audited)
 
 Matrix (§3.2): reading → « Voir les factures et paiements » (Responsable: read only);
 drafts, issue, archive, payments → « Créer une facture, enregistrer un paiement »; credit
-notes → « Émettre un avoir ». No DELETE (RG-27).
+notes → « Émettre un avoir ». AMO simulation and care sheet → « Créer une facture, enregistrer
+un paiement » (D-60: they show the organism and registration number, D-10). No DELETE (RG-27).
 """
 
 from collections.abc import Mapping
@@ -38,10 +41,11 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from billing import services
+from billing import amo, services
 from billing.filters import InvoiceFilter
 from billing.models import CreditNote, Invoice, InvoiceLine, Payment
 from billing.serializers import (
+    AmoSimulationSerializer,
     BillingActSerializer,
     CashClosingQuerySerializer,
     CashClosingSerializer,
@@ -132,6 +136,8 @@ class InvoiceViewSet(
         "archive": MANAGE,
         "payments": MANAGE,
         "credit_notes": CREDIT,
+        "amo_simulation": MANAGE,
+        "care_sheet": MANAGE,
     }
 
     def get_queryset(self) -> QuerySet[Invoice]:
@@ -299,6 +305,43 @@ class InvoiceViewSet(
         invoice = self.get_object()
         content = services.print_invoice(request.user, invoice)
         return pdf_response(content, f"{invoice.number}.pdf")
+
+    @extend_schema(
+        operation_id="invoices_amo_simulation",
+        summary="Simuler le remboursement AMO de la facture (EF-64, D-60)",
+        description=(
+            "Calculé à chaque appel avec les règles actuelles (organisme du patient, base, taux "
+            "ou taux ALD) : part remboursée et part patient estimées, par ligne et au total. "
+            "Rien n’est enregistré. `to_verify` signale une règle « À vérifier auprès de "
+            "l’ANAM »."
+        ),
+        responses={200: AmoSimulationSerializer, **OBJECT_ERRORS},
+    )
+    @action(detail=True, methods=["get"], url_path="amo-simulation")
+    def amo_simulation(self, request: Request, pk: Any = None) -> Response:
+        return Response(AmoSimulationSerializer(amo.simulate(self.get_object())).data)
+
+    @extend_schema(
+        operation_id="invoices_care_sheet",
+        summary="Imprimer la feuille de soins pré-remplie (EF-65)",
+        description=(
+            "Facture émise et non annulée (409 `invoice_not_issued` / `invoice_cancelled`) "
+            "d’un patient couvert (409 `patient_not_covered`) : organisme, n° "
+            "d’immatriculation, ALD, médecin de la consultation, date et actes. Aucune donnée "
+            "clinique (D-11). Chaque impression est journalisée (EF-57)."
+        ),
+        responses=PDF_RESPONSES,
+    )
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="care-sheet",
+        renderer_classes=[JSONRenderer, PDFRenderer],
+    )
+    def care_sheet(self, request: Request, pk: Any = None) -> HttpResponse:
+        invoice = self.get_object()
+        content = amo.print_care_sheet(request.user, invoice)
+        return pdf_response(content, f"feuille-de-soins-{invoice.number}.pdf")
 
 
 class PaymentViewSet(viewsets.GenericViewSet[Payment]):

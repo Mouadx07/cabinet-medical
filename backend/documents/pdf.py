@@ -185,6 +185,44 @@ def receipt_pdf(receipt: ReceiptPrint) -> bytes:
     return _render("receipt.html", {"number": receipt["invoice_number"], **context})
 
 
+class CareSheetActPrint(TypedDict):
+    code: str
+    label: str
+    quantity: int
+    amount: Decimal
+
+
+class CareSheetPrint(TypedDict):
+    invoice_number: str
+    issued_at: datetime
+    care_date: date
+    patient: Patient
+    organism: str
+    registration_number: str
+    is_ald: bool
+    doctor_name: str  # empty without a consultation: completed by hand
+    doctor_inpe: str
+    acts: list[CareSheetActPrint]
+    total: Decimal
+
+
+def care_sheet_pdf(sheet: CareSheetPrint) -> bytes:
+    """A care sheet pre-filled from the consultation and the invoice (EF-65, D-60).
+
+    Administrative data only (D-11): no reason, diagnosis or other clinical field. The
+    doctor's signature and stamp are never printed: the doctor signs the paper by hand.
+    """
+    patient = sheet["patient"]
+    context = {
+        **sheet,
+        "number": sheet["invoice_number"],
+        "created_at": timezone.now(),
+        "patient": patient_block(patient),
+        "cin": patient.cin or "",
+    }
+    return _render("care_sheet.html", context)
+
+
 class CashModePrint(TypedDict):
     label: str
     count: int

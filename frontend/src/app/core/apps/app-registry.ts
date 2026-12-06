@@ -96,6 +96,7 @@ export const APP_MENUS: Readonly<Record<AppId, readonly AppMenu[]>> = {
     { label: fr.pages.settings.menus.closures, path: '/apps/settings/fermetures' },
     { label: fr.pages.settings.menus.types, path: '/apps/settings/types-rendez-vous' },
     { label: fr.pages.settings.menus.acts, path: '/apps/settings/actes' },
+    { label: fr.pages.settings.menus.rules, path: '/apps/settings/remboursements' },
     { label: fr.pages.settings.menus.doctors, path: '/apps/settings/medecins' },
   ],
 };
