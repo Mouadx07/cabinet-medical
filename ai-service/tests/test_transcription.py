@@ -421,9 +421,16 @@ async def test_ia04_second_dictation_waits_for_the_first(tmp_path):
 
 @pytest.mark.anyio
 async def test_ia04_waiting_dictation_times_out_within_its_deadline(tmp_path):
-    settings = ready_settings(tmp_path, transcribe_timeout=0.4)
-    model = FakeModel(["texte"], delay=0.3)
-    transcriber = WhisperTranscriber(settings, model_factory=FakeFactory(model))
+    # Deterministic (CI flake, 6 Dec 2026): the real decoder's first call imports faster-whisper
+    # and PyAV, which ate the 0.1 s left to the first dictation. Decode in memory instead, and
+    # leave a wide gap: the first ends at ~0.6 s < 1.0 s; the second would end at ~1.2 s.
+    settings = ready_settings(tmp_path, transcribe_timeout=1.0)
+    model = FakeModel(["texte"], delay=0.6)
+    transcriber = WhisperTranscriber(
+        settings,
+        model_factory=FakeFactory(model),
+        decoder=lambda _source: np.zeros(SAMPLE_RATE, dtype=np.float32),
+    )
     audio = wav_bytes(1)
 
     results = await asyncio.gather(
