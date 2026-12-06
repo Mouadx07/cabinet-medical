@@ -256,7 +256,10 @@ def record_console_errors(page: Page, console_errors: list[str]) -> None:
 
     def record(message: ConsoleMessage) -> None:
         if message.type == "error" and not _is_expected_session_check(message):
-            console_errors.append(message.text)
+            # Chromium's "Failed to load resource" text names no URL: keep it, so a failure
+            # (a network error such as net::ERR_CONNECTION_CLOSED) says which request failed.
+            url = message.location.get("url", "")
+            console_errors.append(f"{message.text} ({url})" if url else message.text)
 
     page.on("console", record)
     page.on("pageerror", lambda error: console_errors.append(str(error)))
