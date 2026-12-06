@@ -37,17 +37,18 @@ make up
 | https://localhost/api/health | État de l’API                                                     |
 | http://127.0.0.1:8025        | Mailpit (e-mails de développement, accessible depuis l’hôte seul) |
 
-Rien d’autre n’est publié (D-28) : PostgreSQL, Redis et le service IA ne sont joignables que sur le réseau interne Docker.
+Rien d’autre n’est publié (D-28) : PostgreSQL, Redis, le service IA et les services Celery (`worker`, `beat`) ne sont joignables que sur le réseau interne Docker.
 
-| Commande    | Effet                                                                                    |
-| ----------- | ---------------------------------------------------------------------------------------- |
-| `make up`   | Construit et lance la pile (images de production)                                        |
-| `make dev`  | Même pile avec rechargement à chaud : Django `runserver`, uvicorn `--reload`, `ng serve` |
-| `make down` | Arrête la pile (les volumes de données sont conservés)                                   |
-| `make logs` | Suit les journaux                                                                        |
-| `make env`  | Crée ou complète `.env` seulement                                                        |
-| `make seed` | Charge les données de démonstration (voir plus bas)                                      |
-| `make help` | Liste toutes les commandes                                                               |
+| Commande         | Effet                                                                                    |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| `make up`        | Construit et lance la pile (images de production)                                        |
+| `make dev`       | Même pile avec rechargement à chaud : Django `runserver`, uvicorn `--reload`, `ng serve` |
+| `make down`      | Arrête la pile (les volumes de données sont conservés)                                   |
+| `make logs`      | Suit les journaux                                                                        |
+| `make env`       | Crée ou complète `.env` seulement                                                        |
+| `make seed`      | Charge les données de démonstration (voir plus bas)                                      |
+| `make reminders` | Envoie tout de suite les rappels e-mail de demain (voir « Rappels e-mail »)              |
+| `make help`      | Liste toutes les commandes                                                               |
 
 **Certificat HTTPS (D-27).** Sans action de votre part, Nginx génère au premier démarrage un certificat auto-signé : le navigateur affiche un avertissement. Pour un certificat reconnu, installer [mkcert](https://github.com/FiloSottile/mkcert) puis :
 
@@ -56,6 +57,12 @@ mkcert -install
 mkcert -cert-file infra/certs/cert.pem -key-file infra/certs/key.pem localhost 127.0.0.1 ::1
 make up
 ```
+
+## Rappels e-mail (EF-66)
+
+Chaque jour à 18 h (heure de Casablanca), le service `beat` (Celery, D-30) lance l’envoi des rappels des rendez-vous du lendemain, exécuté par le service `worker`. Un rappel part seulement si le patient a accepté les rappels (« Accepte les rappels de rendez-vous »), a une adresse e-mail et n’est ni archivé ni fusionné, et si le rendez-vous est « Planifié » ou « Confirmé » (les rendez-vous annulés ne reçoivent rien). Un rendez-vous n’est rappelé qu’une fois pour un même horaire ; s’il est déplacé, le nouvel horaire est rappelé. Le message ne contient jamais le motif de la consultation. Chaque envoi, réussi ou non, est inscrit au journal d’audit (« Rappel de rendez-vous envoyé », acteur « Système »).
+
+En démonstration, les e-mails arrivent dans Mailpit (http://127.0.0.1:8025). Pour ne pas attendre 18 h : `make reminders`.
 
 ## Données de démonstration
 

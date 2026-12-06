@@ -1253,6 +1253,7 @@ paths:
           - prescription.validate
           - record.open
           - record.update
+          - reminder.send
           - user.create
           - user.deactivate
           - user.reactivate
@@ -1288,6 +1289,7 @@ paths:
           * `prescription.cancel` - Annulation d’ordonnance
           * `prescription.allergy_override` - Alerte allergie outrepassée
           * `document.issue` - Émission de document
+          * `reminder.send` - Rappel de rendez-vous envoyé
       - in: query
         name: actor
         schema:
@@ -1393,6 +1395,7 @@ paths:
           - prescription.validate
           - record.open
           - record.update
+          - reminder.send
           - user.create
           - user.deactivate
           - user.reactivate
@@ -9108,6 +9111,7 @@ components:
       - prescription.cancel
       - prescription.allergy_override
       - document.issue
+      - reminder.send
       type: string
       description: |-
         * `login.success` - Connexion réussie
@@ -9138,6 +9142,7 @@ components:
         * `prescription.cancel` - Annulation d’ordonnance
         * `prescription.allergy_override` - Alerte allergie outrepassée
         * `document.issue` - Émission de document
+        * `reminder.send` - Rappel de rendez-vous envoyé
     AuditActor:
       type: object
       properties:

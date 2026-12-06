@@ -24,6 +24,9 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 LOGIN_THROTTLE_RATE = "1000/min"
 # Mails are sent at once so tests read mail.outbox; one test covers the background path.
 MAIL_SEND_IN_BACKGROUND = False
+# Celery tasks run in the calling thread, without a broker (T-56).
+CELERY_TASK_ALWAYS_EAGER = True
+CELERY_BROKER_URL = "memory://"
 
 # Dummy model and endpoints used to test the shared machinery (locking, errors, pagination).
 INSTALLED_APPS = [*INSTALLED_APPS, "tests_support"]

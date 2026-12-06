@@ -39,6 +39,19 @@ services:
     volumes:
       - ./backend:/app
 
+  # Celery (T-56): dev settings and the mounted code, like the backend (restart to reload).
+  worker:
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+    volumes:
+      - ./backend:/app
+
+  beat:
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+    volumes:
+      - ./backend:/app
+
   ai-service:
     environment:
       WATCHFILES_FORCE_POLLING: 'true'

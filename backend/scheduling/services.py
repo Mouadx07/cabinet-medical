@@ -10,16 +10,23 @@ hold even for simultaneous bookings (CA-03): the services only translate the ref
 (RG-09, RG-10) are checked here, before the write, with the same 409 answer.
 """
 
+import logging
+import smtplib
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
+from django.conf import settings
+from django.core.mail import send_mail
 from django.db import IntegrityError, OperationalError, transaction
-from django.db.models import OuterRef, Q, QuerySet, Subquery
+from django.db.models import F, OuterRef, Q, QuerySet, Subquery
 from django.utils import timezone
 from rest_framework import serializers
 
 from accounts.models import Role, User
+from audit import services as audit
+from audit.models import AuditAction, AuditResult
 from common.errors import BusinessRuleError, ConflictError
 from common.locking import StaleVersionError, update_with_version
 from common.permissions_matrix import require_own
@@ -35,6 +42,7 @@ from scheduling.models import (
 from settings_app.availability import MESSAGES as UNAVAILABLE_MESSAGES
 from settings_app.availability import open_intervals, unavailability_reason
 from settings_app.models import MAX_DURATION, MIN_DURATION, AppointmentType
+from settings_app.services import get_clinic
 
 S = AppointmentStatus
 MANAGE = "appointments.manage"
@@ -536,3 +544,119 @@ def busy_intervals(doctor_id: Any, start: datetime, end: datetime) -> list[tuple
         .order_by("start")
         .values_list("start", "end")
     )
+
+
+# --- E-mail reminders (EF-66, T-56) --------------------------------------------------------
+
+logger = logging.getLogger("medicab.reminders")
+
+
+@dataclass(frozen=True)
+class ReminderRun:
+    sent: int
+    failed: int
+
+
+def reminder_candidates(day: date) -> QuerySet[Appointment]:
+    """Appointments of local `day` whose patient accepted reminders and has an e-mail (EF-66).
+
+    Cancelled, absent and other closed visits are skipped (only Planifié / Confirmé), as are
+    archived or merged patients and appointments already reminded for their current start.
+    """
+    start, end = day_bounds(day)
+    return (
+        Appointment.objects.filter(
+            start__gte=start,
+            start__lt=end,
+            status__in=UPCOMING_STATUSES,
+            patient__status=PatientStatus.ACTIVE,
+            patient__reminder_consent=True,
+        )
+        .exclude(patient__email="")
+        .exclude(reminder_sent_for=F("start"))
+        .select_related("patient", "doctor")
+        .order_by("start")
+    )
+
+
+def _reminder_message(appointment: Appointment, clinic: Any) -> tuple[str, str]:
+    """Subject and plain-text body, in French. Never the reason of the visit (clinical)."""
+    local = timezone.localtime(appointment.start)
+    when = f"{local:%d/%m/%Y} à {local:%H:%M}"
+    patient = appointment.patient
+    doctor = appointment.doctor.get_full_name()
+    place = ", ".join(part for part in (clinic.name, clinic.address) if part)
+    warn = f" au {clinic.phone}" if clinic.phone else ""
+    body = (
+        f"Bonjour {patient.first_name} {patient.last_name},\n\n"
+        f"Nous vous rappelons votre rendez-vous de demain, le {when}, avec le Dr {doctor}.\n"
+        f"Lieu : {place}\n\n"
+        f"En cas d’empêchement, merci de prévenir le cabinet{warn}.\n\n"
+        "Ce message automatique vous est envoyé car vous avez accepté de recevoir les rappels "
+        "de rendez-vous. Merci de ne pas y répondre.\n\n"
+        f"{clinic.name}\n"
+    )
+    return f"Rappel : votre rendez-vous du {when}", body
+
+
+def send_tomorrow_reminders(now: datetime | None = None) -> ReminderRun:
+    """EF-66: e-mail every consenting patient booked for tomorrow (Africa/Casablanca).
+
+    Run by the beat schedule at 18:00 (`scheduling.tasks`) or `manage.py send_reminders`.
+    Each appointment is claimed by a conditional update before the send, so two runs at the
+    same time never send twice; a failed send releases the claim (the next run retries it).
+    One audit event per e-mail, success or failure, without the recipient nor clinical content.
+    """
+    day = timezone.localdate(now) + timedelta(days=1)
+    clinic = get_clinic()
+    sent = failed = 0
+    for appointment in reminder_candidates(day):
+        previous = appointment.reminder_sent_for
+        claimed = (
+            Appointment.objects.filter(
+                pk=appointment.pk, start=appointment.start, status__in=UPCOMING_STATUSES
+            )
+            .exclude(reminder_sent_for=appointment.start)
+            .update(reminder_sent_for=appointment.start)
+        )
+        if not claimed:  # sent meanwhile by another run, moved or cancelled
+            continue
+        subject, body = _reminder_message(appointment, clinic)
+        details = {
+            "channel": "email",
+            "patient_id": str(appointment.patient_id),
+            "start": appointment.start.isoformat(),
+        }
+        try:
+            send_mail(
+                subject,
+                body,
+                settings.DEFAULT_FROM_EMAIL,
+                [appointment.patient.email],
+                fail_silently=False,
+            )
+        except Exception as error:
+            # SMTP or network failure (mail server down): `smtp_error`; anything else, such as
+            # a header Django refuses: `send_error`. Either way the next run retries it.
+            code = (
+                "smtp_error" if isinstance(error, smtplib.SMTPException | OSError) else "send_error"
+            )
+            Appointment.objects.filter(
+                pk=appointment.pk, reminder_sent_for=appointment.start
+            ).update(reminder_sent_for=previous)
+            logger.warning(
+                "Reminder not sent (%s) for appointment %s", type(error).__name__, appointment.pk
+            )
+            audit.log(
+                None,
+                AuditAction.REMINDER_SEND,
+                appointment,
+                AuditResult.FAILURE,
+                {**details, "error": code},
+            )
+            failed += 1
+            continue
+        audit.log(None, AuditAction.REMINDER_SEND, appointment, AuditResult.SUCCESS, details)
+        sent += 1
+    logger.info("Reminders for %s: %d sent, %d failed", day.isoformat(), sent, failed)
+    return ReminderRun(sent=sent, failed=failed)
