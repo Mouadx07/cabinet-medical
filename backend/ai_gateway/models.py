@@ -18,6 +18,8 @@ class AICallResult(models.TextChoices):
     INVALID_INPUT = "invalid_input", "Entrée refusée"
     UNAVAILABLE = "unavailable", "Service indisponible"
     TIMEOUT = "timeout", "Délai dépassé"
+    # D-61: another generation was running on the local model; Ollama was not called.
+    BUSY = "busy", "Assistant occupé"
     ERROR = "error", "Erreur"
 
 

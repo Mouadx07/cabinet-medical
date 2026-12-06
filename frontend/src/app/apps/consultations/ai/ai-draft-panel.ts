@@ -28,6 +28,7 @@ import {
   SPINNER_CLASS,
 } from '../../../ui/buttons/button-classes';
 import { TextField } from '../consultations.model';
+import { AiActivity } from './ai-activity';
 import {
   SECTION_TARGET,
   SOAP_SECTIONS,
@@ -284,7 +285,7 @@ function pendingDecisions(): Record<SoapSection, SectionDecision> {
       }
       <p data-testid="ai-footer" class="flex items-start gap-1.5 text-12 text-text-muted">
         <svg lucideLock [size]="13" class="mt-0.5 shrink-0" aria-hidden="true"></svg>
-        {{ ai.local(current.model, duration()) }}
+        {{ ai.local(duration()) }}
       </p>
     } @else {
       <p class="text-sm text-text-muted">{{ ai.body }}</p>
@@ -335,6 +336,7 @@ function pendingDecisions(): Record<SoapSection, SectionDecision> {
             type="button"
             data-testid="ai-retry"
             [class]="secondaryClass + ' self-start'"
+            [disabled]="summaryRunning()"
             (click)="generate()"
           >
             <svg lucideRotateCw [size]="14" aria-hidden="true"></svg>{{ ai.retry }}
@@ -352,8 +354,8 @@ function pendingDecisions(): Record<SoapSection, SectionDecision> {
           type="button"
           data-testid="ai-generate"
           [class]="(response() ? secondaryClass : primaryClass) + ' self-start'"
-          [disabled]="!hasNotes()"
-          [attr.aria-describedby]="hasNotes() ? null : 'ai-notes-needed'"
+          [disabled]="!hasNotes() || summaryRunning()"
+          [attr.aria-describedby]="generateHint()"
           (click)="generate()"
         >
           <svg lucideSparkles [size]="15" aria-hidden="true"></svg>
@@ -361,6 +363,8 @@ function pendingDecisions(): Record<SoapSection, SectionDecision> {
         </button>
         @if (!hasNotes()) {
           <p id="ai-notes-needed" class="text-12 text-text-muted">{{ ai.notesNeeded }}</p>
+        } @else if (summaryRunning()) {
+          <p id="ai-busy" data-testid="ai-busy" class="text-12 text-text-muted">{{ ai.busy }}</p>
         }
       </div>
     } @else if (!response()) {
@@ -398,6 +402,7 @@ export class AiDraftPanel implements OnDestroy {
   private readonly notifications = inject(NotificationService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly activity = inject(AiActivity);
 
   protected readonly phase = signal<Phase>('idle');
   protected readonly response = signal<SoapDraftResponse | null>(null);
@@ -412,6 +417,12 @@ export class AiDraftPanel implements OnDestroy {
   private timer: ReturnType<typeof setInterval> | null = null;
 
   protected readonly hasNotes = computed(() => this.notes().trim() !== '');
+  /** The record summary holds the local model: one generation at a time (D-61). */
+  protected readonly summaryRunning = computed(() => this.activity.running() === 'summary');
+  protected readonly generateHint = computed(() => {
+    if (!this.hasNotes()) return 'ai-notes-needed';
+    return this.summaryRunning() ? 'ai-busy' : null;
+  });
   private readonly available = computed(() => {
     const current = this.response();
     return current ? availableSections(current.draft) : [];
@@ -436,7 +447,9 @@ export class AiDraftPanel implements OnDestroy {
   /** « Générer le brouillon » / « Réessayer » (§7.2 step 1). */
   generate(): void {
     if (!this.editable() || !this.hasNotes() || this.phase() === 'pending') return;
+    if (this.summaryRunning()) return;
     this.stopRequest();
+    this.activity.start('draft');
     this.phase.set('pending');
     this.error.set(null);
     this.notice.set(null);
@@ -559,5 +572,6 @@ export class AiDraftPanel implements OnDestroy {
     this.request = null;
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
+    this.activity.stop('draft');
   }
 }

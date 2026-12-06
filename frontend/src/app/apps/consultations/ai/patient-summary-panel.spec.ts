@@ -9,6 +9,7 @@ import { fr } from '../../../i18n/fr';
 import { shellProviders, signIn } from '../../../shell/testing/shell-testing';
 import { query } from '../../../testing/dom';
 import { CONSULTATION_ID } from '../testing/consultation-fixtures';
+import { AiActivity } from './ai-activity';
 import { PatientSummaryPanel } from './patient-summary-panel';
 
 const summary = fr.pages.consultations.summary;
@@ -118,7 +119,8 @@ describe('PatientSummaryPanel (IA-F3, M-16, IA-04, IA-06, RG-19)', () => {
       `/apps/consultations/${RECENT}`,
     ]);
     expect(el('summary-check').textContent).toContain(summary.check);
-    expect(el('summary-footer').textContent).toContain('qwen2.5:7b');
+    // No model name or other technical words in the footer (D-61).
+    expect(el('summary-footer').textContent).not.toContain('qwen2.5:7b');
     expect(el('summary-footer').textContent).toContain('2 consultations lues');
     expect(el('summary-generate').textContent).toContain(summary.regenerate);
   });
@@ -199,5 +201,49 @@ describe('PatientSummaryPanel (IA-F3, M-16, IA-04, IA-06, RG-19)', () => {
     expect(el('summary-error').textContent).toContain(
       'Trop de demandes. Réessayez dans 30 secondes.',
     );
+  });
+
+  it('test_d61_generate_waits_while_the_soap_draft_runs', async () => {
+    const activity = TestBed.inject(AiActivity);
+    activity.start('draft');
+    await done();
+
+    const button = el<HTMLButtonElement>('summary-generate');
+    expect(button.disabled).toBe(true);
+    expect(el('summary-busy').textContent).toContain(summary.busy);
+    expect(button.getAttribute('aria-describedby')).toBe('summary-busy');
+    button.click();
+    backend.expectNone({ method: 'POST', url: URL });
+
+    activity.stop('draft');
+    await done();
+    expect(el<HTMLButtonElement>('summary-generate').disabled).toBe(false);
+    expect(has('summary-busy')).toBe(false);
+  });
+
+  it('test_d61_summary_holds_the_assistant_until_it_ends', async () => {
+    const activity = TestBed.inject(AiActivity);
+    const request = await generate();
+    expect(activity.running()).toBe('summary');
+
+    request.flush(aSummary());
+    await done();
+    expect(activity.running()).toBeNull();
+  });
+
+  it('test_d61_cancel_and_failure_free_the_assistant', async () => {
+    const activity = TestBed.inject(AiActivity);
+    await generate();
+    el<HTMLButtonElement>('summary-cancel').click();
+    await done();
+    expect(activity.running()).toBeNull();
+
+    (await generate()).flush(
+      { code: 'ai_busy', message: 'L’assistant traite déjà une autre demande.', fields: {} },
+      { status: 503, statusText: 'Service Unavailable' },
+    );
+    await done();
+    expect(activity.running()).toBeNull();
+    expect(el('summary-error').textContent).toContain('L’assistant traite déjà une autre demande.');
   });
 });

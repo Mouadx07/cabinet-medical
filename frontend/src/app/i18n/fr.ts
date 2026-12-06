@@ -1111,6 +1111,7 @@ export const fr = {
         generate: 'Générer le brouillon',
         regenerate: 'Générer un nouveau brouillon',
         notesNeeded: 'Saisissez vos notes avant de générer le brouillon.',
+        busy: 'L’assistant prépare la synthèse du dossier : le brouillon pourra être généré ensuite.',
         readOnly: 'L’assistant est disponible pour l’auteur d’une consultation en brouillon.',
         pending: 'Rédaction du brouillon…',
         elapsed: (seconds: number) => `${seconds} s écoulée${seconds > 1 ? 's' : ''}`,
@@ -1144,8 +1145,8 @@ export const fr = {
           `Section reportée dans « ${field} ». Elle sera enregistrée avec le brouillon.`,
         missing: 'Informations manquantes',
         warnings: 'À vérifier',
-        local: (model: string, duration: string) =>
-          `Généré localement sur le serveur du cabinet · ${model} · ${duration} · aucune donnée identifiante envoyée`,
+        local: (duration: string) =>
+          `Généré localement sur le serveur du cabinet · ${duration} · aucune donnée identifiante envoyée`,
         localIdle: 'Modèle local sur le serveur du cabinet · aucune donnée identifiante envoyée',
         tag: 'Issu d’un brouillon IA',
         vitalNames: {
@@ -1169,6 +1170,7 @@ export const fr = {
         pending: 'Lecture du dossier…',
         cancel: 'Annuler',
         cancelled: 'Synthèse annulée.',
+        busy: 'L’assistant rédige le brouillon SOAP : la synthèse pourra être générée ensuite.',
         retry: 'Réessayer',
         unavailable: 'Assistant indisponible, vos notes sont conservées.',
         empty: 'Aucune consultation finalisée pour ce patient : rien à résumer.',
@@ -1176,8 +1178,8 @@ export const fr = {
         source: (date: string) => `Consultation du ${date}`,
         openSource: (date: string) => `Ouvrir la consultation du ${date}`,
         check: 'Brouillon de l’assistant : vérifiez chaque phrase dans sa consultation source.',
-        local: (model: string, count: number, duration: string) =>
-          `Généré localement · ${model} · ${count} consultation${count > 1 ? 's' : ''} lue${count > 1 ? 's' : ''} · ${duration} · aucune donnée identifiante envoyée`,
+        local: (count: number, duration: string) =>
+          `Généré localement · ${count} consultation${count > 1 ? 's' : ''} lue${count > 1 ? 's' : ''} · ${duration} · aucune donnée identifiante envoyée`,
       },
       finalize: {
         action: 'Finaliser',

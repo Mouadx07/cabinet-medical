@@ -2325,7 +2325,8 @@ paths:
         n’est enregistré dans la consultation : le médecin accepte chaque section
         ensuite (IA-03). 10 appels par minute et par utilisateur (IA-08, sinon 429
         `throttled`). Erreurs contrôlées (IA-04) : 503 `ai_unavailable`, 504 `ai_timeout`,
-        502 `ai_invalid_output` ; 409 `patient_sex_unsupported`.'
+        502 `ai_invalid_output` ; 503 `ai_busy` quand une autre génération est en
+        cours (D-61) ; 409 `patient_sex_unsupported`.'
       summary: Générer un brouillon SOAP avec l’assistant IA local (IA-F1)
       parameters:
       - in: path
@@ -2419,7 +2420,7 @@ paths:
         consultation finalisée, le modèle n’est pas appelé et `sentences` est vide.
         10 appels par minute et par utilisateur (IA-08, sinon 429 `throttled`). Erreurs
         contrôlées (IA-04) : 503 `ai_unavailable`, 504 `ai_timeout`, 502 `ai_invalid_output`
-        ; 409 `patient_sex_unsupported`.'
+        ; 503 `ai_busy` quand une autre génération est en cours (D-61) ; 409 `patient_sex_unsupported`.'
       summary: Synthèse du dossier avant la consultation, par l’assistant IA local
         (IA-F3)
       parameters:

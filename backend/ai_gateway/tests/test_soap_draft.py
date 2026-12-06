@@ -412,6 +412,8 @@ def _service_error(status: int, code: str) -> httpx.Response:
             "ai_invalid_output",
             AICallResult.INVALID_OUTPUT,
         ),
+        # D-61: another generation is running on the local model.
+        ({"return_value": _service_error(503, "ai_busy")}, 503, "ai_busy", AICallResult.BUSY),
         ({"side_effect": httpx.ConnectError}, 503, "ai_unavailable", AICallResult.UNAVAILABLE),
         ({"side_effect": httpx.ConnectTimeout}, 503, "ai_unavailable", AICallResult.UNAVAILABLE),
         ({"side_effect": httpx.ReadTimeout}, 504, "ai_timeout", AICallResult.TIMEOUT),
