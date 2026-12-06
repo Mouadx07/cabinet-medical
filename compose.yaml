@@ -129,7 +129,7 @@ services:
       # with infra/compose/gpu.yml, added by `make up` when nvidia-smi works), else CPU.
       # WHISPER_MODEL: small | medium | large-v3-turbo, chosen with `make eval-dictation` (D-62).
       AI_DEVICE: ${AI_DEVICE:-auto}
-      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      WHISPER_MODEL: ${WHISPER_MODEL:-large-v3-turbo}
     # Whisper model, downloaded once at first start, then used offline (D-59).
     volumes:
       - whisper-models:/models

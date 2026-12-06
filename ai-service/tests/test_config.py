@@ -91,3 +91,10 @@ def test_d62_unknown_whisper_model_is_refused_at_startup(clean_env, name):
 
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_d62_default_whisper_model_is_large_v3_turbo(clean_env):
+    clean_env.delenv("WHISPER_MODEL", raising=False)
+
+    # Lowest WER with p95 ratio 0.86 <= 1.5 on the CPU (make eval-dictation, 6 Dec 2026).
+    assert Settings().whisper_model == "large-v3-turbo"

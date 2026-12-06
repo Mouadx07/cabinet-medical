@@ -13,7 +13,7 @@ from tests.conftest import PS_GPU, TAGS, TEST_TOKEN
 
 # Dictation fields of `/health` on a CPU host with no model downloaded (T-51).
 WHISPER_CPU = {
-    "whisper_model": "faster-whisper-small",
+    "whisper_model": "faster-whisper-large-v3-turbo",
     "whisper_status": "missing",
     "whisper_device": "cpu",
     "whisper_compute_type": "int8",
