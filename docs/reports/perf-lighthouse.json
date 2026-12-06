@@ -1,0 +1,38 @@
+[
+  {
+    "url": "/login",
+    "performance": 1,
+    "accessibility": 1,
+    "best-practices": 0.96
+  },
+  {
+    "url": "/",
+    "performance": 1,
+    "accessibility": 1,
+    "best-practices": 1
+  },
+  {
+    "url": "/apps/patients",
+    "performance": 1,
+    "accessibility": 0.98,
+    "best-practices": 1
+  },
+  {
+    "url": "/apps/patients/841fbc55-4f66-5bc8-aa7e-5039055c2bcc",
+    "performance": 1,
+    "accessibility": 0.99,
+    "best-practices": 1
+  },
+  {
+    "url": "/apps/agenda",
+    "performance": 1,
+    "accessibility": 0.99,
+    "best-practices": 1
+  },
+  {
+    "url": "/apps/waiting-room",
+    "performance": 1,
+    "accessibility": 0.98,
+    "best-practices": 1
+  }
+]
