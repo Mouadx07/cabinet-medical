@@ -1,4 +1,4 @@
-import { Injectable, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 
 import { Api, notificationsList } from '../../core/api';
 import { Notification } from '../../core/api/models';
@@ -24,10 +24,18 @@ export class NotificationsService {
   readonly items = this.itemsSignal.asReadonly();
   readonly total = this.totalSignal.asReadonly();
 
+  /** The user the bell polls for; null when it must not poll. Keyed on the id so that a
+   * change of another field of the user (the theme, EF-72) does not restart the polling. */
+  private readonly pollingFor = computed(() => {
+    const user = this.auth.user();
+    return this.auth.status() === 'authenticated' && user && !user.must_change_password
+      ? user.id
+      : null;
+  });
+
   constructor() {
     effect((onCleanup) => {
-      const user = this.auth.user();
-      if (this.auth.status() !== 'authenticated' || !user || user.must_change_password) {
+      if (this.pollingFor() === null) {
         this.itemsSignal.set([]);
         this.totalSignal.set(0);
         return;

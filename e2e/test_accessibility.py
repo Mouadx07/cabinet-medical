@@ -2,7 +2,8 @@
 
 CA-12 / ENF-18: WCAG 2.1 AA, 0 serious or critical axe-core violation on each screen of each
 role (no rule disabled, no element excluded). ENF-20: no horizontal overflow at either width
-(D-56: the two reference widths; the dark-mode pass comes with T-55, D-06). Fictitious data
+(D-56: the two reference widths). EF-72 (T-55, D-06): every screen again in the dark theme,
+at 1440 px (colours do not depend on the width). Fictitious data
 only: one new doctor, one patient, a draft consultation, a draft prescription and a draft
 invoice per run.
 """
@@ -87,6 +88,14 @@ def open_finalize_dialog(page: Page) -> None:
     expect(page.get_by_role("alertdialog", name="Finaliser la consultation ?")).to_be_visible()
 
 
+def open_palette(page: Page) -> None:
+    """EF-69: the Ctrl+K palette with patient, invoice and screen results."""
+    expect(page.get_by_test_id("avatar")).to_be_visible()
+    page.keyboard.press("Control+k")
+    page.get_by_test_id("palette-input").fill("Acces")
+    expect(page.get_by_role("group", name="Patients")).to_be_visible()
+
+
 def open_first_doctor(page: Page) -> None:
     page.locator("tbody tr").first.click()
     expect(page).to_have_url(re.compile(r"/apps/settings/medecins/[0-9a-f-]{36}$"))
@@ -129,6 +138,7 @@ SCREENS = [
     Screen("secretaire", "cloture-caisse", "/apps/billing/cloture"),
     Screen("secretaire", "tableau-de-bord", "/apps/dashboards"),
     Screen("secretaire", "menu-utilisateur", "/", open_user_menu),
+    Screen("secretaire", "recherche-globale", "/", open_palette),
     Screen("secretaire", "changer-mot-de-passe", "/changer-mot-de-passe"),
     Screen("secretaire", "page-403", "/apps/settings", lands="/403"),
     Screen("secretaire", "page-404", "/apps/inexistante", lands="/404"),
@@ -218,16 +228,15 @@ def contexts(
         next(generator, None)
 
 
-@pytest.mark.parametrize("viewport", list(VIEWPORTS))
-@pytest.mark.parametrize("screen", SCREENS, ids=lambda s: f"{s.role}-{s.name}")
-def test_ca12_enf18_enf20_screen_has_no_serious_axe_violation(
+def check_screen(
     screen: Screen,
     viewport: str,
-    contexts: dict[str, BrowserContext],
+    context: BrowserContext,
     data: Data,
     console_errors: list[str],
-):
-    page = contexts[screen.role].new_page()
+    dark: bool = False,
+) -> None:
+    page = context.new_page()
     try:
         record_console_errors(page, console_errors)
         page.set_viewport_size(VIEWPORTS[viewport])
@@ -237,6 +246,10 @@ def test_ca12_enf18_enf20_screen_has_no_serious_axe_violation(
         wait_until_settled(page)
         # The screen itself, not its load-error state.
         expect(page.get_by_role("button", name="Réessayer")).to_have_count(0)
+        if dark:
+            # The dark tokens, as the « Mode sombre » toggle applies them (ThemeService).
+            page.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
+            wait_until_settled(page)
         if screen.then is not None:
             screen.then(page)
             wait_until_settled(page)
@@ -245,3 +258,25 @@ def test_ca12_enf18_enf20_screen_has_no_serious_axe_violation(
         assert console_errors == []
     finally:
         page.close()
+
+
+@pytest.mark.parametrize("screen", SCREENS, ids=lambda s: f"{s.role}-{s.name}")
+def test_ef72_ca12_screen_has_no_serious_axe_violation_in_dark_mode(
+    screen: Screen,
+    contexts: dict[str, BrowserContext],
+    data: Data,
+    console_errors: list[str],
+):
+    check_screen(screen, "1440", contexts[screen.role], data, console_errors, dark=True)
+
+
+@pytest.mark.parametrize("viewport", list(VIEWPORTS))
+@pytest.mark.parametrize("screen", SCREENS, ids=lambda s: f"{s.role}-{s.name}")
+def test_ca12_enf18_enf20_screen_has_no_serious_axe_violation(
+    screen: Screen,
+    viewport: str,
+    contexts: dict[str, BrowserContext],
+    data: Data,
+    console_errors: list[str],
+):
+    check_screen(screen, viewport, contexts[screen.role], data, console_errors)

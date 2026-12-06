@@ -29,6 +29,8 @@ export const fr = {
       searchLabel: 'Rechercher une application',
       searchPlaceholder: 'Rechercher une application…',
       shortcut: 'Ctrl K',
+      /** Starts with the visible « Ctrl K » (WCAG 2.5.3). */
+      shortcutLabel: 'Ctrl K : recherche globale (patients, rendez-vous, factures, écrans)',
       noMatch: (query: string) => `Aucune application ne correspond à « ${query} ».`,
       clearSearch: 'Effacer la recherche',
       cardsError: 'Les indicateurs du jour n’ont pas pu être chargés.',
@@ -285,7 +287,7 @@ export const fr = {
         `Facture ${number} passée à « ${status} ».`,
       darkPreview: 'Aperçu en mode sombre',
       darkPreviewBody:
-        'Affiche toute la page avec les jetons sombres (aperçu local ; le choix du thème par l’utilisateur arrive avec T-55).',
+        'Affiche toute la page avec les jetons sombres (aperçu local ; chaque utilisateur choisit son thème dans son menu, « Mode sombre »).',
       tokensTable: 'Table des jetons de couleur',
       tokenColumns: { token: 'Jeton', role: 'Rôle', light: 'Clair', dark: 'Sombre' },
       appIcons: 'Pictogrammes des applications',
@@ -2094,7 +2096,7 @@ export const fr = {
   shell: {
     home: 'Retour au lanceur',
     appMenu: (app: string) => `Menu ${app}`,
-    search: 'Rechercher une application (Ctrl+K)',
+    search: 'Rechercher (Ctrl+K)',
     notifications: 'Notifications',
     notificationsUnread: (count: number) =>
       `Notifications, ${count} ${count > 1 ? 'non lues' : 'non lue'}`,
@@ -2115,6 +2117,7 @@ export const fr = {
     /** The avatar button: its name starts with the initials it shows (WCAG 2.5.3). */
     userButton: (initials: string, name: string) => `${initials} · menu utilisateur de ${name}`,
     changePassword: 'Changer le mot de passe',
+    darkMode: 'Mode sombre',
     logout: 'Se déconnecter',
     roles: {
       MEDECIN: 'Médecin',
@@ -2122,6 +2125,33 @@ export const fr = {
       RESPONSABLE: 'Responsable du cabinet',
       ADMIN: 'Administrateur technique',
     },
+  },
+  /** Ctrl+K command palette (EF-69, T-54). */
+  palette: {
+    heading: 'Recherche globale',
+    hint: 'Patients, rendez-vous, factures et écrans, selon vos droits. ↑ ↓ pour choisir, Entrée pour ouvrir, Échap pour fermer.',
+    inputLabel: 'Rechercher un patient, un rendez-vous, une facture ou un écran',
+    placeholder: 'Nom, téléphone, n° de dossier, n° de facture, écran…',
+    results: 'Résultats',
+    sections: {
+      screens: 'Écrans',
+      patients: 'Patients',
+      appointments: 'Rendez-vous',
+      invoices: 'Factures',
+    },
+    loading: 'Recherche en cours…',
+    minLength:
+      'Saisissez au moins 2 caractères pour chercher dans les patients, rendez-vous et factures.',
+    noResult: (query: string) => `Aucun résultat pour « ${query} ».`,
+    clear: 'Effacer la recherche',
+    failed: 'La recherche a échoué. Vérifiez votre connexion puis réessayez.',
+    retry: 'Réessayer',
+    close: 'Fermer la recherche',
+    count: (count: number) =>
+      count === 0 ? 'Aucun résultat' : count === 1 ? '1 résultat' : `${count} résultats`,
+    born: (date: string) => `né(e) le ${date}`,
+    draft: 'Brouillon de facture',
+    screenIn: (app: string, menu: string) => `${app} › ${menu}`,
   },
   controlPanel: {
     panel: 'Panneau de contrôle',

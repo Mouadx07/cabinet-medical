@@ -59,6 +59,8 @@ export type { AuthLogout$Params as AuthLogout$Params } from './fn/auth/auth-logo
 export { authLogout as authLogout } from './fn/auth/auth-logout';
 export type { AuthMe$Params as AuthMe$Params } from './fn/auth/auth-me';
 export { authMe as authMe } from './fn/auth/auth-me';
+export type { AuthMePreferencesUpdate$Params as AuthMePreferencesUpdate$Params } from './fn/auth/auth-me-preferences-update';
+export { authMePreferencesUpdate as authMePreferencesUpdate } from './fn/auth/auth-me-preferences-update';
 export type { AuthPasswordReset$Params as AuthPasswordReset$Params } from './fn/auth/auth-password-reset';
 export { authPasswordReset as authPasswordReset } from './fn/auth/auth-password-reset';
 export type { AuthPasswordResetConfirm$Params as AuthPasswordResetConfirm$Params } from './fn/auth/auth-password-reset-confirm';
@@ -121,6 +123,8 @@ export type { HomeRetrieve$Params as HomeRetrieve$Params } from './fn/home/home-
 export { homeRetrieve as homeRetrieve } from './fn/home/home-retrieve';
 export type { NotificationsList$Params as NotificationsList$Params } from './fn/home/notifications-list';
 export { notificationsList as notificationsList } from './fn/home/notifications-list';
+export type { SearchList$Params as SearchList$Params } from './fn/home/search-list';
+export { searchList as searchList } from './fn/home/search-list';
 export type { InvoicesList$Params as InvoicesList$Params } from './fn/invoices/invoices-list';
 export { invoicesList as invoicesList } from './fn/invoices/invoices-list';
 export type { InvoicesCreate$Params as InvoicesCreate$Params } from './fn/invoices/invoices-create';

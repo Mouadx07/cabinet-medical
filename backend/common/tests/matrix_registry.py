@@ -592,6 +592,9 @@ ENDPOINT_CASES: list[EndpointCase] = [
     # T-13: launcher cards and systray bell, every role (D-04, D-42).
     EndpointCase("home.view", "get", "/api/home"),
     EndpointCase("home.view", "get", "/api/notifications"),
+    # T-54 / T-55: Ctrl+K search (sections gated inside, EF-69) and the user's theme (EF-72).
+    EndpointCase("home.view", "get", "/api/search", {"q": "alaoui"}),
+    EndpointCase("home.view", "patch", "/api/auth/me/preferences", {"theme": "dark"}),
     # T-42 dashboards (EF-52 → EF-56): each allowed role gets its own activity dashboard.
     EndpointCase("dashboard.own_activity", "get", "/api/dashboards/activity"),
     EndpointCase("dashboard.financial", "get", "/api/dashboards/activity/export"),

@@ -5,7 +5,8 @@
  * so light and dark both work by construction.
  *
  * The dark theme is selected with data-theme="dark" on <html> (ThemeService) or on any
- * element (the /design-system previews). The user toggle arrives in T-55 (D-06).
+ * element (the /design-system previews). Each user picks it in the avatar menu, « Mode
+ * sombre », remembered on the server (EF-72, T-55).
  *
  * Contrast: `npm run check:contrast` (scripts/check-contrast.mjs) checks every
  * text/background pair below at ≥ 4.5:1 in both themes (ENF-18). `accent` is decorative

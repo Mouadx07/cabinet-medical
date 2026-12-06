@@ -140,3 +140,32 @@ class PasswordHistory(models.Model):
         keep = cls.objects.filter(user=user).order_by("-id")[:PASSWORD_HISTORY_SIZE]
         kept = list(keep.values_list("pk", flat=True))
         cls.objects.filter(user=user).exclude(pk__in=kept).delete()
+
+
+class Theme(models.TextChoices):
+    LIGHT = "light", "Clair"
+    DARK = "dark", "Sombre"
+
+
+class UserPreference(models.Model):
+    """Display preferences of a user, remembered on the server so they follow the user from
+    one computer to another (EF-72: the theme). Not a business record: no version, no audit;
+    only the user changes it. A user without a row has the defaults."""
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, primary_key=True, related_name="preference"
+    )
+    theme = models.CharField("thème", max_length=5, choices=Theme.choices, default=Theme.LIGHT)
+    updated_at = models.DateTimeField("modifié le", auto_now=True)
+
+    class Meta:
+        verbose_name = "préférence d’affichage"
+        verbose_name_plural = "préférences d’affichage"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=models.Q(theme__in=Theme.values), name="accounts_pref_theme_valid"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id}: {self.theme}"

@@ -1,9 +1,11 @@
 """Authentication payloads (EF-01 → EF-07). Passwords are write-only; the refresh token
 never appears in a body (it travels in the httpOnly cookie, ENF-04)."""
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from accounts.models import Role, User
+from accounts.models import Role, Theme, User
+from accounts.services import theme_of
 
 
 def _password_field(**kwargs: object) -> serializers.CharField:
@@ -26,6 +28,7 @@ class MeSerializer(serializers.ModelSerializer):
 
     full_name = serializers.CharField(source="get_full_name", read_only=True)
     role = serializers.ChoiceField(choices=Role.choices, read_only=True)
+    theme = serializers.SerializerMethodField(help_text="Thème choisi par l’utilisateur (EF-72)")
 
     class Meta:
         model = User
@@ -37,8 +40,19 @@ class MeSerializer(serializers.ModelSerializer):
             "full_name",
             "role",
             "must_change_password",
+            "theme",
         ]
         read_only_fields = fields
+
+    @extend_schema_field(serializers.ChoiceField(choices=Theme.choices))
+    def get_theme(self, user: User) -> str:
+        return theme_of(user)
+
+
+class PreferencesSerializer(serializers.Serializer):
+    """The user's own display preferences (EF-72)."""
+
+    theme = serializers.ChoiceField(choices=Theme.choices)
 
 
 class SessionSerializer(serializers.Serializer):

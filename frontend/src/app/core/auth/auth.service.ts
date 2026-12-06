@@ -265,6 +265,11 @@ export class AuthService {
     waiters.forEach((resolve) => resolve(ok));
   }
 
+  /** The theme the server now remembers for the signed-in user (EF-72, ThemeService). */
+  rememberTheme(theme: Me['theme']): void {
+    this.patchUser({ theme });
+  }
+
   private patchUser(patch: Partial<Me>): void {
     this.state.update((state) =>
       state.user ? { ...state, user: { ...state.user, ...patch } } : state,

@@ -12,7 +12,7 @@ from django.db import IntegrityError, transaction
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
-from accounts.models import Role, User, normalize_email_address
+from accounts.models import Role, Theme, User, UserPreference, normalize_email_address
 from audit.models import AuditAction, AuditResult
 from audit.services import log
 from common.errors import BusinessRuleError
@@ -169,3 +169,15 @@ def unlock_user(actor: User, user: User, version: int) -> User:
         failed_login_attempts=0,
         locked_until=None,
     )
+
+
+def theme_of(user: User) -> str:
+    """The user's theme (EF-72); light until they choose."""
+    preference = UserPreference.objects.filter(user=user).only("theme").first()
+    return preference.theme if preference else Theme.LIGHT
+
+
+def set_theme(user: User, theme: str) -> str:
+    """Remember the user's theme (EF-72). A display preference: not versioned, not audited."""
+    UserPreference.objects.update_or_create(user=user, defaults={"theme": theme})
+    return theme

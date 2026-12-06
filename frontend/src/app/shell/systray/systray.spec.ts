@@ -37,6 +37,7 @@ describe('Systray', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    document.documentElement.removeAttribute('data-theme');
     document.body.querySelectorAll('.cdk-overlay-container').forEach((node) => node.remove());
     backend.verify();
   });
@@ -146,7 +147,7 @@ describe('Systray', () => {
     backend.expectNone(NOTIFICATIONS_URL);
   });
 
-  it('test_d06_avatar_menu_shows_identity_and_hides_the_theme_item', async () => {
+  it('test_d06_ef72_avatar_menu_shows_identity_and_the_dark_mode_toggle', async () => {
     await signIn('MEDECIN');
     const { host, open } = await render();
     flushNotifications();
@@ -159,7 +160,52 @@ describe('Systray', () => {
     expect(identity.textContent).toContain('medecin@medicab.test');
     expect(identity.textContent).toContain('Médecin');
     expect(menu.textContent).toContain(fr.shell.changePassword);
-    expect(menu.textContent).not.toMatch(/th[eè]me|sombre/i);
+    // D-06: the theme item appears with T-55, as a checkbox item of the menu.
+    const toggle = query(menu, '[data-testid="theme-toggle"]');
+    expect(toggle.getAttribute('role')).toBe('menuitemcheckbox');
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(toggle.textContent?.trim()).toBe(fr.shell.darkMode);
+  });
+
+  it('test_ef72_dark_mode_toggle_is_saved_for_the_user', async () => {
+    const auth = await signIn('SECRETAIRE');
+    const { open, stable } = await render();
+    flushNotifications();
+    const menu = await open('avatar');
+
+    query<HTMLButtonElement>(menu, '[data-testid="theme-toggle"]').click();
+    const request = backend.expectOne('/api/auth/me/preferences');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ theme: 'dark' });
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    request.flush({ theme: 'dark' });
+    await stable();
+
+    expect(auth.user()?.theme).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    const reopened = await open('avatar');
+    expect(query(reopened, '[data-testid="theme-toggle"]').getAttribute('aria-checked')).toBe(
+      'true',
+    );
+  });
+
+  it('test_ef72_dark_mode_toggle_reverts_when_saving_fails', async () => {
+    const auth = await signIn('RESPONSABLE');
+    const { open, stable } = await render();
+    flushNotifications();
+    const menu = await open('avatar');
+
+    query<HTMLButtonElement>(menu, '[data-testid="theme-toggle"]').click();
+    backend
+      .expectOne('/api/auth/me/preferences')
+      .flush(
+        { code: 'server_error', message: 'Erreur', fields: {} },
+        { status: 503, statusText: 'Service Unavailable' },
+      );
+    await stable();
+
+    expect(auth.user()?.theme).toBe('light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
   });
 
   it('test_enf18_avatar_name_starts_with_the_visible_initials', async () => {

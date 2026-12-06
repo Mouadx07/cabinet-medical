@@ -15,6 +15,11 @@ urlpatterns = [
     path("api/auth/logout", auth_views.LogoutView.as_view(), name="auth-logout"),
     path("api/auth/me", auth_views.MeView.as_view(), name="auth-me"),
     path(
+        "api/auth/me/preferences",
+        auth_views.PreferencesView.as_view(),
+        name="auth-me-preferences",
+    ),
+    path(
         "api/auth/change-password",
         auth_views.ChangePasswordView.as_view(),
         name="auth-change-password",

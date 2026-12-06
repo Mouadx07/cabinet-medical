@@ -1,5 +1,4 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
@@ -16,11 +15,9 @@ import { AuthService } from '../../core/auth/auth.service';
 import { fr } from '../../i18n/fr';
 import { AppIcon } from '../../ui/app-icon/app-icon';
 import { BrandLogo } from '../brand/brand-logo';
+import { CommandPaletteService } from '../command-palette/command-palette.service';
 import { Systray } from '../systray/systray';
 import { TodayStrip } from './today-strip';
-
-/** History state set by the navbar search (Ctrl+K placeholder until T-54). */
-export const FOCUS_SEARCH_STATE = 'mcFocusSearch';
 
 /** Lower case, without accents: "salle d’attente" matches "Salle d'Attente" and "attente". */
 export function normalize(text: string): string {
@@ -41,7 +38,8 @@ function isTypingTarget(target: EventTarget | null): boolean {
 /**
  * Home screen (cahier §9.3, D-42): header with the central search and the systray, the
  * "Aujourd’hui" strip, then the grid of the apps the role may open (D-02, D-03). Typing
- * anywhere filters the tiles; Enter opens the first match; arrows move between tiles.
+ * anywhere filters the tiles; Enter opens the first match; arrows move between tiles. The
+ * « Ctrl K » key in the field opens the global command palette (EF-69).
  */
 @Component({
   selector: 'mc-launcher-page',
@@ -80,11 +78,15 @@ function isTypingTarget(target: EventTarget | null): boolean {
             (input)="query.set(search.value)"
             (keydown)="onSearchKeydown($event)"
           />
-          <kbd
-            class="shrink-0 rounded-[6px] border border-border px-1.5 text-[11px] whitespace-nowrap"
-            aria-hidden="true"
-            >{{ text.shortcut }}</kbd
+          <button
+            type="button"
+            class="shrink-0 rounded-[6px] border border-border px-1.5 text-[11px] whitespace-nowrap hover:bg-bg"
+            [attr.aria-label]="text.shortcutLabel"
+            (click)="openPalette()"
+            data-testid="palette-shortcut"
           >
+            <kbd class="font-[inherit]">{{ text.shortcut }}</kbd>
+          </button>
         </div>
         <mc-systray />
       </header>
@@ -147,9 +149,10 @@ function isTypingTarget(target: EventTarget | null): boolean {
     </div>
   `,
 })
-export class LauncherPage implements AfterViewInit {
+export class LauncherPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly palette = inject(CommandPaletteService);
 
   private readonly searchInput = viewChild.required<ElementRef<HTMLInputElement>>('search');
   private readonly tiles = viewChildren<ElementRef<HTMLAnchorElement>>('tile');
@@ -164,23 +167,8 @@ export class LauncherPage implements AfterViewInit {
     return query ? this.apps().filter((app) => normalize(app.label).includes(query)) : this.apps();
   });
 
-  ngAfterViewInit(): void {
-    const state: unknown = typeof history === 'undefined' ? null : history.state;
-    if (
-      state &&
-      typeof state === 'object' &&
-      (state as Record<string, unknown>)[FOCUS_SEARCH_STATE]
-    ) {
-      this.focusSearch();
-    }
-  }
-
   protected onDocumentKeydown(event: KeyboardEvent): void {
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      this.focusSearch();
-      return;
-    }
+    // Ctrl+K belongs to the command palette (EF-69, shell/command-palette).
     const printable = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
     if (printable && !isTypingTarget(event.target) && event.key !== ' ') {
       // Type-to-filter (cahier §9.3): the first key goes to the search field.
@@ -246,6 +234,10 @@ export class LauncherPage implements AfterViewInit {
       event.preventDefault();
       this.focusTile(next);
     }
+  }
+
+  protected openPalette(): void {
+    this.palette.open();
   }
 
   protected clear(): void {

@@ -75,6 +75,7 @@ export function sessionFor(
       full_name: 'Salma Bennani',
       role,
       must_change_password: false,
+      theme: 'light',
       ...user,
     },
   };
