@@ -30,7 +30,7 @@ def test_ia04_health_reports_ollama_up(client, ollama_mock):
     assert response.json() == {
         "status": "ok",
         "ollama": "up",
-        "model": "qwen2.5:7b",
+        "model": "ministral-3:3b",
         "ollama_processor": "gpu",
         **WHISPER_CPU,
     }
@@ -46,7 +46,7 @@ def test_ia04_health_ollama_unreachable_returns_200_down(client, ollama_mock):
     assert response.json() == {
         "status": "ok",
         "ollama": "down",
-        "model": "qwen2.5:7b",
+        "model": "ministral-3:3b",
         "ollama_processor": "unavailable",
         **WHISPER_CPU,
     }

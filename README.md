@@ -140,7 +140,7 @@ make e2e                      # tests Playwright (Python) sur https://localhost 
 
 L’API expose `/api/health` ; le schéma OpenAPI et Swagger UI (`/api/schema`, `/api/docs`) sont actifs en développement et désactivés en production sauf si `API_DOCS_ENABLED=true`. Les URL de l’API ne se terminent jamais par `/`.
 
-> **Ollama** tourne nativement sur l’hôte (D-29) : installer Ollama puis `ollama pull qwen2.5:7b`. L’application démarre même si Ollama est arrêté (le service IA signale alors `"ollama":"down"`). Sans installation native, un conteneur optionnel existe : `docker compose --profile ollama up -d`, puis `OLLAMA_BASE_URL=http://ollama:11434` dans `.env` et `make up`.
+> **Ollama** tourne nativement sur l’hôte (D-29) : installer Ollama puis `ollama pull ministral-3:3b` (modèle retenu par l’évaluation, D-64). L’application démarre même si Ollama est arrêté (le service IA signale alors `"ollama":"down"`). Sans installation native, un conteneur optionnel existe : `docker compose --profile ollama up -d`, puis `OLLAMA_BASE_URL=http://ollama:11434` dans `.env` et `make up`.
 
 ### Service IA (`ai-service/`)
 
@@ -150,7 +150,7 @@ Service FastAPI (uvicorn) joignable **uniquement depuis Django** (IA-01) : aucun
 | --------------------- | ----------------------------------- | -------------------------------------------------------- |
 | `AI_SERVICE_TOKEN`    | — (obligatoire)                     | Jeton partagé avec Django                                |
 | `OLLAMA_BASE_URL`     | `http://host.docker.internal:11434` | Ollama natif sur l’hôte (D-29)                           |
-| `OLLAMA_MODEL`        | `qwen2.5:7b`                        | Modèle utilisé                                           |
+| `OLLAMA_MODEL`        | `ministral-3:3b`                    | Modèle utilisé                                           |
 | `OLLAMA_READ_TIMEOUT` | `120`                               | Attente maximale d’une génération (s) ; connexion : 2 s  |
 | `AI_DRAFT_TIMEOUT`    | `120`                               | Durée maximale d’un brouillon SOAP, reprise comprise (s) |
 
@@ -158,7 +158,7 @@ Service FastAPI (uvicorn) joignable **uniquement depuis Django** (IA-01) : aucun
 - Journaux JSON sur une ligne, avec identifiant de requête ; pour chaque appel au modèle : modèle, version, version du prompt, durée, jetons et résultat, **jamais le contenu** (IA-07).
 - `make venv` crée `ai-service/.venv` ; `make test` lance ses tests (pytest + respx, couverture ≥ 80 %) ; `make lint` vérifie ses types (mypy).
 
-**Évaluation du modèle (T-36, §7.5, L-12)** : 40 cas fictifs dans `ai-service/eval/cases/` (10/8/6/6/5/5 par catégorie), avec constantes et faits attendus et termes interdits. `make eval-ai MODEL=qwen2.5:7b` passe chaque cas par le même chemin que l’application (prompt, schéma, nouvelle tentative, contrôles RG-15) contre l’Ollama natif (`EVAL_OLLAMA_URL`, défaut `http://localhost:11434`) et écrit `docs/reports/eval-<modèle>.md` (métriques et seuils de §7.5) et `.json` (brouillons bruts pour la double notation humaine). `LIMIT=3` ou `CASES=COMP-01,HP-02` pour une exécution partielle. Modèle absent ou Ollama arrêté : code 2, aucun rapport.
+**Évaluation du modèle (T-36, §7.5, L-12)** : 40 cas fictifs dans `ai-service/eval/cases/` (10/8/6/6/5/5 par catégorie), avec constantes et faits attendus et termes interdits. `make eval-ai MODEL=ministral-3:3b` passe chaque cas par le même chemin que l’application (prompt, schéma, nouvelle tentative, contrôles RG-15) contre l’Ollama natif (`EVAL_OLLAMA_URL`, défaut `http://localhost:11434`) et écrit `docs/reports/eval-<modèle>.md` (métriques et seuils de §7.5) et `.json` (brouillons bruts pour la double notation humaine). `LIMIT=3` ou `CASES=COMP-01,HP-02` pour une exécution partielle. Modèle absent ou Ollama arrêté : code 2, aucun rapport. Synthèse des six modèles évalués et choix du modèle (T-57, D-64) : `docs/reports/evaluation-ia.md`.
 
 **Passerelle Django (T-34)** : `POST /api/consultations/<id>/ai/soap-draft`, médecin auteur seulement. Django envoie au service uniquement les notes, l’âge et le sexe ; le nom, le prénom, la CIN, le téléphone et l’e-mail du patient présents dans les notes sont remplacés par « [patient] », « [CIN] », « [téléphone] », « [e-mail] » (IA-05). Chaque appel laisse une ligne `AICall` et un événement d’audit, sans contenu (IA-07).
 

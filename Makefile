@@ -212,9 +212,9 @@ api-client-check: ## Fail if the committed OpenAPI schema or Angular client diff
 
 # AI evaluation (T-36, cahier §7.5, L-12) against the native Ollama of the host (D-29).
 # make eval-ai MODEL=llama3.1:8b LIMIT=3 | CASES=COMP-01,HP-02 -> docs/reports/eval-<model>.md
-MODEL ?= qwen2.5:7b
+MODEL ?= ministral-3:3b
 EVAL_OLLAMA_URL ?= http://localhost:11434
-eval-ai: ## AI evaluation report (MODEL=qwen2.5:7b, LIMIT=n, CASES=ID,ID)
+eval-ai: ## AI evaluation report (MODEL=ministral-3:3b, LIMIT=n, CASES=ID,ID)
 	cd ai-service && PYTHONUTF8=1 OLLAMA_BASE_URL=$(EVAL_OLLAMA_URL) $(VENV_PY) -m eval.runner --model "$(MODEL)" $(if $(LIMIT),--limit $(LIMIT)) $(if $(CASES),--cases $(CASES))
 
 # Dictation benchmark (D-62): WER and IA-10 duration ratio per Whisper model, inside the

@@ -25,7 +25,7 @@ def test_d29_settings_defaults(clean_env):
     settings = Settings()
 
     assert settings.ollama_base_url == "http://host.docker.internal:11434"
-    assert settings.ollama_model == "qwen2.5:7b"
+    assert settings.ollama_model == "ministral-3:3b"  # D-64
     assert settings.ollama_connect_timeout == 2.0
     assert settings.ollama_health_timeout == 2.0
     # Raised from 60 s after the real qwen2.5:7b run of T-33 (97 s cold, 47 s warm).

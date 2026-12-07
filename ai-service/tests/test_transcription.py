@@ -672,15 +672,15 @@ def test_ia10_health_reports_ready_cuda_transcriber(tmp_path, ollama_mock):
 @pytest.mark.parametrize(
     ("ps", "expected"),
     [
-        ({"models": [{"name": "qwen2.5:7b", "size": 100, "size_vram": 100}]}, "gpu"),
-        ({"models": [{"model": "qwen2.5:7b", "size": 100, "size_vram": 0}]}, "cpu"),
-        ({"models": [{"name": "qwen2.5:7b", "size": 100, "size_vram": 40}]}, "mixed"),
+        ({"models": [{"name": "ministral-3:3b", "size": 100, "size_vram": 100}]}, "gpu"),
+        ({"models": [{"model": "ministral-3:3b", "size": 100, "size_vram": 0}]}, "cpu"),
+        ({"models": [{"name": "ministral-3:3b", "size": 100, "size_vram": 40}]}, "mixed"),
         ({"models": [{"name": "llama3.2:3b", "size": 100, "size_vram": 100}]}, "not_loaded"),
         ({"models": []}, "not_loaded"),
         ({}, "not_loaded"),
         ({"models": "nope"}, "unavailable"),
-        ({"models": [{"name": "qwen2.5:7b", "size": "big"}]}, "unavailable"),
-        ({"models": [{"name": "qwen2.5:7b", "size": True, "size_vram": 0}]}, "unavailable"),
+        ({"models": [{"name": "ministral-3:3b", "size": "big"}]}, "unavailable"),
+        ({"models": [{"name": "ministral-3:3b", "size": True, "size_vram": 0}]}, "unavailable"),
     ],
 )
 def test_ia10_health_ollama_processor_from_api_ps(client, ollama_mock, ps, expected):

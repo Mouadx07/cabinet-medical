@@ -141,7 +141,13 @@ class OllamaClient:
         options: dict[str, Any] | None = None,
         prompt_version: str | None = None,
     ) -> ChatResult:
-        payload: dict[str, Any] = {"model": self.model, "messages": messages, "stream": False}
+        # think: false — no reasoning trace from thinking models (latency, IA-06; D-64).
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": False,
+            "think": False,
+        }
         if format is not None:
             payload["format"] = format
         if options is not None:

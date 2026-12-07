@@ -20,7 +20,7 @@ pytestmark = pytest.mark.anyio
 
 MESSAGES = [{"role": "user", "content": "notes"}]
 CHAT_OK = {
-    "model": "qwen2.5:7b",
+    "model": "ministral-3:3b",
     "message": {"role": "assistant", "content": '{"subjectif": "x"}'},
     "prompt_eval_count": 42,
     "eval_count": 17,
@@ -58,7 +58,24 @@ async def test_d29_chat_sends_configured_model_stream_false_and_format(ollama, o
     await ollama.chat(MESSAGES, format=schema, prompt_version="soap_v1")
 
     sent = json.loads(route.calls.last.request.content)
-    assert sent == {"model": "qwen2.5:7b", "messages": MESSAGES, "stream": False, "format": schema}
+    assert sent == {
+        "model": "ministral-3:3b",
+        "messages": MESSAGES,
+        "stream": False,
+        "think": False,
+        "format": schema,
+    }
+
+
+async def test_ia06_chat_disables_thinking_for_every_call(ollama, ollama_mock):
+    """D-64: thinking models (qwen3.5) must not spend the deadline on a reasoning trace."""
+    route = ollama_mock.post("/api/chat").respond(200, json=CHAT_OK)
+    ollama_mock.get("/api/tags").respond(200, json=TAGS)
+
+    await ollama.chat(MESSAGES)
+    await ollama.chat(MESSAGES, format="json", options={"temperature": 0})
+
+    assert [json.loads(call.request.content)["think"] for call in route.calls] == [False, False]
 
 
 async def test_d29_chat_without_format_omits_it(ollama, ollama_mock):
@@ -132,7 +149,7 @@ async def test_ia07_chat_returns_model_version_tokens_and_duration(ollama, ollam
 
     assert isinstance(result, ChatResult)
     assert result.content == '{"subjectif": "x"}'
-    assert result.model == "qwen2.5:7b"
+    assert result.model == "ministral-3:3b"
     assert result.model_version == "845dbda0ea48"
     assert result.prompt_tokens == 42
     assert result.completion_tokens == 17
@@ -141,7 +158,7 @@ async def test_ia07_chat_returns_model_version_tokens_and_duration(ollama, ollam
 
 
 async def test_ia07_chat_tokens_none_when_ollama_omits_them(ollama, ollama_mock):
-    body = {"model": "qwen2.5:7b", "message": {"content": "{}"}, "eval_count": True}
+    body = {"model": "ministral-3:3b", "message": {"content": "{}"}, "eval_count": True}
     ollama_mock.post("/api/chat").respond(200, json=body)
     ollama_mock.get("/api/tags").respond(200, json=TAGS)
 
@@ -175,7 +192,7 @@ async def test_ia07_model_version_none_when_ollama_down(ollama, ollama_mock):
 
 async def test_ia07_ping_caches_model_version(ollama, ollama_mock):
     tags = ollama_mock.get("/api/tags").respond(
-        200, json={"models": [{"name": "qwen2.5:7b", "digest": "sha256:0123456789abcdef"}]}
+        200, json={"models": [{"name": "ministral-3:3b", "digest": "sha256:0123456789abcdef"}]}
     )
 
     assert await ollama.ping() == "up"

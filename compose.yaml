@@ -183,7 +183,7 @@ services:
     environment:
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?AI_SERVICE_TOKEN manquant dans .env (lancer make up)}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-ministral-3:3b}
       OLLAMA_READ_TIMEOUT: ${OLLAMA_READ_TIMEOUT:-120}
       AI_DRAFT_TIMEOUT: ${AI_DRAFT_TIMEOUT:-120}
       # Dictation (T-51, D-59): `auto` = CUDA when the container sees an NVIDIA GPU (only
@@ -231,7 +231,7 @@ services:
   # OLLAMA_BASE_URL=http://ollama:11434 in .env. By default Ollama runs natively (D-29).
   ollama:
     <<: *defaults
-    image: ollama/ollama:0.12.6
+    image: ollama/ollama:0.40.21 # D-64: Ollama of the T-57 evaluation; ministral-3 needs >= 0.13.1
     profiles: [ollama]
     volumes:
       - ollama:/root/.ollama

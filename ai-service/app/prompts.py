@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
-SOAP_PROMPT_VERSION = "soap_v1"
+SOAP_PROMPT_VERSION = "soap_v2"
 SUMMARY_PROMPT_VERSION = "summary_v1"
 DICTATION_PROMPT_VERSION = "dictation_v1"
 
