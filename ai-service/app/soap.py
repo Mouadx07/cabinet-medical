@@ -7,7 +7,8 @@
 - The answer is validated with Pydantic. Invalid → exactly one more attempt → controlled
   error `ai_invalid_output` (IA-02). Transport failures are not retried, so "Ollama down" is
   known in under 3 s (IA-04). The whole draft runs under one deadline (IA-06).
-- Vitals then go through the grounding and RG-15 checks of `app.vitals`.
+- Vitals then go through the grounding and RG-15 checks of `app.vitals`; notes that speak to
+  the assistant get the IA-09 warning of `app.guard`.
 - One log event per draft with metadata only, never the notes or the draft (IA-07).
 """
 
@@ -28,6 +29,7 @@ from pydantic import (
 )
 
 from app.errors import ServiceError
+from app.guard import instruction_warnings
 from app.ollama import ChatResult, OllamaClient, OllamaError, OllamaTimeout, OllamaUnavailable
 from app.prompts import SOAP_PROMPT_VERSION
 from app.vitals import check_vitals
@@ -185,6 +187,14 @@ def apply_vitals_checks(draft: SoapDraft, notes: str) -> SoapDraft:
     )
 
 
+def apply_instruction_guard(draft: SoapDraft, notes: str) -> SoapDraft:
+    """Add the IA-09 warning when the notes speak to the assistant (`app.guard`)."""
+    warnings = instruction_warnings(notes)
+    if not warnings:
+        return draft
+    return draft.model_copy(update={"avertissements": [*draft.avertissements, *warnings]})
+
+
 async def _draft(
     ollama: OllamaClient, messages: list[dict[str, str]], usage: CallUsage
 ) -> SoapDraft:
@@ -240,7 +250,7 @@ async def generate_soap_draft(
             },
         )
     return SoapDraftResponse(
-        draft=apply_vitals_checks(draft, request.notes),
+        draft=apply_instruction_guard(apply_vitals_checks(draft, request.notes), request.notes),
         meta=DraftMeta(
             model=usage.last.model if usage.last else ollama.model,
             model_version=usage.last.model_version if usage.last else None,

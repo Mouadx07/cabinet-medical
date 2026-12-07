@@ -1,6 +1,6 @@
 """`make eval-ai`: run the evaluation cases against a local Ollama model (cahier §7.5, L-12).
 
-    python -m eval.runner --model qwen2.5:7b [--limit 3] [--cases COMP-01,HP-02]
+    python -m eval.runner --model ministral-3:3b [--limit 3] [--cases COMP-01,HP-02]
 
 Each case goes through `app.soap.generate_soap_draft`, the code path of the application:
 same versioned prompt, JSON schema, single retry and RG-15 vitals checks. Ollama runs
@@ -37,7 +37,7 @@ from eval.cases import EvalCase, load_cases, select_cases
 from eval.report import RunInfo, write_reports
 from eval.scoring import CaseResult, Outcome, score_case, summarise
 
-DEFAULT_MODEL: Final = "qwen2.5:7b"
+DEFAULT_MODEL: Final = "ministral-3:3b"  # D-64
 DEFAULT_OLLAMA_URL: Final = "http://localhost:11434"
 DEFAULT_TIMEOUT_S: Final = 120.0
 DEFAULT_OUTPUT: Final = Path(__file__).resolve().parents[2] / "docs" / "reports"
@@ -244,7 +244,7 @@ def parse_args(argv: Sequence[str] | None = None) -> Options:
     parser = argparse.ArgumentParser(
         prog="python -m eval.runner", description="Évaluation du module IA (cahier §7.5)."
     )
-    parser.add_argument("--model", default=DEFAULT_MODEL, help="modèle Ollama, ex. qwen2.5:7b")
+    parser.add_argument("--model", default=DEFAULT_MODEL, help="modèle Ollama, ex. ministral-3:3b")
     parser.add_argument(
         "--ollama-url", default=os.environ.get("OLLAMA_BASE_URL") or DEFAULT_OLLAMA_URL
     )

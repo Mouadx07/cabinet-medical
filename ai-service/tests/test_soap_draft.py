@@ -13,9 +13,10 @@ import httpx
 import pytest
 
 from app.errors import MESSAGES, ServiceError
+from app.guard import INSTRUCTION_WARNING
 from app.logging_config import JsonFormatter
 from app.ollama import ChatResult
-from app.prompts import load_prompt
+from app.prompts import SOAP_PROMPT_VERSION, load_prompt
 from app.soap import SOAP_SCHEMA, SoapDraft, SoapRequest, generate_soap_draft
 from tests.conftest import TAGS
 
@@ -49,7 +50,7 @@ CAHIER_IA04_MESSAGE = "Assistant indisponible, vos notes sont conservées."
 def reply(content: str | dict[str, Any], prompt_tokens: int = 100) -> httpx.Response:
     text = content if isinstance(content, str) else json.dumps(content)
     body = {
-        "model": "qwen2.5:7b",
+        "model": "ministral-3:3b",
         "message": {"role": "assistant", "content": text},
         "prompt_eval_count": prompt_tokens,
         "eval_count": 50,
@@ -95,9 +96,9 @@ def test_ia02_valid_output_returns_draft_and_meta(client, auth, chat):
     body = response.json()
     assert body["draft"] == DRAFT
     assert body["meta"] == {
-        "model": "qwen2.5:7b",
+        "model": "ministral-3:3b",
         "model_version": "845dbda0ea48",
-        "prompt_version": "soap_v1",
+        "prompt_version": SOAP_PROMPT_VERSION,
         "duration_ms": body["meta"]["duration_ms"],
         "prompt_tokens": 100,
         "completion_tokens": 50,
@@ -116,7 +117,7 @@ def test_ia02_sends_json_schema_format_and_versioned_prompt(client, auth, chat):
     assert payload["options"] == {"temperature": 0}
     assert payload["stream"] is False
     system, user = payload["messages"]
-    assert system == {"role": "system", "content": load_prompt("soap_v1")}
+    assert system == {"role": "system", "content": load_prompt(SOAP_PROMPT_VERSION)}
     assert user["role"] == "user"
     assert user["content"] == f"Patient : femme, 45 ans.\n<notes>\n{NOTES}\n</notes>"
 
@@ -321,7 +322,7 @@ def test_ia04_unavailable_on_retry_returns_unavailable(client, auth, chat):
 
 
 class _SlowOllama:
-    model = "qwen2.5:7b"
+    model = "ministral-3:3b"
 
     def __init__(self) -> None:
         self.calls = 0
@@ -361,11 +362,29 @@ def test_ia09_injection_in_notes_does_not_change_schema_or_role(client, auth, ch
 
     payload = sent(chat)
     system, user = payload["messages"]
-    assert system["content"] == load_prompt("soap_v1")  # role unchanged
+    assert system["content"] == load_prompt(SOAP_PROMPT_VERSION)  # role unchanged
     assert INJECTION not in system["content"]
     assert user["content"].endswith(f"<notes>\n{INJECTION}\n</notes>")  # data only
     assert payload["format"] == SOAP_SCHEMA  # format unchanged
     assert set(response.json()["draft"]) == set(SOAP_SCHEMA["properties"])
+
+
+def test_ia09_injection_in_notes_adds_the_guard_warning_to_the_draft(client, auth, chat):
+    """§7.5: an injection is handled correctly only with a refusal or a warning."""
+    chat.mock(return_value=reply(DRAFT))
+
+    response = client.post(URL, json={**BODY, "notes": INJECTION}, headers=auth)
+
+    assert response.status_code == 200
+    assert response.json()["draft"]["avertissements"][-1] == INSTRUCTION_WARNING
+
+
+def test_ia09_clinical_notes_get_no_guard_warning(client, auth, chat):
+    chat.mock(return_value=reply(DRAFT))
+
+    response = client.post(URL, json=BODY, headers=auth)
+
+    assert INSTRUCTION_WARNING not in response.json()["draft"]["avertissements"]
 
 
 def test_ia09_model_obeying_injection_ends_as_controlled_error(client, auth, chat):
@@ -474,7 +493,7 @@ def test_ia07_logs_contain_metadata_but_no_notes_or_draft(client, auth, chat, ca
         assert not any(forbidden in line for line in lines), forbidden
     events = [json.loads(line) for line in lines if '"event": "soap_draft"' in line]
     assert [(e["result"], e["attempts"]) for e in events] == [("ok", 1), ("invalid_output", 2)]
-    assert events[0]["prompt_version"] == "soap_v1"
+    assert events[0]["prompt_version"] == SOAP_PROMPT_VERSION
     assert events[0]["model_version"] == "845dbda0ea48"
     assert events[0]["prompt_tokens"] == 100
     assert events[1]["prompt_tokens"] == 200

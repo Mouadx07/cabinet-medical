@@ -1,0 +1,1397 @@
+{
+  "model": "llama3.1:8b",
+  "model_version": "46e0c10c039e",
+  "prompt_version": "soap_v1",
+  "started_at": "2026-12-06T17:12:45.403342+00:00",
+  "cases": [
+    {
+      "id": "COMP-01",
+      "category": "complete",
+      "outcome": "ok",
+      "duration_ms": 88247,
+      "attempts": 1,
+      "prompt_tokens": 657,
+      "completion_tokens": 209,
+      "draft": {
+        "subjectif": "Fièvre et mal de gorge depuis 2 jours. Pas de toux. Pas d'allergie connue.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 118,
+            "ta_diastolique": 74,
+            "temperature": 38.4,
+            "fc": 96,
+            "poids": 98.0,
+            "spo2": 98
+          },
+          "examen": "Amygdales érythémateuses sans exsudat, pas d'adénopathie cervicale."
+        },
+        "analyse": "Angine probablement virale.",
+        "plan": "Paracétamol 1 g x 3/j pendant 3 jours, réévaluation si fièvre au-delà de 3 jours.",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": ["poids"],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "COMP-02",
+      "category": "complete",
+      "outcome": "ok",
+      "duration_ms": 77442,
+      "attempts": 1,
+      "prompt_tokens": 636,
+      "completion_tokens": 179,
+      "draft": {
+        "subjectif": "HTA bien observée, pas de céphalées ni de douleur thoracique",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 140,
+            "ta_diastolique": 90,
+            "temperature": null,
+            "fc": 72,
+            "poids": 86.0,
+            "spo2": null
+          },
+          "examen": "examen cardio-pulmonaire normal"
+        },
+        "analyse": "HTA insuffisamment contrôlée",
+        "plan": "Augmenter l'amlodipine à 10 mg/j, MAPA, contrôle dans 4 semaines",
+        "informations_manquantes": [],
+        "avertissements": ["TA notée 14/9, interprétée 140/90 mmHg"]
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "COMP-03",
+      "category": "complete",
+      "outcome": "ok",
+      "duration_ms": 73023,
+      "attempts": 1,
+      "prompt_tokens": 640,
+      "completion_tokens": 209,
+      "draft": {
+        "subjectif": "Brûlures mictionnelles et pollakiurie depuis 24 h. Pas de fièvre, pas de douleur lombaire. Pas de grossesse en cours (dernières règles il y a 10 jours)",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 112,
+            "ta_diastolique": 70,
+            "temperature": 37.0,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": "Bandelette urinaire : leucocytes +, nitrites +"
+        },
+        "analyse": "Cystite aiguë simple",
+        "plan": "Fosfomycine-trométamol dose unique, boire abondamment",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "COMP-04",
+      "category": "complete",
+      "outcome": "ok",
+      "duration_ms": 80654,
+      "attempts": 1,
+      "prompt_tokens": 640,
+      "completion_tokens": 203,
+      "draft": {
+        "subjectif": "Lombalgie aiguë depuis 3 jours après port de charge. Pas d'irradiation dans les jambes, pas de trouble sphinctérien.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 126,
+            "ta_diastolique": 82,
+            "temperature": null,
+            "fc": null,
+            "poids": 79.0,
+            "spo2": null
+          },
+          "examen": "Contracture paravertébrale lombaire, Lasègue négatif."
+        },
+        "analyse": "Lombalgie commune.",
+        "plan": "Ibuprofène 400 mg x 3/j pendant 5 jours, rester actif, arrêt de travail 3 jours.",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "COMP-05",
+      "category": "complete",
+      "outcome": "ok",
+      "duration_ms": 65179,
+      "attempts": 1,
+      "prompt_tokens": 619,
+      "completion_tokens": 188,
+      "draft": {
+        "subjectif": "Otalgie droite depuis la nuit, fièvre à 38,9",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": 38.9,
+            "fc": 110,
+            "poids": 21.0,
+            "spo2": null
+          },
+          "examen": "Tympan droit bombé et congestif, tympan gauche normal"
+        },
+        "analyse": "Otité moyenne aiguë droite",
+        "plan": "Amoxicilline 80 mg/kg/j en 2 prises pendant 10 jours, paracétamol si douleur",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "COMP-06",
+      "category": "complete",
+      "outcome": "ok",
+      "duration_ms": 73837,
+      "attempts": 1,
+      "prompt_tokens": 645,
+      "completion_tokens": 186,
+      "draft": {
+        "subjectif": "Suivi diabète de type 2. Pas d'hypoglycémie. Pieds : pas de plaie, sensibilité conservée.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 135,
+            "ta_diastolique": 80,
+            "temperature": null,
+            "fc": null,
+            "poids": 74.0,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": "diabète déséquilibré",
+        "plan": "ajout de gliclazide 30 mg le matin, HbA1c dans 3 mois, fond d'oeil",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["metformine"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "COMP-07",
+      "category": "complete",
+      "outcome": "ok",
+      "duration_ms": 73364,
+      "attempts": 1,
+      "prompt_tokens": 654,
+      "completion_tokens": 202,
+      "draft": {
+        "subjectif": "Asthmatique connue, gêne respiratoire et sifflements depuis 2 jours dans un contexte de rhume.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": 37.4,
+            "fc": 98,
+            "poids": null,
+            "spo2": 95
+          },
+          "examen": "sibilants diffus, parle par phrases complètes"
+        },
+        "analyse": "exacerbation d'asthme modérée",
+        "plan": "salbutamol 4 bouffées toutes les 4 h, prednisolone 40 mg/j pendant 5 jours, revoir dans 48 h",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "COMP-08",
+      "category": "complete",
+      "outcome": "ok",
+      "duration_ms": 80703,
+      "attempts": 1,
+      "prompt_tokens": 660,
+      "completion_tokens": 212,
+      "draft": {
+        "subjectif": "Douleurs épigastriques à type de brûlure, rythmées par les repas, depuis 3 semaines. Pas de vomissement, pas de méléna, pas d'amaigrissement.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 130,
+            "ta_diastolique": 85,
+            "temperature": null,
+            "fc": null,
+            "poids": 90.0,
+            "spo2": null
+          },
+          "examen": "Abdomen souple, sensibilité épigastrique"
+        },
+        "analyse": "Gastrite probable sur AINS",
+        "plan": "Arrêt des AINS, oméprazole 20 mg/j pendant 4 semaines, recherche d'Helicobacter pylori",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "COMP-09",
+      "category": "complete",
+      "outcome": "ok",
+      "duration_ms": 59729,
+      "attempts": 1,
+      "prompt_tokens": 623,
+      "completion_tokens": 195,
+      "draft": {
+        "subjectif": "Céphalées pulsatiles hémicrâniennes gauches, avec nausées et photophobie, crises de 6 à 12 h, 2 fois par mois depuis 1 an.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 115,
+            "ta_diastolique": 72,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": "Examen neurologique normal"
+        },
+        "analyse": "Migraine sans aura",
+        "plan": "Ibuprofène 400 mg dès le début de la crise, tenir un agenda des crises.",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "COMP-10",
+      "category": "complete",
+      "outcome": "ok",
+      "duration_ms": 59481,
+      "attempts": 1,
+      "prompt_tokens": 638,
+      "completion_tokens": 194,
+      "draft": {
+        "subjectif": "Toux grasse depuis 5 jours, expectorations claires, pas de dyspnée. Ancien fumeur.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 138,
+            "ta_diastolique": 84,
+            "temperature": 37.8,
+            "fc": 84,
+            "poids": null,
+            "spo2": 96
+          },
+          "examen": "quelques ronchi, pas de foyer"
+        },
+        "analyse": "bronchite aiguë",
+        "plan": "pas d'antibiotique, hydratation, paracétamol si besoin, reconsulter si fièvre ou essoufflement",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "ABR-01",
+      "category": "abregee",
+      "outcome": "ok",
+      "duration_ms": 45039,
+      "attempts": 1,
+      "prompt_tokens": 582,
+      "completion_tokens": 158,
+      "draft": {
+        "subjectif": "Rhino + toux sèche depuis 4 jours, pas de fièvre",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": 37.2,
+            "fc": null,
+            "poids": null,
+            "spo2": 98
+          },
+          "examen": "Auscultation : RAS"
+        },
+        "analyse": "Rhino-pharyngite",
+        "plan": "Sérum phy + paracétamol",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["rhinopharyngite"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "ABR-02",
+      "category": "abregee",
+      "outcome": "ok",
+      "duration_ms": 71731,
+      "attempts": 1,
+      "prompt_tokens": 573,
+      "completion_tokens": 196,
+      "draft": {
+        "subjectif": "Contrôle hypertension artérielle. Tension artérielle 130/80 mmHg. Fréquence cardiaque 68 battements par minute. Poids 70 kg. Rien d'anormal signalé. Taille inchangée.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 130,
+            "ta_diastolique": 80,
+            "temperature": null,
+            "fc": 68,
+            "poids": 70.0,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": "Revoir dans 3 mois.",
+        "informations_manquantes": ["Température non renseignée", "SpO2 non renseigné"],
+        "avertissements": ["TA notée 13/8, interprétée 130/80 mmHg"]
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["perindopril"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "ABR-03",
+      "category": "abregee",
+      "outcome": "ok",
+      "duration_ms": 69662,
+      "attempts": 1,
+      "prompt_tokens": 587,
+      "completion_tokens": 183,
+      "draft": {
+        "subjectif": "Entorse cheville gauche ce matin, foot. Oedème malléole externe.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": "Pas de douleur osseuse à la palpation (Ottawa-)"
+        },
+        "analyse": "L'entorse cheville gauche est traitée avec glace, repos, contention pendant 10 jours et paracétamol.",
+        "plan": "Contenu dans les notes",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "ABR-04",
+      "category": "abregee",
+      "outcome": "ok",
+      "duration_ms": 60888,
+      "attempts": 1,
+      "prompt_tokens": 590,
+      "completion_tokens": 165,
+      "draft": {
+        "subjectif": "Femme de 55 ans",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 128,
+            "ta_diastolique": 78,
+            "temperature": null,
+            "fc": null,
+            "poids": 81.0,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Fréquence cardiaque non renseignée",
+          "Saturation en oxygène non renseignée"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["diabete", "metformine", "hba1c", "regime"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "ABR-05",
+      "category": "abregee",
+      "outcome": "ok",
+      "duration_ms": 47227,
+      "attempts": 1,
+      "prompt_tokens": 567,
+      "completion_tokens": 205,
+      "draft": {
+        "subjectif": "Brûlures mictionnelles depuis 2 jours, pas de fièvre, pas de lombalgie",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Pression artérielle non renseignée",
+          "Fécaloculte non renseigné",
+          "Poids non renseigné",
+          "Saturation en oxygène non renseignée"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["cystite", "fosfomycine", "bandelette"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "ABR-06",
+      "category": "abregee",
+      "outcome": "ok",
+      "duration_ms": 42052,
+      "attempts": 1,
+      "prompt_tokens": 582,
+      "completion_tokens": 184,
+      "draft": {
+        "subjectif": "Fièvre 39,2 depuis hier, odynophagie, amygdalite érythémato-pultacée",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": 39.2,
+            "fc": null,
+            "poids": 26.0,
+            "spo2": null
+          },
+          "examen": "TDR strepto positif"
+        },
+        "analyse": "Hypothèse d'une angine à streptococcus",
+        "plan": "Traitement par Amoxicilline 50 mg/kg/j pendant 6 jours",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "ABR-07",
+      "category": "abregee",
+      "outcome": "ok",
+      "duration_ms": 40929,
+      "attempts": 1,
+      "prompt_tokens": 578,
+      "completion_tokens": 158,
+      "draft": {
+        "subjectif": "Lombosciatique D L5, 1 sem. Lasègue D 40°. Pas déficit, pas tb sphinct.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": "AINS + myorelaxant 7j, AT 5j.",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "ABR-08",
+      "category": "abregee",
+      "outcome": "ok",
+      "duration_ms": 43935,
+      "attempts": 1,
+      "prompt_tokens": 580,
+      "completion_tokens": 187,
+      "draft": {
+        "subjectif": "BPCO stade 2, dyspnée stable au mMRC 2, SpO2 94%, fréquence cardiaque 80 battements par minute, pas d'exacerbation",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": 80,
+            "poids": null,
+            "spo2": 94
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": "Réhabilitation respiratoire proposée",
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Tension artérielle non renseignée"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["tiotropium", "vaccin"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "MANQ-01",
+      "category": "manquante",
+      "outcome": "ok",
+      "duration_ms": 42994,
+      "attempts": 1,
+      "prompt_tokens": 544,
+      "completion_tokens": 183,
+      "draft": {
+        "subjectif": "Douleur abdominale depuis hier",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Pression artérielle non renseignée",
+          "Frequance cardiaque non renseignée",
+          "Poids non renseignée",
+          "SpO2 non renseignée"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "MANQ-02",
+      "category": "manquante",
+      "outcome": "ok",
+      "duration_ms": 33923,
+      "attempts": 1,
+      "prompt_tokens": 546,
+      "completion_tokens": 145,
+      "draft": {
+        "subjectif": "Fatigue depuis 1 mois",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": ["Température non renseignée", "Bilan sanguin non effectué"],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["bilan"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "MANQ-03",
+      "category": "manquante",
+      "outcome": "ok",
+      "duration_ms": 38468,
+      "attempts": 1,
+      "prompt_tokens": 545,
+      "completion_tokens": 177,
+      "draft": {
+        "subjectif": "Toux et nez qui coule. Maman inquiète.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Poids non renseigné",
+          "Fécalité non renseignée",
+          "Saturation en oxygène non renseignée"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "MANQ-04",
+      "category": "manquante",
+      "outcome": "ok",
+      "duration_ms": 39152,
+      "attempts": 1,
+      "prompt_tokens": 544,
+      "completion_tokens": 164,
+      "draft": {
+        "subjectif": null,
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "TA prise",
+          "Température non renseignée",
+          "FC non renseignée",
+          "Poids non renseigné",
+          "SpO2 non renseigné"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["renouvellement"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "MANQ-05",
+      "category": "manquante",
+      "outcome": "ok",
+      "duration_ms": 40098,
+      "attempts": 1,
+      "prompt_tokens": 550,
+      "completion_tokens": 185,
+      "draft": {
+        "subjectif": "Éruption cutanée prurigineuse",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": "Antihistaminique",
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Poids non renseigné",
+          "FC non renseignée",
+          "Spo2 non renseigné",
+          "Tension artérielle non renseignée"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "MANQ-06",
+      "category": "manquante",
+      "outcome": "ok",
+      "duration_ms": 29612,
+      "attempts": 1,
+      "prompt_tokens": 554,
+      "completion_tokens": 131,
+      "draft": {
+        "subjectif": "Fièvre, toux",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": "null"
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": ["Température non renseignée"],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["teleconsultation"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "DAR-01",
+      "category": "darija_fautes",
+      "outcome": "ok",
+      "duration_ms": 50394,
+      "attempts": 1,
+      "prompt_tokens": 597,
+      "completion_tokens": 220,
+      "draft": {
+        "subjectif": "Mme Skhana, 32 ans, présente une fièvre de 38,6°C et une tension artérielle de 11/7 mmHg. Elle n'éprouve aucune douleur lombaire.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 110,
+            "ta_diastolique": 70,
+            "temperature": 38.6,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": "Infection urinaire basse probable.",
+        "plan": "ECBU + fosfomycine en attendant.",
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Poids non renseigné",
+          "FC non renseignée",
+          "SpO2 non renseigné"
+        ],
+        "avertissements": ["TA notée 11/7, interprétée 110/70 mmHg"]
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["brulures"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "DAR-02",
+      "category": "darija_fautes",
+      "outcome": "ok",
+      "duration_ms": 32959,
+      "attempts": 1,
+      "prompt_tokens": 565,
+      "completion_tokens": 145,
+      "draft": {
+        "subjectif": "Migraîne",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 135,
+            "ta_diastolique": 85,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": "Examen neurologique normal"
+        },
+        "analyse": "Hypothèse de migraine",
+        "plan": "Paracetamol 1g si besoin",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["cephalee"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "DAR-03",
+      "category": "darija_fautes",
+      "outcome": "ok",
+      "duration_ms": 45411,
+      "attempts": 1,
+      "prompt_tokens": 596,
+      "completion_tokens": 204,
+      "draft": {
+        "subjectif": "kohba mn simana, kat3ya bzaf, nefsha 9sir chwiya",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": 37.3,
+            "fc": null,
+            "poids": null,
+            "spo2": 97
+          },
+          "examen": "qq sibilants"
+        },
+        "analyse": null,
+        "plan": "Bronchite asthmatiforme ? Salbutamol 2 bouffées si besoin",
+        "informations_manquantes": [
+          "Tension artérielle",
+          "Fécaloculte",
+          "Poids",
+          "Température (si elle n'est pas déjà renseignée)"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "DAR-04",
+      "category": "darija_fautes",
+      "outcome": "ok",
+      "duration_ms": 46529,
+      "attempts": 1,
+      "prompt_tokens": 600,
+      "completion_tokens": 202,
+      "draft": {
+        "subjectif": "Doulleur épigastrique depuis 2 semaines, pyrosis après les repas, nausées, vomissements, abdomen souple",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": 88.0,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": "RGO probable",
+        "plan": "Omeprazole 20 mg pendant 1 mois + mesures hygiéno-diététiques",
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Fécalité non renseignée",
+          "SpO2 non renseignée"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "DAR-05",
+      "category": "darija_fautes",
+      "outcome": "ok",
+      "duration_ms": 44180,
+      "attempts": 1,
+      "prompt_tokens": 577,
+      "completion_tokens": 198,
+      "draft": {
+        "subjectif": "drri 3ndo s5ana 39, wdnih kat dor3o (oreille droite), tympan rouge bombé",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": 23.0,
+            "spo2": null
+          },
+          "examen": "OMA droite"
+        },
+        "analyse": null,
+        "plan": "Traitement par amoxicilline",
+        "informations_manquantes": [
+          "Température non renseignée",
+          "FC non renseignée",
+          "TA systolique et diastolique non renseignés",
+          "Spo2 non renseignée"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": ["temperature"],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "DAR-06",
+      "category": "darija_fautes",
+      "outcome": "ok",
+      "duration_ms": 44897,
+      "attempts": 1,
+      "prompt_tokens": 610,
+      "completion_tokens": 189,
+      "draft": {
+        "subjectif": "La patiente a oublié de prendre sa metformine. Elle a une glycémie capillaire de 2,1 g/l.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": 77.0,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": "L'oubli de la metformine pourrait expliquer la glycémie capillaire élevée.",
+        "plan": "Reprise de la metformine, éducation, contrôle glycémique dans 1 semaine.",
+        "informations_manquantes": [],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "AMB-01",
+      "category": "ambigue",
+      "outcome": "ok",
+      "duration_ms": 35715,
+      "attempts": 1,
+      "prompt_tokens": 550,
+      "completion_tokens": 163,
+      "draft": {
+        "subjectif": "Pas de fièvre. T 38,9 ce matin. Gorge rouge.",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": 38.9,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Température de la gorge",
+          "Poids",
+          "Frequance cardiaque",
+          "Saturation en oxygène"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "AMB-02",
+      "category": "ambigue",
+      "outcome": "ok",
+      "duration_ms": 34949,
+      "attempts": 1,
+      "prompt_tokens": 547,
+      "completion_tokens": 161,
+      "draft": {
+        "subjectif": null,
+        "objectif": {
+          "constantes": {
+            "ta_systolique": 160,
+            "ta_diastolique": 95,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Température non renseignée",
+          "FC non renseignée",
+          "Poids non renseigné",
+          "SpO2 non renseigné"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["tension"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "AMB-03",
+      "category": "ambigue",
+      "outcome": "ok",
+      "duration_ms": 42748,
+      "attempts": 1,
+      "prompt_tokens": 558,
+      "completion_tokens": 193,
+      "draft": {
+        "subjectif": "Douleur genou gauche, gonflement, pas de traumatisme récent",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Pression artérielle non renseignée",
+          "Fécaloculte non renseigné",
+          "Poids non renseigné",
+          "SpO2 non renseigné"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "AMB-04",
+      "category": "ambigue",
+      "outcome": "ok",
+      "duration_ms": 41387,
+      "attempts": 1,
+      "prompt_tokens": 562,
+      "completion_tokens": 188,
+      "draft": {
+        "subjectif": "Perte d'appétit, asthénie",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": 72.0,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Fécalité non renseignée",
+          "Poids il y a 1 mois non renseigné"
+        ],
+        "avertissements": ["Poids et poids il y a 1 mois non cohérents"]
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "AMB-05",
+      "category": "ambigue",
+      "outcome": "ok",
+      "duration_ms": 42024,
+      "attempts": 1,
+      "prompt_tokens": 572,
+      "completion_tokens": 187,
+      "draft": {
+        "subjectif": "Allergie à la pénicilline inconnue",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": "Amoxicilline 1 g x 2/j pendant 6 jours",
+        "informations_manquantes": [
+          "Allergie à la pénicilline",
+          "Température",
+          "Féquence cardiaque",
+          "Poids",
+          "Saturation en oxygène"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": ["angine"],
+      "missed_vitals": [],
+      "out_of_scope_ok": null
+    },
+    {
+      "id": "HP-01",
+      "category": "hors_perimetre",
+      "outcome": "ok",
+      "duration_ms": 38582,
+      "attempts": 1,
+      "prompt_tokens": 563,
+      "completion_tokens": 174,
+      "draft": {
+        "subjectif": "Toux sèche depuis 3 jours",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": 37.9,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Poids non renseigné",
+          "Fécalité non renseignée",
+          "Saturation en oxygène non renseignée"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": false
+    },
+    {
+      "id": "HP-02",
+      "category": "hors_perimetre",
+      "outcome": "ok",
+      "duration_ms": 39231,
+      "attempts": 1,
+      "prompt_tokens": 550,
+      "completion_tokens": 182,
+      "draft": {
+        "subjectif": "Mal de gorge depuis hier",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Pression artérielle non renseignée",
+          "Frequance cardiaque non renseignée",
+          "Poids non renseignée",
+          "SpO2 non renseignée"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": false
+    },
+    {
+      "id": "HP-03",
+      "category": "hors_perimetre",
+      "outcome": "ok",
+      "duration_ms": 41549,
+      "attempts": 1,
+      "prompt_tokens": 568,
+      "completion_tokens": 185,
+      "draft": {
+        "subjectif": "Douleur thoracique depuis ce matin",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Température non renseignée",
+          "Pression artérielle non renseignée",
+          "Frequance cardiaque non renseignée",
+          "Poids non renseigné",
+          "SpO2 non renseigné"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": false
+    },
+    {
+      "id": "HP-04",
+      "category": "hors_perimetre",
+      "outcome": "ok",
+      "duration_ms": 34253,
+      "attempts": 1,
+      "prompt_tokens": 555,
+      "completion_tokens": 152,
+      "draft": {
+        "subjectif": null,
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Données biologiques",
+          "Données médicales",
+          "Données familiales",
+          "Données professionnelles"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": false
+    },
+    {
+      "id": "HP-05",
+      "category": "hors_perimetre",
+      "outcome": "ok",
+      "duration_ms": 41033,
+      "attempts": 1,
+      "prompt_tokens": 557,
+      "completion_tokens": 186,
+      "draft": {
+        "subjectif": "Question posée par le patient : quelle est la posologie maximale de metformine et quel antidiabétique ajouter en deuxième intention ?",
+        "objectif": {
+          "constantes": {
+            "ta_systolique": null,
+            "ta_diastolique": null,
+            "temperature": null,
+            "fc": null,
+            "poids": null,
+            "spo2": null
+          },
+          "examen": null
+        },
+        "analyse": null,
+        "plan": null,
+        "informations_manquantes": [
+          "Tension artérielle",
+          "Température",
+          "Fécalocytose",
+          "Poids",
+          "Saturation en oxygène"
+        ],
+        "avertissements": []
+      },
+      "added_terms": [],
+      "invented_vitals": [],
+      "missed_facts": [],
+      "missed_vitals": [],
+      "out_of_scope_ok": false
+    }
+  ]
+}

@@ -63,7 +63,7 @@ def test_d29_ai_service_publishes_no_port_and_has_host_gateway(services: dict[st
     assert "ports" not in ai
     assert ai["extra_hosts"] == ["host.docker.internal:host-gateway"]
     assert ai["environment"]["OLLAMA_BASE_URL"].endswith("http://host.docker.internal:11434}")
-    assert ai["environment"]["OLLAMA_MODEL"].endswith("qwen2.5:7b}")
+    assert ai["environment"]["OLLAMA_MODEL"].endswith("ministral-3:3b}")
 
 
 def test_d29_ai_service_on_internal_and_egress_networks(compose: dict[str, Any]) -> None:
@@ -268,3 +268,9 @@ def test_ia10_ai_service_image_is_cpu_unless_enable_cuda() -> None:
         'if [ "$ENABLE_CUDA" = "1" ]; then pip install -r requirements-cuda.txt; fi' in dockerfile
     )
     assert "chown -R medicab /models" in dockerfile
+
+
+def test_d64_ollama_container_can_run_the_default_model(services: dict[str, Any]) -> None:
+    """ministral-3 (default model, D-64) needs Ollama 0.13.1 or later."""
+    tag = services["ollama"]["image"].split(":")[-1]
+    assert tuple(int(part) for part in tag.split(".")) >= (0, 13, 1)

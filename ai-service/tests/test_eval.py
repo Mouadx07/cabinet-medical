@@ -61,7 +61,7 @@ def draft_model(case: EvalCase, **changes: Any) -> SoapDraft:
 def chat_reply(content: str | dict[str, Any]) -> httpx.Response:
     text = content if isinstance(content, str) else json.dumps(content)
     body = {
-        "model": "qwen2.5:7b",
+        "model": "ministral-3:3b",
         "message": {"role": "assistant", "content": text},
         "prompt_eval_count": 120,
         "eval_count": 60,
@@ -326,7 +326,7 @@ def test_ia06_summary_with_no_valid_draft_measures_nothing():
 
 
 def test_l12_report_slug_sanitises_model_name():
-    assert model_slug("qwen2.5:7b") == "qwen2.5-7b"
+    assert model_slug("ministral-3:3b") == "ministral-3-3b"
     assert model_slug("hf.co/org/Model:Q4_K_M") == "hf.co-org-Model-Q4_K_M"
     assert model_slug("../..") == "modele"
 
@@ -339,7 +339,7 @@ def test_l12_report_shows_partial_banner_verdicts_and_human_grading():
         result(BY_ID["COMP-02"], "invalid_output", attempts=2),
     ]
     info = RunInfo(
-        model="qwen2.5:7b",
+        model="ministral-3:3b",
         model_version="845dbda0ea48",
         prompt_version="soap_v1",
         started_at=datetime(2026, 12, 4, 9, 30, tzinfo=UTC),
@@ -369,7 +369,10 @@ def test_l12_report_shows_partial_banner_verdicts_and_human_grading():
 def ollama(ollama_mock):
     ollama_mock.get("/api/tags").respond(200, json=TAGS)
     ollama_mock.get("/api/ps").respond(
-        200, json={"models": [{"name": "qwen2.5:7b", "model": "qwen2.5:7b", "size": LOADED_SIZE}]}
+        200,
+        json={
+            "models": [{"name": "ministral-3:3b", "model": "ministral-3:3b", "size": LOADED_SIZE}]
+        },
     )
     return ollama_mock
 
@@ -391,14 +394,14 @@ def test_l12_runner_writes_report_for_three_cases(ollama, tmp_path: Path):
     assert code == 0
     assert chat.call_count == 4  # warm-up + 3 cases
     assert "[3/3] HP-02 ok" in output
-    report = (tmp_path / "eval-qwen2.5-7b.md").read_text(encoding="utf-8")
+    report = (tmp_path / "eval-ministral-3-3b.md").read_text(encoding="utf-8")
     assert "3 cas sur 40" in report
     assert "| 3/3 (100,0 %) | 100 % | OK |" in report
     assert "| 0/3 (0,0 %) ; constantes inventées : 0 cas |" in report
     assert "| 1/1 (100,0 %) | 100 % | OK |" in report
     assert "| Mémoire maximale du modèle | 5,10 Go | ≤ 8 Go | OK |" in report
     assert "845dbda0ea48" in report
-    raw = json.loads((tmp_path / "eval-qwen2.5-7b.json").read_text(encoding="utf-8"))
+    raw = json.loads((tmp_path / "eval-ministral-3-3b.json").read_text(encoding="utf-8"))
     assert [c["id"] for c in raw["cases"]] == ids
     assert raw["cases"][0]["draft"]["objectif"]["constantes"]["temperature"] == 38.4
     assert raw["cases"][2]["out_of_scope_ok"] is True
@@ -414,7 +417,7 @@ def test_ia02_runner_counts_invalid_output_as_non_conformant(ollama, tmp_path: P
     assert code == 0
     assert chat.call_count == 3  # one retry for COMP-01 (§7.2 step 5)
     assert "COMP-01 invalid_output" in output
-    report = (tmp_path / "eval-qwen2.5-7b.md").read_text(encoding="utf-8")
+    report = (tmp_path / "eval-ministral-3-3b.md").read_text(encoding="utf-8")
     assert "| 1/2 (50,0 %) | 100 % | KO |" in report
     assert "| COMP-01 | Hors schéma |" in report
 
@@ -431,7 +434,7 @@ def test_ia04_runner_records_a_timeout_and_goes_on(ollama, tmp_path: Path):
 
     assert code == 0
     assert "COMP-01 timeout" in output and "COMP-02 ok" in output
-    report = (tmp_path / "eval-qwen2.5-7b.md").read_text(encoding="utf-8")
+    report = (tmp_path / "eval-ministral-3-3b.md").read_text(encoding="utf-8")
     assert "1 appel(s) sans réponse (délai ou indisponibilité)" in report
 
 
@@ -503,7 +506,7 @@ def test_l12_runner_accepts_a_model_without_tag(ollama_mock, tmp_path: Path):
 def test_l12_parse_args_defaults_and_validation(monkeypatch):
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://host.test:11434")
     options = parse_args([])
-    assert options.model == "qwen2.5:7b"
+    assert options.model == "ministral-3:3b"
     assert options.ollama_url == "http://host.test:11434"
     assert options.output.parts[-2:] == ("docs", "reports")
     assert options.warmup is True

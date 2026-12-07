@@ -25,7 +25,7 @@ class Settings(BaseSettings):
 
     # Ollama runs natively on the host (D-29).
     ollama_base_url: str = "http://host.docker.internal:11434"
-    ollama_model: str = "qwen2.5:7b"
+    ollama_model: str = "ministral-3:3b"  # D-64 (T-57 evaluation), was qwen2.5:7b (D-29)
     ollama_connect_timeout: float = Field(default=2.0, gt=0, le=MAX_DOWN_DETECTION_TIMEOUT)
     # 120 s: a qwen2.5:7b draft took 97 s cold and 47 s warm on a 12-thread CPU (T-33).
     ollama_read_timeout: float = Field(default=120.0, gt=0)

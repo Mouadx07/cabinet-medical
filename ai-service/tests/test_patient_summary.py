@@ -82,7 +82,7 @@ def test_iaf3_valid_summary_is_returned_with_meta(client, auth, chat):
     body = response.json()
     assert body["summary"] == SUMMARY
     assert body["meta"] == {
-        "model": "qwen2.5:7b",
+        "model": "ministral-3:3b",
         "model_version": "845dbda0ea48",
         "prompt_version": "summary_v1",
         "duration_ms": body["meta"]["duration_ms"],
@@ -115,6 +115,15 @@ def test_iaf3_sends_schema_restricted_to_sent_refs_and_versioned_prompt(client, 
         "\nConduite à tenir : Amoxicilline 7 jours\n"
         "Avenant : Diagnostic corrigé : pneumopathie droite (radio).\n</dossier>"
     )
+
+
+def test_ia06_summary_disables_thinking(client, auth, chat):
+    """D-64: the record summary goes through the same client, without a reasoning trace."""
+    chat.mock(return_value=reply(SUMMARY))
+
+    client.post(URL, json=BODY, headers=auth)
+
+    assert sent(chat)["think"] is False
 
 
 def test_iaf3_empty_fields_are_not_sent(client, auth, chat):
@@ -311,7 +320,7 @@ def test_ia04_summary_read_timeout_returns_ai_timeout(client, auth, chat):
 
 
 class _SlowOllama:
-    model = "qwen2.5:7b"
+    model = "ministral-3:3b"
 
     def __init__(self) -> None:
         self.calls = 0

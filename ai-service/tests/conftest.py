@@ -18,14 +18,20 @@ from app.main import create_app  # noqa: E402
 
 TAGS = {
     "models": [
-        {"name": "qwen2.5:7b", "model": "qwen2.5:7b", "digest": "845dbda0ea48ed749caafd9e6037"},
+        {
+            "name": "ministral-3:3b",
+            "model": "ministral-3:3b",
+            "digest": "845dbda0ea48ed749caafd9e6037",
+        },
         {"name": "llama3.2:3b", "model": "llama3.2:3b", "digest": "a80c4f17acd55265feec403c7aef"},
     ]
 }
 
 # `/api/ps`: the configured model fully in VRAM (T-51, `ollama_processor`).
 PS_GPU = {
-    "models": [{"name": "qwen2.5:7b", "model": "qwen2.5:7b", "size": 6_000, "size_vram": 6_000}]
+    "models": [
+        {"name": "ministral-3:3b", "model": "ministral-3:3b", "size": 6_000, "size_vram": 6_000}
+    ]
 }
 
 

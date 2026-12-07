@@ -25,14 +25,14 @@ def _lines(caplog) -> list[str]:
 
 
 def test_ia07_json_formatter_outputs_valid_json_one_line():
-    line = FORMATTER.format(_record("ollama_chat", model="qwen2.5:7b", duration_ms=12))
+    line = FORMATTER.format(_record("ollama_chat", model="ministral-3:3b", duration_ms=12))
 
     assert "\n" not in line
     entry = json.loads(line)
     assert entry["event"] == "ollama_chat"
     assert entry["level"] == "INFO"
     assert entry["logger"] == "medicab_ai.test"
-    assert entry["model"] == "qwen2.5:7b"
+    assert entry["model"] == "ministral-3:3b"
     assert entry["duration_ms"] == 12
     assert entry["ts"].endswith("+00:00")
 
@@ -84,7 +84,7 @@ def test_enf23_configure_logging_emits_json_on_stdout(capsys):
 async def test_ia07_chat_logs_metadata_never_content(settings, ollama_mock, caplog):
     caplog.set_level(logging.INFO, logger="medicab_ai")
     body = {
-        "model": "qwen2.5:7b",
+        "model": "ministral-3:3b",
         "message": {"content": f'{{"subjectif": "{SECRET}"}}'},
         "prompt_eval_count": 5,
         "eval_count": 6,
@@ -106,7 +106,7 @@ async def test_ia07_chat_logs_metadata_never_content(settings, ollama_mock, capl
         "level": "INFO",
         "logger": "medicab_ai.ollama",
         "event": "ollama_chat",
-        "model": "qwen2.5:7b",
+        "model": "ministral-3:3b",
         "model_version": "845dbda0ea48",
         "prompt_version": "soap_v1",
         "duration_ms": calls[0]["duration_ms"],
