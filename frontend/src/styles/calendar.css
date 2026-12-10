@@ -168,6 +168,15 @@
   white-space: nowrap;
 }
 
+/* EF-74: « Risque moyen / élevé » on a block — text, the colour stays the status's. */
+.mc-calendar .mc-event__risk {
+  font-size: var(--mc-text-12);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .mc-calendar .mc-event--muted .mc-event__title,
 .mc-calendar .mc-event--muted .mc-event__detail {
   color: var(--mc-color-text-muted);
@@ -356,7 +365,8 @@
 }
 
 .mc-calendar .fc-daygrid-event .mc-event__title,
-.mc-calendar .fc-daygrid-event .mc-event__detail {
+.mc-calendar .fc-daygrid-event .mc-event__detail,
+.mc-calendar .fc-daygrid-event .mc-event__risk {
   display: none;
 }
 

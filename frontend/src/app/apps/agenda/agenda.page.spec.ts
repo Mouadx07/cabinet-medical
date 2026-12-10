@@ -13,6 +13,7 @@ import { fr } from '../../i18n/fr';
 import { shellProviders, signIn } from '../../shell/testing/shell-testing';
 import { query, required } from '../../testing/dom';
 import { CalendarMove, CalendarView } from '../../ui/calendar-view/calendar-view';
+import { SKELETON_DELAY_MS } from '../../ui/states/loading';
 import { unsavedChangesGuard } from '../../ui/form-view/unsaved-changes.guard';
 import { AgendaPage } from './agenda.page';
 import {
@@ -23,6 +24,14 @@ import {
   TYPES,
   anAppointment,
 } from './testing/agenda-fixtures';
+import {
+  FACTORS,
+  FORECAST_URL,
+  UNAVAILABLE,
+  aForecast,
+  aForecastItem,
+  answerPendingForecasts,
+} from './testing/noshow-fixtures';
 
 const text = fr.pages.agenda;
 const WEEK = { start: '2025-07-14', end: '2025-07-20' };
@@ -135,7 +144,10 @@ describe('AgendaPage (EF-25 → EF-29, RG-26, D-08, D-10, D-48, §9.4)', () => {
     await done();
   }
 
-  afterEach(() => backend.verify());
+  afterEach(() => {
+    answerPendingForecasts(backend);
+    backend.verify();
+  });
 
   it('test_ef25_loads_the_calendar_and_availability_of_the_selected_doctor', async () => {
     await open();
@@ -320,10 +332,23 @@ describe('AgendaPage (EF-25 → EF-29, RG-26, D-08, D-10, D-48, §9.4)', () => {
 
   it('test_ef25_loading_state_shows_the_skeleton_after_300_ms', async () => {
     await open();
-    expect(root.querySelector('[data-testid="calendar-skeleton"]')).toBeNull();
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    await done();
-    expect(root.querySelector('[data-testid="calendar-skeleton"]')).not.toBeNull();
+    await answer();
+    // Fake timers for the next load: the 300 ms are counted by the test, not by how fast the
+    // page opens under load (the real clock made this test flaky in the full suite).
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      (harness.routeDebugElement?.componentInstance as AgendaPage).reload();
+      harness.detectChanges();
+      expect(root.querySelector('[data-testid="calendar-skeleton"]')).toBeNull();
+      vi.advanceTimersByTime(SKELETON_DELAY_MS - 1);
+      harness.detectChanges();
+      expect(root.querySelector('[data-testid="calendar-skeleton"]')).toBeNull();
+      vi.advanceTimersByTime(1);
+      harness.detectChanges();
+      expect(root.querySelector('[data-testid="calendar-skeleton"]')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
     await answer();
     expect(root.querySelector('[data-testid="calendar-skeleton"]')).toBeNull();
   });
@@ -598,5 +623,143 @@ describe('AgendaPage (EF-25 → EF-29, RG-26, D-08, D-10, D-48, §9.4)', () => {
     query<HTMLButtonElement>(root, '[data-testid="leave-stay"]').click();
     expect(await leaving).toBe(false);
     expect(TestBed.inject(Router).url).toContain('/agenda');
+  });
+
+  describe('no-show forecast (EF-74, D-65, §9.4)', () => {
+    function forecastRequest(): TestRequest {
+      return backend.expectOne((req) => req.url === FORECAST_URL);
+    }
+
+    function risks(): HTMLElement[] {
+      return [...root.querySelectorAll<HTMLElement>('[data-testid="calendar-day-risk"]')];
+    }
+
+    const BOOKED = [
+      anAppointment({ id: 'a-1', status: 'scheduled' }),
+      anAppointment({
+        id: 'a-2',
+        status: 'confirmed',
+        start: '2025-07-14T09:00:00Z',
+        end: '2025-07-14T09:20:00Z',
+      }),
+      anAppointment({
+        id: 'a-3',
+        status: 'arrived',
+        start: '2025-07-14T10:00:00Z',
+        end: '2025-07-14T10:20:00Z',
+      }),
+    ];
+
+    it('test_ef74_secretary_sees_each_level_with_its_tooltip_on_planned_and_confirmed', async () => {
+      await open();
+      await answer(BOOKED);
+      const request = forecastRequest();
+      expect(request.request.params.get('start')).toBe(WEEK.start);
+      expect(request.request.params.get('end')).toBe(WEEK.end);
+      expect(request.request.params.get('doctor')).toBe(DOCTOR_ID);
+      request.flush(
+        aForecast([
+          aForecastItem({ appointment: 'a-1', level: 'élevé' }),
+          aForecastItem({ appointment: 'a-2', level: 'moyen', factors: [] }),
+        ]),
+      );
+      await done();
+
+      // Only the Planifié and the Confirmé appointments get a badge; never the Arrivé one.
+      const badges = [...root.querySelectorAll<HTMLElement>('[data-testid="risk-badge"]')];
+      expect(badges.map((badge) => badge.textContent?.trim())).toEqual([
+        'Prévision : risque d’absence élevé',
+        'Prévision : risque d’absence moyen',
+      ]);
+      const tooltips = [...root.querySelectorAll<HTMLElement>('[data-testid="risk-tooltip"]')];
+      expect(tooltips[0].textContent).toContain(FACTORS[0]);
+      expect(tooltips[0].textContent).toContain(fr.riskBadge.actions.élevé);
+      expect(tooltips[1].textContent).toContain(fr.riskBadge.actions.moyen);
+      expect(tooltips[1].textContent).toContain(fr.riskBadge.disclaimer);
+      // The sentence is part of the item's label; the badge sits beside the item's button.
+      const item = calendar()
+        .items()
+        .find((row) => row.id === 'a-1');
+      expect(item?.label).toContain('Prévision : risque d’absence élevé.');
+      for (const risk of risks()) {
+        expect(risk.closest('button')).toBeNull();
+      }
+      expect(query(root, '[data-testid="forecast-hint"]').textContent).toContain(fr.noshow.hint);
+      // A forecast only: nothing was sent to change an appointment.
+      backend.expectNone((req) => req.method !== 'GET');
+    });
+
+    it('test_s9_4_forecast_loading_shows_a_skeleton_and_its_text', async () => {
+      await open();
+      await answer(BOOKED);
+      const request = forecastRequest();
+      expect(risks()).toHaveLength(2);
+      expect(root.querySelectorAll('[data-testid="risk-badge-pending"]')).toHaveLength(2);
+      expect(query(root, '[data-testid="forecast-loading"]').textContent).toContain(
+        fr.noshow.loading,
+      );
+      request.flush(aForecast([aForecastItem({ appointment: 'a-1', level: 'faible' })]));
+      await done();
+      expect(root.querySelector('[data-testid="risk-badge-pending"]')).toBeNull();
+      expect(root.querySelector('[data-testid="forecast-loading"]')).toBeNull();
+    });
+
+    it('test_ef74_without_model_says_prevision_indisponible_without_error_toast', async () => {
+      await open();
+      const error = vi.spyOn(notifications, 'error');
+      await answer(BOOKED);
+      forecastRequest().flush(UNAVAILABLE);
+      await done();
+      const line = query(root, '[data-testid="forecast-unavailable"]');
+      expect(line.textContent?.trim()).toBe('Prévision indisponible : aucun modèle entraîné.');
+      expect(line.getAttribute('role')).toBeNull();
+      expect(root.querySelector('[data-testid="risk-badge"]')).toBeNull();
+      expect(error).not.toHaveBeenCalled();
+      // The calendar itself is untouched.
+      expect(calendar().items()).toHaveLength(3);
+    });
+
+    it('test_s9_4_forecast_error_offers_reessayer', async () => {
+      await open();
+      await answer(BOOKED);
+      forecastRequest().flush(SERVER_ERROR, FAILED);
+      await done();
+      expect(query(root, '[data-testid="forecast-error"]').textContent).toContain(fr.noshow.error);
+      expect(calendar().items()).toHaveLength(3);
+
+      query<HTMLButtonElement>(root, '[data-testid="forecast-retry"]').click();
+      await done();
+      forecastRequest().flush(aForecast([aForecastItem({ appointment: 'a-1' })]));
+      await done();
+      expect(root.querySelector('[data-testid="forecast-error"]')).toBeNull();
+      expect(root.querySelectorAll('[data-testid="risk-badge"]')).toHaveLength(1);
+    });
+
+    it('test_s9_4_empty_period_asks_no_forecast', async () => {
+      await open();
+      await answer([]);
+      backend.expectNone((req) => req.url === FORECAST_URL);
+      expect(root.querySelector('mc-forecast-status')?.textContent?.trim()).toBe('');
+    });
+
+    it('test_ef74_only_done_or_arrived_appointments_ask_no_forecast', async () => {
+      await open();
+      await answer([anAppointment({ status: 'done' })]);
+      backend.expectNone((req) => req.url === FORECAST_URL);
+    });
+
+    it('test_ef74_doctor_gets_the_forecast_of_their_agenda', async () => {
+      await open('MEDECIN', 'mode=week&date=2025-07-14', DOCTOR_ID);
+      await answer(BOOKED);
+      expect(forecastRequest().request.params.get('doctor')).toBe(DOCTOR_ID);
+    });
+
+    it('test_d65_responsable_gets_no_forecast_nor_badge', async () => {
+      await open('RESPONSABLE');
+      await answer(BOOKED);
+      backend.expectNone((req) => req.url === FORECAST_URL);
+      expect(root.querySelector('[data-testid="calendar-day-risk"]')).toBeNull();
+      expect(calendar().items()[0].label).not.toContain('Prévision');
+    });
   });
 });

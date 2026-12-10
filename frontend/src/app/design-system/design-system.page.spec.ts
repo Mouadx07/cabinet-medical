@@ -137,6 +137,16 @@ describe('DesignSystemPage (cahier §9.6, L-04)', () => {
     expect(demo.querySelector('mc-line-chart [data-testid="chart-data"]')).not.toBeNull();
   });
 
+  it('test_ef74_shows_the_risk_badge_at_each_level_and_pending', () => {
+    const demo = query(el(), '[data-testid="risk-badge-demo"]');
+    const levels = [...demo.querySelectorAll<HTMLElement>('[data-testid="risk-badge"]')].map(
+      (badge) => badge.dataset['level'],
+    );
+    expect(levels).toEqual(['faible', 'moyen', 'élevé']);
+    expect(demo.querySelectorAll('[data-testid="risk-tooltip"]')).toHaveLength(3);
+    expect(demo.querySelector('[data-testid="risk-badge-pending"]')).not.toBeNull();
+  });
+
   it('test_ef55_shows_the_kpi_cards_and_the_graph_view', () => {
     const demo = query(el(), '[data-testid="dashboard-kit-demo"]');
     expect(demo.querySelectorAll('mc-kpi-card')).toHaveLength(4);

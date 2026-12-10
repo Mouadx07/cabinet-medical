@@ -108,6 +108,19 @@ AGE_BAND_LABELS: Final = {
     "45-64": "45 à 64 ans",
     "65+": "65 ans et plus",
 }
+# Generic French name of each feature (report, T-63): no value, no clinical content.
+FEATURE_LABELS: Final[dict[str, str]] = {
+    "lead_days": "Délai de prise de rendez-vous (jours)",
+    "hour": "Heure du rendez-vous",
+    "weekday": "Jour de la semaine",
+    "appointment_type": "Type de rendez-vous",
+    "first_visit": "Première visite au cabinet",
+    "past_appointments": "Nombre de rendez-vous passés",
+    "past_no_show_rate": "Taux d’absence passé lissé",
+    "days_since_last_visit": "Jours depuis la dernière visite",
+    "age_band": "Tranche d’âge",
+    "reminder_consent": "Consentement aux rappels",
+}
 # The past no-show rate is smoothed toward the clinic rate as if the patient had this many
 # extra appointments at that rate: a single absence does not make a patient « always absent ».
 PRIOR_WEIGHT: Final = 3.0
@@ -144,6 +157,12 @@ METADATA_FILE: Final = "metadata.json"
 MODEL_FILE_RE: Final = re.compile(r"^model-[0-9]{8}-[0-9]{6}\.joblib$")
 FORMAT_VERSION: Final = 1
 RESOURCE_TYPE: Final = "predictions.noshow_model"  # audit resource type of a training run
+# T-63: the last training run's report, beside (never inside) the model folder, so a rejected
+# run leaves the published model's folder untouched; `make train-noshow` copies it to
+# docs/reports.
+REPORT_SUBDIR: Final = "reports"
+REPORT_FILE: Final = "prevision-absences.md"
+TOP_IMPORTANCE: Final = 5
 
 # --- Display -------------------------------------------------------------------------------
 
@@ -462,6 +481,22 @@ def _calibration(labels: Any, probabilities: Any, groups: int = 10) -> list[dict
     return table
 
 
+def _importance(
+    loaded: "LoadedModel", rows: list[dict[str, Any]], x: Any, probabilities: Any
+) -> list[dict[str, Any]]:
+    """The features that move the forecast most on the test window (report, T-63): mean
+    absolute contribution per feature (same explanation as the per-appointment factors),
+    as a share of the total, top TOP_IMPORTANCE. Feature names only, no value."""
+    weights = np.abs(_contributions(loaded, rows, x, probabilities)).mean(axis=0)
+    total = float(weights.sum()) or 1.0
+    ranked = sorted(zip(FEATURES, weights, strict=True), key=lambda item: -float(item[1]))
+    return [
+        {"feature": name, "share": round(float(weight) / total, 4)}
+        for name, weight in ranked[:TOP_IMPORTANCE]
+        if weight > 0
+    ]
+
+
 def train(rows: Sequence[AppointmentRow], now: datetime) -> TrainingResult:
     """Train, compare and (if it beats the baseline) prepare a model. Pure: no database, no
     file; `rows` are every appointment the history may use (finished ones are labelled)."""
@@ -507,6 +542,12 @@ def train(rows: Sequence[AppointmentRow], now: datetime) -> TrainingResult:
     final = _metrics(y["test"], probabilities)
     baseline_test = _metrics(y["test"], _baseline(splits["test"]))
     reference = _reference_values(splits["train"].features + splits["validation"].features)
+    importance = _importance(
+        LoadedModel({"reference_values": reference}, model, explainer, encoding),
+        splits["test"].features,
+        x["test"],
+        probabilities,
+    )
 
     trained_at = now.astimezone(UTC)
     by_doctor: dict[str, list[int]] = defaultdict(list)
@@ -554,6 +595,7 @@ def train(rows: Sequence[AppointmentRow], now: datetime) -> TrainingResult:
         "reference_values": reference,
         "test_weeks": test_weeks,
         "calibration": _calibration(y["test"], probabilities),
+        "importance": importance,
     }
     return TrainingResult(
         published=final["auc"] > baseline_test["auc"],
@@ -598,6 +640,7 @@ def run_training(now: datetime | None = None) -> TrainingResult:
         raise
     if result.published:
         publish(result.bundle, result.metadata)
+    write_report(report_markdown(result.metadata, result.published))
     audit.log(
         None,
         AuditAction.PREDICTION_MODEL_TRAINED,
@@ -894,3 +937,181 @@ def model_status() -> dict[str, Any]:
     if loaded is None:
         return {"available": False, "message": NO_MODEL_LABEL}
     return {"available": True, **_model_summary(loaded.metadata)}
+
+
+# --- Report (T-63) -------------------------------------------------------------------------
+
+REPORT_LIMITS: Final = (
+    "Données fictives : le modèle est entraîné sur les données de démonstration (seed). Il "
+    "démontre la chaîne de traitement (variables, découpage temporel, comparaison à la "
+    "référence, calibration) et doit être réentraîné sur les données réelles du cabinet "
+    "avant tout usage ; ses chiffres ne disent rien d’une patientèle réelle.",
+    "Usage réel : formalités auprès de la CNDP (loi 09-08) et information des patients sur ce "
+    "profilage avant toute mise en service (§8.2).",
+    "Aucune décision automatique : la prévision est affichée comme « prévision » avec ses "
+    "principaux facteurs ; elle n’annule, ne bloque et ne refuse jamais un rendez-vous (D-65).",
+    "Variables exclues : le sexe et la couverture (non-discrimination) et toute donnée "
+    "clinique (minimisation, D-11).",
+)
+
+
+def _num(value: Any, digits: int = 2) -> str:
+    """« 0,59 »: French decimal comma."""
+    return f"{float(value):.{digits}f}".replace(".", ",")
+
+
+def _day(iso: str) -> str:
+    """« 2026-12-07 » → « 07/12/2026 » (JJ/MM/AAAA)."""
+    return date.fromisoformat(iso).strftime("%d/%m/%Y")
+
+
+def _percent(value: Any) -> str:
+    return f"{_num(float(value) * 100, 1)} %"
+
+
+def report_markdown(metadata: dict[str, Any], published: bool) -> str:
+    """`prevision-absences.md` (T-63): what the last training run did, for the reader of
+    docs/reports. Counts and metrics only: no appointment, patient or doctor."""
+    window, n, absences = metadata["data_window"], metadata["n"], metadata["absences"]
+    validation = metadata["validation"]
+    kind = metadata["model_kind"]
+    decision = (
+        "**Modèle publié** : son AUC sur la fenêtre de test dépasse celle de la référence."
+        if published
+        else "**Modèle rejeté** : son AUC sur la fenêtre de test ne dépasse pas celle de la "
+        "référence ; rien n’est publié et le modèle précédent, s’il existe, reste en place."
+    )
+    lines = [
+        "# Prévision des absences — rapport d’entraînement",
+        "",
+        "EF-74, M-21, D-65. Rapport écrit par `python manage.py train_noshow` "
+        "(`make train-noshow`).",
+        "",
+        f"- Version : `{metadata['version']}`",
+        f"- Entraîné le : {datetime.fromisoformat(metadata['trained_at']):%d/%m/%Y à %H:%M} (UTC)",
+        f"- Modèle retenu : {MODEL_LABELS[kind]}",
+        f"- Décision : {decision}",
+        "",
+        "## Données",
+        "",
+        f"Rendez-vous Terminé (présent) ou Absent du {_day(window['first'])} au "
+        f"{_day(window['last'])} ; Annulé exclu. Découpage temporel : test = les 4 dernières "
+        f"semaines (à partir du {_day(window['test_from'])}), validation = les 4 semaines "
+        f"précédentes (à partir du {_day(window['validation_from'])}), entraînement = tout ce "
+        "qui précède.",
+        "",
+        "| Partie | Rendez-vous | Absences | Taux d’absence |",
+        "| --- | ---: | ---: | ---: |",
+    ]
+    for key, label in (("train", "Entraînement"), ("validation", "Validation"), ("test", "Test")):
+        rate = absences[key] / n[key] if n[key] else 0.0
+        lines.append(f"| {label} | {n[key]} | {absences[key]} | {_percent(rate)} |")
+    lines += [
+        "",
+        "## Variables",
+        "",
+        "Données de planification uniquement (D-65 (2)) :",
+        "",
+        *[f"- {FEATURE_LABELS[name]} (`{name}`)" for name in metadata["features"]],
+        "",
+        "Exclues volontairement :",
+        "",
+        "| Donnée | Raison |",
+        "| --- | --- |",
+        "| Sexe | Non-discrimination (D-65) |",
+        "| Couverture (organisme) | Non-discrimination (D-65) |",
+        "| Toute donnée clinique | Minimisation, données cliniques (D-11) |",
+        "",
+        "## Modèles comparés",
+        "",
+        "Validation (4 semaines avant le test) : le meilleur AUC est retenu, puis réentraîné "
+        "sur entraînement + validation avec des probabilités calibrées (sigmoïde, plis "
+        "temporels) et évalué une seule fois sur le test.",
+        "",
+        "| Modèle | AUC (validation) | Brier (validation) |",
+        "| --- | ---: | ---: |",
+    ]
+    for model_kind in (BASELINE, LOGISTIC, BOOSTING):
+        metrics = validation[model_kind]
+        lines.append(
+            f"| {MODEL_LABELS[model_kind]} | {_num(metrics['auc'], 3)} | "
+            f"{_num(metrics['brier'], 4)} |"
+        )
+    lines += [
+        "",
+        "## Comparaison à la référence (fenêtre de test, hors échantillon)",
+        "",
+        "| Modèle | AUC | Brier |",
+        "| --- | ---: | ---: |",
+        f"| {MODEL_LABELS[kind]} (calibré) | {_num(metadata['auc'], 3)} | "
+        f"{_num(metadata['brier'], 4)} |",
+        f"| {MODEL_LABELS[BASELINE]} | {_num(metadata['baseline_auc'], 3)} | "
+        f"{_num(metadata['baseline_brier'], 4)} |",
+        "",
+        f"Écart d’AUC : {_num(metadata['auc'] - metadata['baseline_auc'], 3)}. {decision}",
+        "",
+        "## Calibration (fenêtre de test)",
+        "",
+        "Rendez-vous classés par probabilité prévue, en déciles : taux d’absence prévu "
+        "(moyenne des probabilités) et observé.",
+        "",
+        "| Décile | Rendez-vous | Prévu | Observé |",
+        "| ---: | ---: | ---: | ---: |",
+        *[
+            f"| {row['decile']} | {row['appointments']} | {_percent(row['predicted'])} | "
+            f"{_percent(row['observed'])} |"
+            for row in metadata["calibration"]
+        ],
+        "",
+        "## Principaux facteurs",
+        "",
+        "Part moyenne de chaque variable dans l’explication des prévisions de la fenêtre de "
+        "test (régression logistique : coefficient fois valeur standardisée ; "
+        "HistGradientBoosting : variation de la probabilité quand la variable prend sa valeur "
+        "de référence).",
+        "",
+    ]
+    importance = metadata.get("importance") or []
+    if importance:
+        lines += ["| Rang | Variable | Part |", "| ---: | --- | ---: |"]
+        lines += [
+            f"| {rank} | {FEATURE_LABELS[item['feature']]} | {_percent(item['share'])} |"
+            for rank, item in enumerate(importance, start=1)
+        ]
+    else:
+        lines.append("Non calculés pour ce modèle.")
+    thresholds = metadata["thresholds"]
+    lines += [
+        "",
+        "## Affichage",
+        "",
+        f"Niveaux : faible sous {_percent(thresholds['medium'])}, moyen à partir de "
+        f"{_percent(thresholds['medium'])}, élevé à partir de {_percent(thresholds['high'])}. "
+        "Médecin et Secrétaire voient la prévision par rendez-vous (Planifié ou Confirmé, à "
+        "partir d’aujourd’hui) avec ses 3 principaux facteurs ; le Responsable voit les "
+        "agrégats ; l’Administrateur voit la version et la qualité du modèle.",
+        "",
+        "## Limites",
+        "",
+        *[f"- {limit}" for limit in REPORT_LIMITS],
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def report_path() -> Path:
+    return Path(settings.ML_MODELS_DIR) / REPORT_SUBDIR / REPORT_FILE
+
+
+def write_report(content: str, target: Path | None = None) -> Path:
+    """Write the report of every completed run, published or rejected (atomic, LF)."""
+    target = target or report_path()
+    directory = target.parent
+    directory.mkdir(parents=True, exist_ok=True)
+    temporary = directory / f".{target.name}.{uuid.uuid4().hex}.tmp"
+    try:
+        temporary.write_bytes(content.encode("utf-8"))
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target

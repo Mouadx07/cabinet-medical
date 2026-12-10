@@ -9,6 +9,7 @@ import { silentErrors } from '../../core/http/http-context';
 import { fr } from '../../i18n/fr';
 import { SECONDARY_BUTTON_CLASS } from '../../ui/buttons/button-classes';
 import { formatDateTime } from '../../ui/format/format';
+import { formatAuc } from './noshow-forecast-card';
 import { ListView } from '../../ui/list-view/list-view';
 import { ListColumn, StatusOption } from '../../ui/list-view/list-view.model';
 
@@ -88,6 +89,42 @@ const COLUMNS: readonly ListColumn<HealthService>[] = [
             {{ dateTime(current.checked_at) }}
           </dd>
         </dl>
+        <!-- EF-74 (T-63): the Administrateur sees the model's metadata only, never a forecast. -->
+        <section
+          class="w-full max-w-xl rounded-card border border-border bg-surface p-4 text-sm"
+          aria-labelledby="health-noshow-heading"
+          data-testid="health-noshow"
+        >
+          <h2 id="health-noshow-heading" class="mb-2 text-14 font-bold text-text">
+            {{ text.noshow }}
+          </h2>
+          @if (current.noshow_model; as model) {
+            @if (model.available) {
+              <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+                <dt class="text-text-muted">{{ text.noshowModel }}</dt>
+                <dd class="font-semibold text-text" data-testid="health-noshow-kind">
+                  {{ model.model_kind ? text.modelKinds[model.model_kind] : '—' }}
+                </dd>
+                <dt class="text-text-muted">{{ text.noshowVersion }}</dt>
+                <dd class="text-text tabular-nums" data-testid="health-noshow-version">
+                  {{ model.version }}
+                </dd>
+                <dt class="text-text-muted">{{ text.noshowTrained }}</dt>
+                <dd class="text-text tabular-nums" data-testid="health-noshow-trained">
+                  {{ model.trained_at ? dateTime(model.trained_at) : '—' }}
+                </dd>
+                <dt class="text-text-muted">{{ text.noshowAuc }}</dt>
+                <dd class="text-text tabular-nums" data-testid="health-noshow-auc">
+                  {{ text.aucVsBaseline(auc(model.auc), auc(model.baseline_auc)) }}
+                </dd>
+              </dl>
+            } @else {
+              <p class="text-text-muted" data-testid="health-noshow-none">
+                {{ model.message ?? text.noModel }}
+              </p>
+            }
+          }
+        </section>
       }
     </div>
   `,
@@ -97,6 +134,7 @@ export class SystemHealthPage {
   protected readonly columns = COLUMNS;
   protected readonly secondaryClass = SECONDARY_BUTTON_CLASS;
   protected readonly dateTime = formatDateTime;
+  protected readonly auc = formatAuc;
   protected readonly rowId = (row: HealthService): string => row.key;
   protected readonly rowLabel = (row: HealthService): string => row.label;
 

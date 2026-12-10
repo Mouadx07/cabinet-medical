@@ -338,6 +338,14 @@ export const fr = {
       identitySecretary: 'Vue de la secrétaire : aucune allergie affichée',
       trendNormal: 'Poids',
       calendarView: 'Vue calendrier',
+      riskBadge: 'Prévision d’absence',
+      riskBadgeBody:
+        'Badge « Prévision : risque d’absence … » (le texte porte le sens, la couleur le répète) ; ses principaux facteurs, la mention « Prévision statistique, pas un fait » et l’action suggérée s’affichent au survol et au focus clavier (EF-74).',
+      riskFactors: [
+        'Rendez-vous pris 21 jours à l’avance',
+        'Absences passées : 2 sur 4 rendez-vous',
+        'Pas de consentement aux rappels',
+      ],
       calendarViewBody:
         'Jour, semaine, mois ; une couleur par statut, les heures fermées grisées. Un clic sur un créneau libre ouvre la prise de rendez-vous, un rendez-vous se glisse ou s’étire.',
       calendarStates: 'État du calendrier',
@@ -1761,6 +1769,46 @@ export const fr = {
         noBackup: 'Aucune sauvegarde',
         checkedAt: 'Vérifié le',
         loadError: 'L’état du système n’a pas pu être chargé.',
+        noshow: 'Prévision des absences',
+        noshowModel: 'Modèle',
+        noModel: 'Aucun modèle entraîné',
+        noshowVersion: 'Version du modèle',
+        noshowTrained: 'Entraîné le',
+        noshowAuc: 'AUC (test)',
+        aucVsBaseline: (auc: string, baseline: string) => `${auc} (référence ${baseline})`,
+        modelKinds: {
+          logistic_regression: 'Régression logistique',
+          hist_gradient_boosting: 'HistGradientBoosting',
+        },
+      },
+      noshow: {
+        heading: 'Prévision des absences',
+        intro:
+          'Prévision statistique entraînée sur l’historique des rendez-vous : une aide, jamais un fait ; aucun rendez-vous n’est annulé.',
+        expected: (days: number) => `Absences attendues (${days} prochains jours)`,
+        expectedFormula:
+          'Somme des probabilités d’absence des rendez-vous Planifié ou Confirmé, d’aujourd’hui à J+6',
+        appointmentsCount: (n: number) => `${n} rendez-vous à venir`,
+        predicted: 'Absences prévues (fenêtre de test)',
+        predictedFormula:
+          'Somme des probabilités prévues pour les rendez-vous des 4 dernières semaines de l’historique (hors échantillon), à comparer aux absences constatées',
+        actual: 'Absences constatées (fenêtre de test)',
+        actualFormula:
+          'Rendez-vous au statut « Absent » des 4 dernières semaines de l’historique (fenêtre de test du modèle)',
+        daysHeading: 'Absences attendues par jour',
+        day: 'Jour',
+        expectedMeasure: 'Absences attendues',
+        daysEmpty: 'Aucun rendez-vous Planifié ou Confirmé sur les 7 prochains jours.',
+        weeksCaption: 'Absences prévues et constatées par semaine (fenêtre de test)',
+        week: 'Semaine du',
+        appointments: 'Rendez-vous',
+        weekPredicted: 'Prévues',
+        weekActual: 'Constatées',
+        weeksEmpty: 'Aucune semaine de test à afficher.',
+        model: (date: string, auc: string, baseline: string) =>
+          `Modèle entraîné le ${date} · AUC ${auc} (référence ${baseline})`,
+        loadError: 'La prévision des absences n’a pas pu être chargée.',
+        retry: 'Réessayer',
       },
     },
     audit: {
@@ -2341,6 +2389,27 @@ export const fr = {
     category: 'Catégorie',
     emptyGraph: 'Aucune donnée sur la période.',
     graphCaption: (heading: string, measure: string) => `${heading} : ${measure}`,
+  },
+  riskBadge: {
+    label: (level: string) => `Prévision : risque d’absence ${level}`,
+    short: { moyen: 'Risque moyen', élevé: 'Risque élevé' },
+    sentence: (level: string) => `Prévision : risque d’absence ${level}.`,
+    factors: 'Principaux facteurs :',
+    noFactor: 'Aucun facteur n’augmente nettement le risque.',
+    disclaimer: 'Prévision statistique, pas un fait.',
+    suggested: 'Action suggérée :',
+    actions: {
+      moyen: 'Vérifier que le rappel est prévu',
+      élevé: 'Appeler le patient pour confirmer',
+    },
+    pending: 'Prévision en cours de calcul',
+  },
+  noshow: {
+    loading: 'Calcul de la prévision des absences…',
+    unavailable: 'Prévision indisponible : aucun modèle entraîné.',
+    error: 'La prévision des absences n’a pas pu être chargée.',
+    retry: 'Réessayer la prévision',
+    hint: 'Prévision statistique des absences : une aide, aucun rendez-vous n’est annulé ni bloqué.',
   },
   kpi: {
     formula: 'Formule :',

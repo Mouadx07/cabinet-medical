@@ -24,6 +24,7 @@ class Command(BaseCommand):
             f"Brier {meta['brier']}, référence AUC {meta['baseline_auc']} — "
             f"n = {meta['n']}, absences = {meta['absences']}."
         )
+        self.stdout.write(f"Rapport : {services.report_path()}")
         if result.published:
             self.stdout.write(self.style.SUCCESS("Modèle publié."))
         else:

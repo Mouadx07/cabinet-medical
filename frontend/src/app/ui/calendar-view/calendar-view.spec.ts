@@ -259,7 +259,10 @@ describe('CalendarView (EF-25, EF-28, §9.4)', () => {
     expect(
       cards.map((card) => query(card, '[data-testid="calendar-day-time"]').textContent?.trim()),
     ).toEqual(['09:00', '11:00']);
-    expect(cards[0].getAttribute('aria-label')).toBe(ITEM.label);
+    // WCAG 2.5.3: the visible text is the name; the full sentence is the description.
+    expect(cards[0].hasAttribute('aria-label')).toBe(false);
+    const description = cards[0].getAttribute('aria-describedby') ?? '';
+    expect(root.querySelector(`[id="${description}"]`)?.textContent?.trim()).toBe(ITEM.label);
     expect(cards[0].querySelector('[data-testid="status-badge"]')?.textContent).toBe('Confirmé');
     cards[1].click();
     expect(host.opened).toEqual(['late']);

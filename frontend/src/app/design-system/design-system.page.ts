@@ -55,6 +55,7 @@ import { CalendarViewDemo } from './calendar-view-demo';
 import { DashboardKitDemo } from './dashboard-kit-demo';
 import { PatientKitDemo } from './patient-kit-demo';
 import { FormViewDemo } from './form-view-demo';
+import { RiskBadge, RiskForecast } from '../ui/risk-badge/risk-badge';
 import { KitGallery } from './kit-gallery';
 
 /** Fictitious rows of the list view demo (approved Patients mockup). */
@@ -167,6 +168,7 @@ interface ColorToken {
     CalendarViewDemo,
     DashboardKitDemo,
     PatientKitDemo,
+    RiskBadge,
     KitGallery,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -605,6 +607,18 @@ interface ColorToken {
       <p class="mt-2 text-sm text-text-muted">{{ text.dashboardKitBody }}</p>
       <mc-dashboard-kit-demo class="mt-4" />
 
+      <h2 class="mt-8 text-lg font-bold">{{ text.riskBadge }}</h2>
+      <p class="mt-2 text-sm text-text-muted">{{ text.riskBadgeBody }}</p>
+      <ul
+        class="mt-4 flex flex-wrap items-start gap-3 rounded-card border border-border bg-surface p-4"
+        data-testid="risk-badge-demo"
+      >
+        @for (forecast of riskDemo; track forecast.level) {
+          <li><mc-risk-badge [forecast]="forecast" /></li>
+        }
+        <li><mc-risk-badge [pending]="true" /></li>
+      </ul>
+
       <h2 class="mt-8 text-lg font-bold">{{ text.calendarView }}</h2>
       <p class="mt-2 text-sm text-text-muted">{{ text.calendarViewBody }}</p>
       <mc-calendar-view-demo class="mt-4" />
@@ -624,6 +638,12 @@ export class DesignSystemPage implements HasUnsavedChanges {
   private readonly messages = inject(MessageService);
   private readonly notifications = inject(NotificationService);
   protected readonly text = fr.pages.designSystem;
+  /** EF-74: the three levels of the forecast badge (fictitious factors). */
+  protected readonly riskDemo: readonly RiskForecast[] = [
+    { level: 'faible', factors: [] },
+    { level: 'moyen', factors: fr.pages.designSystem.riskFactors.slice(0, 2) },
+    { level: 'élevé', factors: fr.pages.designSystem.riskFactors },
+  ];
   protected readonly inputClass = INPUT_CLASS;
   protected readonly primaryClass = PRIMARY_BUTTON_CLASS;
   protected readonly secondaryClass = SECONDARY_BUTTON_CLASS;
