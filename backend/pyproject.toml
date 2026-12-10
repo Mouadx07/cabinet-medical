@@ -54,6 +54,11 @@ ignore_missing_imports = true
 module = ["celery", "celery.*"]
 ignore_missing_imports = true
 
+# scikit-learn and joblib (D-65, no-show forecast) ship no type hints.
+[[tool.mypy.overrides]]
+module = ["sklearn", "sklearn.*", "joblib", "joblib.*"]
+ignore_missing_imports = true
+
 [[tool.mypy.overrides]]
 module = ["*.tests.*", "conftest", "tests_support.*"]
 disallow_untyped_defs = false

@@ -199,6 +199,10 @@ export type { PatientsDuplicateCheck$Params as PatientsDuplicateCheck$Params } f
 export { patientsDuplicateCheck as patientsDuplicateCheck } from './fn/patients/patients-duplicate-check';
 export type { PaymentsReceipt$Params as PaymentsReceipt$Params } from './fn/payments/payments-receipt';
 export { paymentsReceipt as paymentsReceipt } from './fn/payments/payments-receipt';
+export type { PredictionsNoshow$Params as PredictionsNoshow$Params } from './fn/predictions/predictions-noshow';
+export { predictionsNoshow as predictionsNoshow } from './fn/predictions/predictions-noshow';
+export type { PredictionsNoshowSummary$Params as PredictionsNoshowSummary$Params } from './fn/predictions/predictions-noshow-summary';
+export { predictionsNoshowSummary as predictionsNoshowSummary } from './fn/predictions/predictions-noshow-summary';
 export type { PrescriptionTemplatesList$Params as PrescriptionTemplatesList$Params } from './fn/prescription-templates/prescription-templates-list';
 export { prescriptionTemplatesList as prescriptionTemplatesList } from './fn/prescription-templates/prescription-templates-list';
 export type { PrescriptionTemplatesCreate$Params as PrescriptionTemplatesCreate$Params } from './fn/prescription-templates/prescription-templates-create';

@@ -63,6 +63,8 @@ services:
       - api-static:/app/staticfiles
       # `make backup` files (T-49), read-only: only the date of the last one is shown (EF-56).
       - ./backups:/backups:ro
+      # No-show forecast (EF-74, D-65): `make train-noshow` writes the model and its metadata.
+      - ml-models:/ml-models
     networks: [internal]
     depends_on:
       postgres:
@@ -255,3 +257,4 @@ volumes:
   api-static: {}
   ollama: {}
   whisper-models: {}
+  ml-models: {}

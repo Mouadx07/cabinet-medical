@@ -9,5 +9,6 @@ import { AuditResultEnum } from './audit-result-enum';
 export const AUDIT_RESULT_ENUM: AuditResultEnum[] = [
   'success',
   'failure',
-  'denied'
+  'denied',
+  'rejected'
 ];

@@ -92,8 +92,14 @@ def test_t10_matrix_mirrors_cahier_3_2():
 
     orphans = set(MATRIX) - seen
     # Actions that are not a §3.2 row: the Admin's health dashboard and, since T-13, the
-    # launcher cards + bell of every role (each item still gated by its own row).
-    assert orphans == {"dashboard.system_health", "home.view"}
+    # launcher cards + bell of every role (each item still gated by its own row); since T-62,
+    # the no-show forecast (EF-74, D-65 (6)): per appointment and in aggregates.
+    assert orphans == {
+        "dashboard.system_health",
+        "home.view",
+        "prediction.noshow_view",
+        "prediction.noshow_summary",
+    }
 
 
 def test_d15_export_record_is_doctor_only():
@@ -166,3 +172,20 @@ def test_t10_require_own_scope_for_creation():
         require_own(doctor, "appointments.manage", other.id)
     with pytest.raises(PermissionDenied):
         require_own(manager, "appointments.manage", doctor.id)
+
+
+def test_ef74_d65_noshow_forecast_per_appointment_and_aggregates():
+    """D-65 (6): Médecin and Secrétaire per appointment, the Responsable in aggregates; the
+    Admin sees only the model's metadata in the system health."""
+    assert MATRIX["prediction.noshow_view"].perms == {
+        Role.MEDECIN: Perm.YES,
+        Role.SECRETAIRE: Perm.YES,
+        Role.RESPONSABLE: Perm.NO,
+        Role.ADMIN: Perm.NO,
+    }
+    assert MATRIX["prediction.noshow_summary"].perms == {
+        Role.MEDECIN: Perm.NO,
+        Role.SECRETAIRE: Perm.NO,
+        Role.RESPONSABLE: Perm.YES,
+        Role.ADMIN: Perm.NO,
+    }

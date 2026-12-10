@@ -46,6 +46,7 @@ from common.seed_agenda import (
     _fields,
     _history,
     _intervals,
+    lead_time,
     steps_for,
 )
 from common.seed_consultations import consultation_fields
@@ -190,6 +191,7 @@ def plan_slots(
                             end=end,
                             reason=rng.choice(data.REASONS),
                             outcome=outcome,
+                            lead=lead_time(f"perf:{index}"),  # own generator (EF-74)
                             confirmed=rng.random() < data.CONFIRMED_SHARE,
                             today_status=outcome,
                             cancel_reason=rng.choice(data.CANCEL_REASONS),

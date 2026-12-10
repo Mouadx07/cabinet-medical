@@ -49,7 +49,7 @@ COMPOSE := docker compose -f compose.yaml $(GPU_COMPOSE)
 COMPOSE_DEV := docker compose -f compose.yaml -f infra/compose/dev.yml $(GPU_COMPOSE)
 
 .DEFAULT_GOAL := help
-.PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-task check-stamp eval-ai eval-dictation backup restore hooks reminders perf-up perf lighthouse
+.PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-task check-stamp eval-ai eval-dictation backup restore hooks reminders train-noshow perf-up perf lighthouse
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -143,6 +143,11 @@ logs: ## Follow the logs of the stack
 SEED_TODAY ?=
 seed: env ## Purge leftover test accounts, then load deterministic fictitious data (accounts, settings, 200 patients, agenda around SEED_TODAY)
 	$(if $(SEED_TODAY),SEED_TODAY=$(SEED_TODAY) ,)$(COMPOSE_DEV) run --rm --no-deps backend python manage.py seed --reset
+
+# EF-74 (T-62, D-65): train the no-show forecast on the finished appointments; the model is
+# published to the `ml-models` volume only if it beats the baseline. The stack must be up.
+train-noshow: env ## Train the no-show forecast (published only if it beats the baseline)
+	$(COMPOSE_DEV) run --rm --no-deps backend python manage.py train_noshow
 
 # EF-66 (T-56): the 18:00 beat job, run now in the Celery worker container (demo: Mailpit).
 reminders: ## Send tomorrow's appointment e-mail reminders now (consenting patients; see Mailpit)

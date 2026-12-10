@@ -1805,7 +1805,7 @@ export const fr = {
         result: 'Résultat',
         details: 'Détails',
       },
-      results: { success: 'Succès', failure: 'Échec', denied: 'Refusé' },
+      results: { success: 'Succès', failure: 'Échec', denied: 'Refusé', rejected: 'Rejeté' },
       actions: {
         'login.success': 'Connexion réussie',
         'login.failure': 'Connexion échouée',
@@ -1836,6 +1836,7 @@ export const fr = {
         'user.unlock': 'Déverrouillage de compte',
         'ai.call': 'Appel IA',
         'reminder.send': 'Rappel de rendez-vous envoyé',
+        'prediction.model_trained': 'Modèle de prévision entraîné',
       },
     },
     notFound: {

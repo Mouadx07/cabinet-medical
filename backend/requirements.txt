@@ -13,3 +13,6 @@ httpx==0.29.0
 weasyprint==70.0
 # Daily e-mail reminders (T-56, EF-66, D-30); `[redis]` = the kombu Redis transport.
 celery[redis]==5.7.0
+# No-show forecast (T-62, EF-74, D-65): logistic regression, HistGradientBoosting, calibration;
+# brings numpy, scipy, joblib and threadpoolctl.
+scikit-learn==1.10.0

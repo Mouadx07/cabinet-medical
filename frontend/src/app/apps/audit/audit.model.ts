@@ -99,7 +99,12 @@ export const periodValidator: ValidatorFn = (group: AbstractControl): Validation
 // --- Control panel: result filter and resource-id search --------------------------------------
 
 const RESULT_PREFIX = 'result:';
-export const AUDIT_RESULTS: readonly AuditResultEnum[] = ['success', 'failure', 'denied'];
+export const AUDIT_RESULTS: readonly AuditResultEnum[] = [
+  'success',
+  'failure',
+  'denied',
+  'rejected',
+];
 
 /** One value per API parameter: the result filters are exclusive. */
 export const AUDIT_PANEL_FILTERS: readonly FilterOption[] = AUDIT_RESULTS.map((result) => ({
@@ -133,6 +138,7 @@ export const AUDIT_RESULT_STATUSES: Readonly<Record<AuditResultEnum, StatusOptio
   success: { label: text.results.success, tone: 'success' },
   failure: { label: text.results.failure, tone: 'warning' },
   denied: { label: text.results.denied, tone: 'danger' },
+  rejected: { label: text.results.rejected, tone: 'warning' },
 };
 
 export const roleLabel = (role: string): string =>

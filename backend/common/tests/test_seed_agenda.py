@@ -1,7 +1,9 @@
 """T-26: demo agenda of `manage.py seed`, relative to SEED_TODAY (Annexe B, D-49, §6.7)."""
 
+import inspect
 from collections import Counter
-from datetime import date, timedelta
+from dataclasses import fields
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 import pytest
@@ -9,7 +11,8 @@ from django.core.management import CommandError, call_command
 from django.utils import timezone
 
 from accounts.models import User
-from common.seed import run_seed
+from common import seed_agenda
+from common.seed import run_seed, stable_id
 from common.seed_agenda import FUTURE_DAYS, HISTORY_DAYS, plan
 from scheduling import services
 from scheduling.models import (
@@ -229,3 +232,133 @@ class _Sink:
 
     def flush(self) -> None:
         pass
+
+
+# --- EF-74 (T-62, D-65): absences follow documented factors ---------------------------------
+
+FACTOR_DAYS = 364  # a year of demo agenda before the reference day: enough slots per group
+
+
+def _finished(reference: date = TODAY) -> list[Any]:
+    """Past demo slots that were not cancelled, with the factor values of each."""
+    from common.seed_agenda import patient_profiles
+
+    profiles = patient_profiles()
+    rows = []
+    holidays: set[date] = set()
+    for offset in range(1, FACTOR_DAYS + 1):
+        day = reference - timedelta(days=offset)
+        for doctor_index in range(2):
+            for slot in seed_agenda.plan_day(day, doctor_index, holidays):
+                if slot.outcome != S.CANCELLED:
+                    rows.append((slot, profiles[slot.patient_number]))
+    return rows
+
+
+def _rate(rows: list[Any]) -> float:
+    assert rows
+    return sum(slot.outcome == S.NO_SHOW for slot, _ in rows) / len(rows)
+
+
+def _split(rows: list[Any], test: Any) -> tuple[float, float]:
+    """(absence rate where the factor is present, where it is not)."""
+    present = [row for row in rows if test(*row)]
+    absent = [row for row in rows if not test(*row)]
+    return _rate(present), _rate(absent)
+
+
+def _age(slot: Any, profile: Any) -> int:
+    return seed_agenda._age(profile.birth_date, slot.day)
+
+
+def test_ef74_seed_two_runs_give_identical_outcomes() -> None:
+    first = [(s.key, s.outcome, s.lead) for s in plan(TODAY)]
+
+    assert [(s.key, s.outcome, s.lead) for s in plan(TODAY)] == first
+
+
+def test_ef74_seed_outcome_and_lead_do_not_depend_on_seed_today() -> None:
+    later = TODAY + timedelta(days=3)
+    shared = {TODAY - timedelta(days=offset) for offset in range(1, 20)}
+
+    def facts(reference: date) -> list[Any]:
+        return [(s.key, s.outcome, s.lead) for s in plan(reference) if s.day in shared]
+
+    assert facts(TODAY) == facts(later)
+
+
+def test_ef74_seed_factors_move_absence_rate_in_stated_direction() -> None:
+    rows = _finished()
+    youngest, oldest = seed_agenda.YOUNG_ADULT_AGES
+    factors = {
+        "longer lead time (> 2 weeks)": lambda s, p: s.lead > timedelta(days=14),
+        "first visit": lambda s, p: s.type_label == seed_agenda.FIRST_VISIT_TYPE,
+        "patient propensity (top third)": lambda s, p: p.propensity > 0.26,
+        "Monday": lambda s, p: s.day.weekday() == 0,
+        "late afternoon": lambda s, p: (
+            timezone.localtime(s.start).time() >= seed_agenda.LATE_AFTERNOON_FROM
+        ),
+        "younger adult": lambda s, p: youngest <= _age(s, p) <= oldest,
+        "no reminder consent": lambda s, p: not p.reminder_consent,
+    }
+    for name, test in factors.items():
+        with_factor, without = _split(rows, test)
+        assert with_factor > without, (name, with_factor, without)
+
+
+def test_ef74_seed_sex_and_coverage_have_no_effect() -> None:
+    from common.seed import patient_rows
+
+    # Not an input of the absence model (structure) ...
+    inputs = set(inspect.signature(seed_agenda.absence_probability).parameters)
+    profile_fields = {f.name for f in fields(seed_agenda.PatientProfile)}
+    assert inputs == {"lead", "type_label", "start", "profile"}
+    assert not {"sex", "coverage_organism"} & profile_fields
+    # ... and no visible gap beyond what the other factors explain by chance.
+    by_number = {row["number"]: row for row in patient_rows()}
+    rows = _finished()
+    expected = {
+        id(slot): seed_agenda.absence_probability(
+            lead=slot.lead, type_label=slot.type_label, start=slot.start, profile=profile
+        )
+        for slot, profile in rows
+    }
+    for field_name, value in (("sex", "F"), ("coverage_organism", "NONE")):
+        group = [r for r in rows if by_number[r[0].patient_number][field_name] == value]
+        others = [r for r in rows if by_number[r[0].patient_number][field_name] != value]
+        for part in (group, others):
+            observed = _rate(part)
+            predicted = sum(expected[id(slot)] for slot, _ in part) / len(part)
+            # Each group misses as often as its documented factors predict (no hidden effect):
+            # within 3 standard errors of a binomial draw of that size.
+            bound = 3 * (predicted * (1 - predicted) / len(part)) ** 0.5
+            assert abs(observed - predicted) < bound, (field_name, value, observed, predicted)
+
+
+def test_ef74_seed_booking_time_is_start_minus_lead_time() -> None:
+    run_seed(PASSWORD, TODAY)
+    slots = {stable_id("appointment", s.key): s for s in plan(TODAY)}
+    morning = timezone.make_aware(datetime.combine(TODAY, time.min))
+
+    checked = 0
+    for appointment in Appointment.objects.all():
+        slot = slots[appointment.pk]
+        booked = AppointmentStatusHistory.objects.get(
+            appointment=appointment, to_status=S.SCHEDULED
+        ).changed_at
+        assert appointment.created_at == booked
+        if slot.day < TODAY:
+            assert appointment.start - appointment.created_at == slot.lead
+            checked += 1
+        else:  # still to come: booked before the reference day began
+            assert appointment.created_at < morning
+    assert checked > 500
+
+
+def test_ef74_seed_absence_rate_stays_close_to_before() -> None:
+    past = [s for s in plan(TODAY) if s.day < TODAY]
+    finished = [s for s in past if s.outcome != S.CANCELLED]
+    rate = sum(s.outcome == S.NO_SHOW for s in finished) / len(finished)
+
+    # Before T-62: 4.1 % of the finished demo visits (3.6 % of all past slots) were absences.
+    assert 0.03 <= rate <= 0.055, rate

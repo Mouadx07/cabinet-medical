@@ -32,6 +32,7 @@
  * * `prescription.allergy_override` - Alerte allergie outrepassée
  * * `document.issue` - Émission de document
  * * `reminder.send` - Rappel de rendez-vous envoyé
+ * * `prediction.model_trained` - Modèle de prévision entraîné
  */
-export type AuditActionEnum = 'login.success' | 'login.failure' | 'account.locked' | 'patient.create' | 'patient.update' | 'patient.merge' | 'patient.archive' | 'patient.restore' | 'record.open' | 'consultation.finalize' | 'document.amend' | 'document.print' | 'data.export' | 'invoice.issue' | 'credit_note.issue' | 'payment.record' | 'user.role_change' | 'user.create' | 'user.update' | 'user.deactivate' | 'user.reactivate' | 'user.unlock' | 'ai.call' | 'record.update' | 'prescription.validate' | 'prescription.cancel' | 'prescription.allergy_override' | 'document.issue' | 'reminder.send';
+export type AuditActionEnum = 'login.success' | 'login.failure' | 'account.locked' | 'patient.create' | 'patient.update' | 'patient.merge' | 'patient.archive' | 'patient.restore' | 'record.open' | 'consultation.finalize' | 'document.amend' | 'document.print' | 'data.export' | 'invoice.issue' | 'credit_note.issue' | 'payment.record' | 'user.role_change' | 'user.create' | 'user.update' | 'user.deactivate' | 'user.reactivate' | 'user.unlock' | 'ai.call' | 'record.update' | 'prescription.validate' | 'prescription.cancel' | 'prescription.allergy_override' | 'document.issue' | 'reminder.send' | 'prediction.model_trained';
 

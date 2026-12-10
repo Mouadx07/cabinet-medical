@@ -6,10 +6,12 @@ only the AI service can reach it, IA-01). The AI service and the mail server are
 parallel threads, waited for at most `PROBE_WAIT`, so the whole check stays under 3 s even
 when both are down (IA-04). Nothing here raises: a failing probe is a « down » service.
 
-Also reported: the deployed version (`APP_VERSION`) and the date of the last backup: the
-newest `medicab-*.dump.gpg` written by `make backup` (T-49, on demand, D-56) in `BACKUP_DIR`,
-mounted read-only in the backend container; null when none. Its companion files (`.sha256`,
-`.counts.tsv`, the `.restore.md` report of `make restore`) are never taken for a backup.
+Also reported: the published no-show model (EF-74, T-62: version, training date, AUC and
+baseline AUC, or « Aucun modèle entraîné »), the deployed version (`APP_VERSION`) and the
+date of the last backup: the newest `medicab-*.dump.gpg` written by `make backup` (T-49, on
+demand, D-56) in `BACKUP_DIR`, mounted read-only in the backend container; null when none.
+Its companion files (`.sha256`, `.counts.tsv`, the `.restore.md` report of `make restore`)
+are never taken for a backup.
 """
 
 import logging
@@ -159,10 +161,22 @@ def restore_verified(backup: Path) -> bool | None:
         return None
 
 
+def noshow_model() -> dict[str, Any]:
+    """The published no-show model (EF-74): version, date, AUC vs baseline; never raises."""
+    from predictions import services as predictions  # predictions imports scheduling
+
+    try:
+        return predictions.model_status()
+    except Exception:
+        logger.warning("Health check: no-show model status failed", exc_info=True)
+        return {"available": False, "message": predictions.NO_MODEL_LABEL}
+
+
 def system_health() -> dict[str, Any]:
     return {
         "services": check_services(),
         "version": settings.APP_VERSION,
         "last_backup_at": last_backup_at(),
+        "noshow_model": noshow_model(),
         "checked_at": timezone.now(),
     }

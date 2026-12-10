@@ -15,12 +15,34 @@ written as the services would have written it.
 
 User changes are kept (RG-27): an appointment moved, edited or given another status by a user
 is left as it is, and a demo slot that collides with a user's appointment is not created.
+
+Absences (EF-74, D-65): a slot that is not cancelled ends « Absent » with a probability
+p = sigmoid(ABSENCE_BASE_LOGIT + Σ effects), drawn with its own generator so that the rest of
+the agenda is unchanged. The documented factors (each a named constant below) all raise p:
+
+- longer lead time: LEAD_TIME_EFFECT_PER_WEEK per week between booking and visit, at most
+  LEAD_TIME_MAX_WEEKS weeks;
+- first visit: FIRST_VISIT_EFFECT on a « Première visite » appointment (the seed does not
+  follow each patient's first booking, the type stands for it);
+- a per-patient propensity: some patients often miss, N(0, PATIENT_PROPENSITY_SD) per file;
+- Monday: MONDAY_EFFECT; late afternoon (from LATE_AFTERNOON_FROM): LATE_AFTERNOON_EFFECT;
+- younger adults (YOUNG_ADULT_AGES on the day): YOUNG_ADULT_EFFECT;
+- no reminder consent: NO_REMINDER_CONSENT_EFFECT.
+
+Sex and coverage have no effect: they are not inputs of `absence_probability`. Each slot also
+has a lead time (`lead`, own generator); its booking time (`created_at` and the « Planifié »
+step) is the start minus the lead time, but never later than just before the reference morning
+(an appointment still to come was booked before today). Lead time and outcome depend on the
+day, the doctor and the patient, never on `SEED_TODAY` (D-49); only the booking timestamp of a
+slot still to come does.
 """
 
+import math
 import random
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from functools import cache
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -40,6 +62,31 @@ DOCTOR_KEYS = ("medecin-1", "medecin-2")
 FIRST_PATIENT, LAST_PATIENT = 1, 196  # active demo files (197-198 archived, 200 a duplicate)
 SECRETARY_KEY = "secretaire"
 DURATIONS = {label: duration for label, duration, _color, _act in data.APPOINTMENT_TYPES}
+
+# --- Absence factors (EF-74, D-65): logit effects, all documented in the module docstring ----
+# Base log-odds: keeps absences close to the former share, about 4 % of the finished visits
+# (3.6 % of all past demo slots before T-62).
+ABSENCE_BASE_LOGIT = -5.3
+# Each week between booking and visit adds this much, up to LEAD_TIME_MAX_WEEKS weeks.
+LEAD_TIME_EFFECT_PER_WEEK = 0.6
+LEAD_TIME_MAX_WEEKS = 4
+# A « Première visite » (new patient): more often missed than a follow-up.
+FIRST_VISIT_TYPE = "Première visite"
+FIRST_VISIT_EFFECT = 1.0
+# Per-patient propensity: standard deviation of a patient's own log-odds shift.
+PATIENT_PROPENSITY_SD = 0.6
+# Monday appointments.
+MONDAY_EFFECT = 0.7
+# Late-afternoon appointments (start at or after LATE_AFTERNOON_FROM, local time).
+LATE_AFTERNOON_FROM = time(16)
+LATE_AFTERNOON_EFFECT = 0.8
+# Younger adults, by age (years) on the day of the appointment.
+YOUNG_ADULT_AGES = (18, 29)
+YOUNG_ADULT_EFFECT = 0.6
+# Patients who did not consent to reminders (EF-66): no e-mail the day before.
+NO_REMINDER_CONSENT_EFFECT = 0.8
+# Lead time buckets: (share, shortest, longest) in hours; the first one is « same or next day ».
+LEAD_TIME_BUCKETS = ((0.25, 3, 24), (0.40, 2 * 24, 7 * 24), (0.35, 8 * 24, 30 * 24))
 
 # Steps an appointment went through to reach each status (cahier §6.7).
 PATHS: dict[str, tuple[str, ...]] = {
@@ -63,6 +110,7 @@ class PlannedSlot:
     end: datetime
     reason: str
     outcome: str  # status once the day is past: done, no_show or cancelled
+    lead: timedelta  # booking → start (EF-74); the booking time itself is `booked_at`
     confirmed: bool  # confirmed before the day
     today_status: str  # status on the reference day
     cancel_reason: str
@@ -87,6 +135,69 @@ def _intervals(day: date, holidays: set[date]) -> list[tuple[datetime, datetime]
 
 def _weighted(rng: random.Random, rows: list[tuple[Any, int]]) -> Any:
     return rng.choices([value for value, _ in rows], weights=[w for _, w in rows])[0]
+
+
+@dataclass(frozen=True)
+class PatientProfile:
+    """What the absence model knows of a demo patient: never sex nor coverage (D-65)."""
+
+    birth_date: date
+    reminder_consent: bool
+    propensity: float
+
+
+@cache
+def patient_profiles() -> dict[int, PatientProfile]:
+    from common.seed import patient_rows  # common.seed imports this module
+
+    return {
+        row["number"]: PatientProfile(
+            birth_date=row["birth_date"],
+            reminder_consent=row["reminder_consent"],
+            propensity=random.Random(f"propensity:{row['number']}").gauss(  # noqa: S311
+                0, PATIENT_PROPENSITY_SD
+            ),
+        )
+        for row in patient_rows()
+    }
+
+
+def lead_time(key: str) -> timedelta:
+    """Booking → start of one slot; its own generator, so the agenda draws are unchanged."""
+    rng = random.Random(f"lead:{key}")  # noqa: S311 - fake data
+    draw, floor = rng.random(), 0.0
+    _share, shortest, longest = LEAD_TIME_BUCKETS[-1]
+    for share, low, high in LEAD_TIME_BUCKETS:
+        floor += share
+        if draw < floor:
+            shortest, longest = low, high
+            break
+    return timedelta(hours=rng.uniform(shortest, longest))
+
+
+def _age(birth_date: date, day: date) -> int:
+    return day.year - birth_date.year - ((day.month, day.day) < (birth_date.month, birth_date.day))
+
+
+def absence_probability(
+    *, lead: timedelta, type_label: str, start: datetime, profile: PatientProfile
+) -> float:
+    """p(Absent) of a slot that is not cancelled (EF-74 seed factors, module docstring)."""
+    local = timezone.localtime(start)
+    weeks = min(lead.total_seconds() / (7 * 86400), LEAD_TIME_MAX_WEEKS)
+    youngest, oldest = YOUNG_ADULT_AGES
+    logit = ABSENCE_BASE_LOGIT + LEAD_TIME_EFFECT_PER_WEEK * weeks + profile.propensity
+    if type_label == FIRST_VISIT_TYPE:
+        logit += FIRST_VISIT_EFFECT
+    if local.weekday() == 0:
+        logit += MONDAY_EFFECT
+    if local.time() >= LATE_AFTERNOON_FROM:
+        logit += LATE_AFTERNOON_EFFECT
+    if youngest <= _age(profile.birth_date, local.date()) <= oldest:
+        logit += YOUNG_ADULT_EFFECT
+    if not profile.reminder_consent:
+        logit += NO_REMINDER_CONSENT_EFFECT
+    return 1 / (1 + math.exp(-logit))
 
 
 def plan_day(day: date, doctor_index: int, holidays: set[date]) -> list[PlannedSlot]:
@@ -119,20 +230,38 @@ def plan_day(day: date, doctor_index: int, holidays: set[date]) -> list[PlannedS
                 moment += length
             else:
                 moment += timedelta(minutes=rng.choice(data.GAPS))
-    # The waiting-room mix of the reference day, by order of the day's visits.
+    # Lead time and absence: own generators per slot, so the draws above stay as they were.
+    profiles = patient_profiles()
+    for index, draft in enumerate(drafts):
+        key = f"{day.isoformat()}:{doctor_key}:{index}"
+        draft["lead"] = lead_time(key)
+        if draft["outcome"] == S.CANCELLED:
+            continue
+        p = absence_probability(
+            lead=draft["lead"],
+            type_label=draft["type_label"],
+            start=draft["start"],
+            profile=profiles[draft["patient_number"]],
+        )
+        absent = random.Random(f"absence:{key}").random() < p  # noqa: S311 - fake data
+        draft["outcome"] = S.NO_SHOW if absent else S.DONE
+    # The waiting-room mix of the reference day, by order of the day's visits. Only patients
+    # who come are seen: an absent one stays « Confirmé » on the day (not there yet), so the
+    # outcome of every slot, early or late in the day, is the one drawn above.
     kept = [d for d in drafts if d["outcome"] != S.CANCELLED]
     seen = round(len(kept) * data.TODAY_DONE_SHARE)
-    for position, draft in enumerate(kept):
+    position = 0
+    for draft in kept:
+        draft["today_status"] = S.CONFIRMED
+        if draft["outcome"] == S.NO_SHOW:
+            continue
         if position < seen:
             draft["today_status"] = S.DONE
         elif position == seen:
             draft["today_status"] = S.IN_CONSULTATION
         elif position <= seen + data.TODAY_ARRIVED:
             draft["today_status"] = S.ARRIVED
-        else:
-            draft["today_status"] = S.CONFIRMED
-            continue
-        draft["outcome"] = S.DONE  # seen on the day: the visit took place
+        position += 1
     slots = []
     for index, draft in enumerate(drafts):
         draft.setdefault("today_status", S.CANCELLED)
@@ -169,14 +298,31 @@ class Step:
     by_doctor: bool
 
 
+def booked_at(slot: PlannedSlot, reference: date) -> datetime:
+    """Start minus the lead time, but never after the reference day starts: an appointment
+    still to come had been booked by then (the only SEED_TODAY-dependent time, D-49)."""
+    # In UTC: on a local datetime, Python subtracts wall-clock time (an hour off across a
+    # change of offset); the booking is exactly `lead` before the start.
+    return min(
+        slot.start.astimezone(UTC) - slot.lead, _aware(reference, time.min) - timedelta(hours=2)
+    )
+
+
 def steps_for(slot: PlannedSlot, status: str, reference: date) -> list[Step]:
     """Each transition with its time: booking and confirmation never after the reference day
-    starts (they had happened by then), the rest at the visit's own time."""
+    starts (they had happened by then), each after the one before, the rest at the visit's own
+    time."""
     morning = _aware(reference, time.min)
+    booked = booked_at(slot, reference)
+    confirmed = min(
+        max(slot.start - timedelta(days=1), booked + timedelta(minutes=30)),
+        morning - timedelta(hours=1),
+    )
+    decided = confirmed if slot.confirmed else booked
     times: dict[str, datetime] = {
-        S.SCHEDULED: min(slot.start - timedelta(days=10), morning - timedelta(hours=2)),
-        S.CONFIRMED: min(slot.start - timedelta(days=1), morning - timedelta(hours=1)),
-        S.CANCELLED: slot.start - timedelta(hours=12),
+        S.SCHEDULED: booked,
+        S.CONFIRMED: confirmed,
+        S.CANCELLED: max(slot.start - timedelta(hours=12), decided + timedelta(minutes=15)),
         S.ARRIVED: slot.start - timedelta(minutes=10),
         S.IN_CONSULTATION: slot.start,
         S.DONE: slot.end,
@@ -323,6 +469,10 @@ def _create(
             except IntegrityError:
                 report.skipped.append(f"créneau de démonstration occupé : {appointment.start}")
     steps_by_id = {a.pk: steps for a, steps in missing}
+    # Booking time = the « Planifié » step (EF-74 lead time); `auto_now_add` set it to now.
+    for appointment in created:
+        appointment.created_at = steps_by_id[appointment.pk][0].at
+    Appointment.objects.bulk_update(created, ["created_at"], batch_size=2000)
     rows: list[AppointmentStatusHistory] = []
     for appointment in created:
         rows.extend(_history(appointment, steps_by_id[appointment.pk], "", users))
