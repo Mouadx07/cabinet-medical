@@ -247,13 +247,15 @@ def features(
     row: AppointmentRow, history: History | None, reference: datetime, clinic_rate: float
 ) -> dict[str, Any]:
     """The `FEATURES` of one appointment at `reference`, plus `_past_absences` (display only,
-    never a model input). History: finished appointments that started before `reference`."""
-    count = bisect_left(history.starts, reference) if history else 0
+    never a model input). History: finished appointments that started before `reference`
+    (training: the appointment's start; scoring: now). The gap since the last visit is always
+    measured to the appointment's start, so training and scoring see the same quantity."""
+    count = bisect_left(history.starts, min(reference, row.start)) if history else 0
     absent = history.absent[:count] if history else []
     starts = history.starts[:count] if history else []
     absences = sum(absent)
     visits = [start for start, missed in zip(starts, absent, strict=True) if not missed]
-    since = (reference - visits[-1]).total_seconds() / 86400 if visits else NO_VISIT_DAYS
+    since = (row.start - visits[-1]).total_seconds() / 86400 if visits else NO_VISIT_DAYS
     local = timezone.localtime(row.start)
     return {
         "lead_days": max((row.start - row.created_at).total_seconds() / 86400, 0.0),
