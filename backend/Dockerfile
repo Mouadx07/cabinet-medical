@@ -39,6 +39,8 @@ ENTRYPOINT ["./docker-entrypoint.sh"]
 # block the API. --timeout 150 > AI_SERVICE_READ_TIMEOUT (130 s); nginx waits 150 s too.
 # Database: one connection per thread (CONN_MAX_AGE 60) → at most 12, far below the
 # PostgreSQL default max_connections = 100 (README « Service IA »).
+# --no-control-socket: gunicorn ≥ 27 otherwise opens a control socket in $HOME/.gunicorn, and the
+# app user's home (/app) belongs to root → « Permission denied » in the log. The socket is unused.
 CMD ["gunicorn", "config.wsgi:application", \
      "--bind", "0.0.0.0:8000", \
      "--workers", "3", \
@@ -46,4 +48,5 @@ CMD ["gunicorn", "config.wsgi:application", \
      "--threads", "4", \
      "--timeout", "150", \
      "--forwarded-allow-ips", "*", \
+     "--no-control-socket", \
      "--access-logfile", "-"]
