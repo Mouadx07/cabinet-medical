@@ -9,6 +9,7 @@ from rest_framework import serializers
 from common.errors import BusinessRuleError
 from dashboards import health, kpis, search_services
 from dashboards.services import CARDS, NOTICES
+from predictions.serializers import NoShowModelStatusSerializer
 
 CARD_KEYS = [(key, key) for key in CARDS]
 NOTICE_KEYS = [(notice.key, notice.key) for notice in NOTICES]
@@ -188,6 +189,9 @@ class SystemHealthSerializer(serializers.Serializer):
     version = serializers.CharField(help_text="Version déployée")
     last_backup_at = serializers.DateTimeField(
         allow_null=True, help_text="Date de la dernière sauvegarde ; null si aucune"
+    )
+    noshow_model = NoShowModelStatusSerializer(
+        help_text="Prévision des absences (EF-74) : modèle publié, ou « Aucun modèle entraîné »"
     )
     checked_at = serializers.DateTimeField()
 

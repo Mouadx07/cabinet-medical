@@ -599,6 +599,10 @@ ENDPOINT_CASES: list[EndpointCase] = [
     EndpointCase("dashboard.own_activity", "get", "/api/dashboards/activity"),
     EndpointCase("dashboard.financial", "get", "/api/dashboards/activity/export"),
     EndpointCase("dashboard.system_health", "get", "/api/dashboards/system-health"),
+    # T-62 no-show forecast (EF-74, D-65 (6)): per appointment for the doctor and the secretary,
+    # aggregates for the manager. Without a model both answer 200 « Prévision indisponible ».
+    EndpointCase("prediction.noshow_view", "get", f"/api/predictions/noshow?{AGENDA_DAYS}"),
+    EndpointCase("prediction.noshow_summary", "get", "/api/predictions/noshow/summary"),
     # T-24: clinic settings, Responsable only (§3.2, D-02, D-09).
     EndpointCase("settings.manage", "get", "/api/settings/clinic"),
     EndpointCase(

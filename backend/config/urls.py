@@ -18,6 +18,7 @@ urlpatterns = [
     path("", include("consultations.urls")),
     path("", include("prescriptions.urls")),
     path("", include("billing.urls")),
+    path("", include("predictions.urls")),
     path("api/schema", docs_enabled(SpectacularAPIView.as_view()), name="schema"),
     path(
         "api/docs",

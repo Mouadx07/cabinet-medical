@@ -1248,6 +1248,7 @@ paths:
           - patient.restore
           - patient.update
           - payment.record
+          - prediction.model_trained
           - prescription.allergy_override
           - prescription.cancel
           - prescription.validate
@@ -1290,6 +1291,7 @@ paths:
           * `prescription.allergy_override` - Alerte allergie outrepassée
           * `document.issue` - Émission de document
           * `reminder.send` - Rappel de rendez-vous envoyé
+          * `prediction.model_trained` - Modèle de prévision entraîné
       - in: query
         name: actor
         schema:
@@ -1327,11 +1329,13 @@ paths:
           enum:
           - denied
           - failure
+          - rejected
           - success
         description: |-
           * `success` - Succès
           * `failure` - Échec
           * `denied` - Refusé
+          * `rejected` - Rejeté
       tags:
       - audit
       security:
@@ -1390,6 +1394,7 @@ paths:
           - patient.restore
           - patient.update
           - payment.record
+          - prediction.model_trained
           - prescription.allergy_override
           - prescription.cancel
           - prescription.validate
@@ -1442,6 +1447,7 @@ paths:
           enum:
           - denied
           - failure
+          - rejected
           - success
       tags:
       - audit
@@ -5485,6 +5491,118 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: ''
+  /api/predictions/noshow:
+    get:
+      operationId: predictions_noshow
+      description: 'Rendez-vous Planifié ou Confirmé de la période, à partir d’aujourd’hui
+        : probabilité d’absence, niveau (faible, moyen, élevé) et au plus 3 facteurs
+        qui augmentent le risque. Prévision statistique, jamais un fait ; aucun rendez-vous
+        n’est modifié. Au plus 42 jours (`calendar_range_too_large`) et 2000 rendez-vous
+        (`calendar_too_many_rows`), comme le calendrier (D-48). Sans modèle publié
+        (ou artefact manquant, illisible ou modifié) : 200 avec `{available: false,
+        message: « Prévision indisponible : aucun modèle entraîné. »}`.'
+      summary: Prévision des absences par rendez-vous (EF-74)
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        description: Dernier jour (inclus), au plus 42 jours (D-48)
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        description: Premier jour (inclus)
+        required: true
+      tags:
+      - predictions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoShowForecast'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/predictions/noshow/summary:
+    get:
+      operationId: predictions_noshow_summary
+      description: 'Absences attendues (somme des probabilités) par jour pour les
+        `period` prochains jours, et absences prévues et constatées par semaine sur
+        la fenêtre de test (hors échantillon) ; version, date et AUC du modèle. Sans
+        modèle publié (ou artefact manquant, illisible ou modifié) : 200 avec `{available:
+        false, message: « Prévision indisponible : aucun modèle entraîné. »}`.'
+      summary: Prévision des absences en agrégats (EF-74)
+      parameters:
+      - in: query
+        name: doctor
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: period
+        schema:
+          type: integer
+          maximum: 42
+          minimum: 1
+          default: 7
+        description: Nombre de jours à venir, aujourd’hui compris (1 à 42, 7 par défaut)
+      tags:
+      - predictions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoShowSummary'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
   /api/prescription-templates:
     get:
       operationId: prescription_templates_list
@@ -9112,6 +9230,7 @@ components:
       - prescription.allergy_override
       - document.issue
       - reminder.send
+      - prediction.model_trained
       type: string
       description: |-
         * `login.success` - Connexion réussie
@@ -9143,6 +9262,7 @@ components:
         * `prescription.allergy_override` - Alerte allergie outrepassée
         * `document.issue` - Émission de document
         * `reminder.send` - Rappel de rendez-vous envoyé
+        * `prediction.model_trained` - Modèle de prévision entraîné
     AuditActor:
       type: object
       properties:
@@ -9264,11 +9384,13 @@ components:
       - success
       - failure
       - denied
+      - rejected
       type: string
       description: |-
         * `success` - Succès
         * `failure` - Échec
         * `denied` - Refusé
+        * `rejected` - Rejeté
     Availability:
       type: object
       properties:
@@ -11404,6 +11526,218 @@ components:
       - source_id
       - source_version
       - version
+    NoShowDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        appointments:
+          type: integer
+          description: Rendez-vous Planifié ou Confirmé
+        expected_absences:
+          type: number
+          format: double
+          description: Somme des probabilités d’absence
+      required:
+      - appointments
+      - date
+      - expected_absences
+    NoShowFactor:
+      type: object
+      properties:
+        feature:
+          $ref: '#/components/schemas/NoShowFeatureEnum'
+        label:
+          type: string
+          description: Facteur en français, sans contenu clinique
+      required:
+      - feature
+      - label
+    NoShowFeatureEnum:
+      enum:
+      - lead_days
+      - hour
+      - weekday
+      - appointment_type
+      - first_visit
+      - past_appointments
+      - past_no_show_rate
+      - days_since_last_visit
+      - age_band
+      - reminder_consent
+      type: string
+      description: |-
+        * `lead_days` - lead_days
+        * `hour` - hour
+        * `weekday` - weekday
+        * `appointment_type` - appointment_type
+        * `first_visit` - first_visit
+        * `past_appointments` - past_appointments
+        * `past_no_show_rate` - past_no_show_rate
+        * `days_since_last_visit` - days_since_last_visit
+        * `age_band` - age_band
+        * `reminder_consent` - reminder_consent
+    NoShowForecast:
+      type: object
+      properties:
+        available:
+          type: boolean
+          description: 'false : aucun modèle publié (ou artefact illisible) — rien
+            d’autre n’est rendu'
+        message:
+          type: string
+          description: '« Prévision indisponible : aucun modèle entraîné. »'
+        model:
+          $ref: '#/components/schemas/NoShowModel'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoShowForecastItem'
+      required:
+      - available
+    NoShowForecastItem:
+      type: object
+      properties:
+        appointment:
+          type: string
+          format: uuid
+        start:
+          type: string
+          format: date-time
+        probability:
+          type: number
+          format: double
+          maximum: 1
+          minimum: 0
+        level:
+          $ref: '#/components/schemas/NoShowLevelEnum'
+        factors:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoShowFactor'
+          description: Au plus 3 facteurs qui augmentent le risque, du plus fort au
+            moins fort
+      required:
+      - appointment
+      - factors
+      - level
+      - probability
+      - start
+    NoShowLevelEnum:
+      enum:
+      - faible
+      - moyen
+      - élevé
+      type: string
+      description: |-
+        * `faible` - faible
+        * `moyen` - moyen
+        * `élevé` - élevé
+    NoShowModel:
+      type: object
+      properties:
+        version:
+          type: string
+        trained_at:
+          type: string
+          format: date-time
+          description: Date de l’entraînement
+        auc:
+          type: number
+          format: double
+          description: AUC sur la fenêtre de test (4 dernières semaines)
+        baseline_auc:
+          type: number
+          format: double
+          description: AUC de la référence (taux d’absence passé lissé) sur la même
+            fenêtre
+        model_kind:
+          $ref: '#/components/schemas/NoShowModelKindEnum'
+      required:
+      - auc
+      - baseline_auc
+      - model_kind
+      - trained_at
+      - version
+    NoShowModelKindEnum:
+      enum:
+      - logistic_regression
+      - hist_gradient_boosting
+      type: string
+      description: |-
+        * `logistic_regression` - logistic_regression
+        * `hist_gradient_boosting` - hist_gradient_boosting
+    NoShowModelStatus:
+      type: object
+      description: 'System health (EF-56): the published model, or « Aucun modèle
+        entraîné ».'
+      properties:
+        available:
+          type: boolean
+        message:
+          type: string
+          description: « Aucun modèle entraîné »
+        version:
+          type: string
+        trained_at:
+          type: string
+          format: date-time
+        auc:
+          type: number
+          format: double
+        baseline_auc:
+          type: number
+          format: double
+        model_kind:
+          $ref: '#/components/schemas/NoShowModelKindEnum'
+      required:
+      - available
+    NoShowSummary:
+      type: object
+      properties:
+        available:
+          type: boolean
+          description: 'false : aucun modèle publié (ou artefact illisible) — rien
+            d’autre n’est rendu'
+        message:
+          type: string
+          description: '« Prévision indisponible : aucun modèle entraîné. »'
+        model:
+          $ref: '#/components/schemas/NoShowModel'
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoShowDay'
+        test_weeks:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoShowWeek'
+          description: 'Fenêtre de test (hors échantillon) : absences prévues et constatées
+            par semaine'
+      required:
+      - available
+    NoShowWeek:
+      type: object
+      properties:
+        week_start:
+          type: string
+          format: date
+          description: Lundi de la semaine
+        appointments:
+          type: integer
+        predicted:
+          type: number
+          format: double
+          description: Absences prévues (somme des probabilités)
+        actual:
+          type: integer
+          description: Absences constatées
+      required:
+      - actual
+      - appointments
+      - predicted
+      - week_start
     Notification:
       type: object
       properties:
@@ -13986,12 +14320,18 @@ components:
           format: date-time
           nullable: true
           description: Date de la dernière sauvegarde ; null si aucune
+        noshow_model:
+          allOf:
+          - $ref: '#/components/schemas/NoShowModelStatus'
+          description: 'Prévision des absences (EF-74) : modèle publié, ou « Aucun
+            modèle entraîné »'
         checked_at:
           type: string
           format: date-time
       required:
       - checked_at
       - last_backup_at
+      - noshow_model
       - services
       - version
     TemplateCreateRequest:

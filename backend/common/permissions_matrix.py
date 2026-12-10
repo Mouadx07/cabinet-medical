@@ -93,6 +93,11 @@ MATRIX: dict[str, Action] = {
     ),
     "accounts.manage": _row("Créer, modifier, désactiver un compte ; changer un rôle", N, N, N, Y),
     "audit.view": _row("Lire le journal d’audit", N, N, R, R),
+    # Not §3.2 rows (EF-74, D-65 (6), T-62): the no-show forecast per appointment for the
+    # doctor and the secretary, aggregates for the manager; the administrator sees only the
+    # model's metadata in the system health (dashboard.system_health).
+    "prediction.noshow_view": _row(None, Y, Y, N, N),
+    "prediction.noshow_summary": _row(None, N, N, Y, N),
     "patients.export_record": _row(
         "Exporter le dossier d’un patient (droit d’accès, loi 09-08)", Y, N, N, N
     ),  # D-15

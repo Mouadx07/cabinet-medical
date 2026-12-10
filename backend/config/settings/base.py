@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "settings_app",
     "dashboards",
     "ai_gateway",
+    "predictions",
 ]
 
 MIDDLEWARE = [
@@ -237,6 +238,13 @@ APP_VERSION = env("APP_VERSION", "0.1.0")
 # « dernière sauvegarde ». Missing or empty: no backup yet.
 BACKUP_DIR = env("BACKUP_DIR", "/backups")
 
+# --- No-show forecast (EF-74, D-65, T-62) --------------------------------------------------
+# `manage.py train_noshow` writes the model and its metadata here (named volume `ml-models`).
+ML_MODELS_DIR = env("ML_MODELS_DIR", "/ml-models")
+# Levels of a forecast: below MEDIUM « faible », below HIGH « moyen », else « élevé ».
+NOSHOW_THRESHOLD_MEDIUM = float(env("NOSHOW_THRESHOLD_MEDIUM", "0.10"))
+NOSHOW_THRESHOLD_HIGH = float(env("NOSHOW_THRESHOLD_HIGH", "0.25"))
+
 # --- OpenAPI (ENF-29) ----------------------------------------------------------------------
 # /api/schema and /api/docs are served only when enabled (on in dev/test, off by default in
 # prod; set API_DOCS_ENABLED=true to show them in the demo environment).
@@ -261,6 +269,9 @@ SPECTACULAR_SETTINGS = {
         "RoleEnum": "accounts.models.Role",
         "AuditActionEnum": "audit.models.AuditAction",
         "AuditResultEnum": "audit.models.AuditResult",
+        "NoShowLevelEnum": "predictions.services.LEVELS",
+        "NoShowFeatureEnum": "predictions.services.FEATURES",
+        "NoShowModelKindEnum": "predictions.services.MODEL_KINDS",
         "HomeCardKeyEnum": "dashboards.serializers.CARD_KEYS",
         "NotificationKeyEnum": "dashboards.serializers.NOTICE_KEYS",
         "AppIdEnum": "dashboards.serializers.APP_IDS",

@@ -9,7 +9,7 @@ import { RequestBuilder } from '../../request-builder';
 
 
 export interface AuditEventsExport$Params {
-  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.issue' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.restore' | 'patient.update' | 'payment.record' | 'prescription.allergy_override' | 'prescription.cancel' | 'prescription.validate' | 'record.open' | 'record.update' | 'reminder.send' | 'user.create' | 'user.deactivate' | 'user.reactivate' | 'user.role_change' | 'user.unlock' | 'user.update';
+  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.issue' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.restore' | 'patient.update' | 'payment.record' | 'prediction.model_trained' | 'prescription.allergy_override' | 'prescription.cancel' | 'prescription.validate' | 'record.open' | 'record.update' | 'reminder.send' | 'user.create' | 'user.deactivate' | 'user.reactivate' | 'user.role_change' | 'user.unlock' | 'user.update';
 
 /**
  * Utilisateur
@@ -28,7 +28,7 @@ export interface AuditEventsExport$Params {
   format?: 'csv' | 'json';
   resource_id?: string;
   resource_type?: string;
-  result?: 'denied' | 'failure' | 'success';
+  result?: 'denied' | 'failure' | 'rejected' | 'success';
 }
 
 export function auditEventsExport(http: HttpClient, rootUrl: string, params?: AuditEventsExport$Params, context?: HttpContext): Observable<StrictHttpResponse<string>> {

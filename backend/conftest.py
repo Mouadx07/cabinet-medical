@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from rest_framework.test import APIClient
 
@@ -62,3 +64,13 @@ def _offline_health_probes(monkeypatch: pytest.MonkeyPatch) -> None:
         health.NETWORK_PROBES, "ai", lambda: (health.ServiceStatus.UP, health.ServiceStatus.UP)
     )
     monkeypatch.setitem(health.NETWORK_PROBES, "mail", lambda: health.ServiceStatus.UP)
+
+
+@pytest.fixture(autouse=True)
+def _ml_models_dir(settings: Any, tmp_path_factory: pytest.TempPathFactory) -> None:
+    """No test reads or writes the real no-show model volume (EF-74): each test starts with
+    an empty models folder of its own (no model published)."""
+    from predictions import services
+
+    settings.ML_MODELS_DIR = str(tmp_path_factory.mktemp("ml-models"))
+    services._CACHE.clear()

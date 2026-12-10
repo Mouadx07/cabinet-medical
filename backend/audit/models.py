@@ -49,12 +49,16 @@ class AuditAction(models.TextChoices):
     DOCUMENT_ISSUE = "document.issue", "Émission de document"
     # Reminders (T-56, EF-66): one event per e-mail, by the system (no actor).
     REMINDER_SEND = "reminder.send", "Rappel de rendez-vous envoyé"
+    # No-show forecast (T-62, EF-74, D-65): one event per training run, by the system.
+    PREDICTION_MODEL_TRAINED = "prediction.model_trained", "Modèle de prévision entraîné"
 
 
 class AuditResult(models.TextChoices):
     SUCCESS = "success", "Succès"
     FAILURE = "failure", "Échec"
     DENIED = "denied", "Refusé"
+    # A trained model that does not beat the baseline is not published (EF-74, D-65).
+    REJECTED = "rejected", "Rejeté"
 
 
 class AuditEvent(models.Model):

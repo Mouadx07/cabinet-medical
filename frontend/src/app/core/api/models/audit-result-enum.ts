@@ -6,6 +6,7 @@
  * * `success` - Succès
  * * `failure` - Échec
  * * `denied` - Refusé
+ * * `rejected` - Rejeté
  */
-export type AuditResultEnum = 'success' | 'failure' | 'denied';
+export type AuditResultEnum = 'success' | 'failure' | 'denied' | 'rejected';
 

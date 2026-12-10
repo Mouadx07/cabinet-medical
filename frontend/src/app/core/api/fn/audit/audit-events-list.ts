@@ -41,8 +41,9 @@ export interface AuditEventsList$Params {
  * * `prescription.allergy_override` - Alerte allergie outrepassée
  * * `document.issue` - Émission de document
  * * `reminder.send` - Rappel de rendez-vous envoyé
+ * * `prediction.model_trained` - Modèle de prévision entraîné
  */
-  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.issue' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.restore' | 'patient.update' | 'payment.record' | 'prescription.allergy_override' | 'prescription.cancel' | 'prescription.validate' | 'record.open' | 'record.update' | 'reminder.send' | 'user.create' | 'user.deactivate' | 'user.reactivate' | 'user.role_change' | 'user.unlock' | 'user.update';
+  action?: 'account.locked' | 'ai.call' | 'consultation.finalize' | 'credit_note.issue' | 'data.export' | 'document.amend' | 'document.issue' | 'document.print' | 'invoice.issue' | 'login.failure' | 'login.success' | 'patient.archive' | 'patient.create' | 'patient.merge' | 'patient.restore' | 'patient.update' | 'payment.record' | 'prediction.model_trained' | 'prescription.allergy_override' | 'prescription.cancel' | 'prescription.validate' | 'record.open' | 'record.update' | 'reminder.send' | 'user.create' | 'user.deactivate' | 'user.reactivate' | 'user.role_change' | 'user.unlock' | 'user.update';
   actor?: string;
   date_from?: string;
   date_to?: string;
@@ -58,8 +59,9 @@ export interface AuditEventsList$Params {
  * * `success` - Succès
  * * `failure` - Échec
  * * `denied` - Refusé
+ * * `rejected` - Rejeté
  */
-  result?: 'denied' | 'failure' | 'success';
+  result?: 'denied' | 'failure' | 'rejected' | 'success';
 }
 
 export function auditEventsList(http: HttpClient, rootUrl: string, params?: AuditEventsList$Params, context?: HttpContext): Observable<StrictHttpResponse<PaginatedAuditEventList>> {

@@ -52,7 +52,8 @@ from settings_app.models import Act
 SECRETARY_KEY = "secretaire"
 MANAGER_KEY = "responsable"
 
-# Visits of the reference day: not invoiced yet, draft, issued (cumulative thresholds).
+# Visits of the reference day, ranked from the latest: not invoiced yet, draft, issued
+# (cumulative shares of the day's visits).
 TODAY_NOT_INVOICED = 0.25
 TODAY_DRAFT = 0.40
 TODAY_PAID_SHARE = 0.6
@@ -148,12 +149,17 @@ def _plan_invoice(
     reference: date,
     acts: dict[str, Act],
     users: dict[str, User],
+    today_rank: float | None = None,
 ) -> PlannedInvoice | None:
+    """`today_rank`: on the reference day, the visit's place in [0, 1) from the latest visit
+    of the day; it decides « À facturer » / draft / issued, so each share is always there."""
     rng = random.Random(f"invoice:{consultation.pk}")  # noqa: S311 - reproducible fake data
     finalized_at = consultation.finalized_at or consultation.date
     day = timezone.localdate(finalized_at)
     today = day == reference
-    draw = rng.random()
+    draw = rng.random()  # drawn on every day: the rest of the generator stays as it was
+    if today and today_rank is not None:
+        draw = today_rank
     if today and draw < TODAY_NOT_INVOICED:
         return None  # « À facturer » on the reference day
     draft = today and draw < TODAY_DRAFT
@@ -300,6 +306,11 @@ def seed_billing(users: dict[str, User], reference: date, report: Any) -> None:
             & ~Q(status=InvoiceStatus.CANCELLED)
         ).values_list("consultation_id", flat=True)
     )
+    # Reference day: rank the visits from the latest one (the newest are not invoiced yet).
+    of_the_day = [
+        c.pk for c in consultations if timezone.localdate(c.finalized_at or c.date) == reference
+    ][::-1]
+    today_ranks = {pk: index / len(of_the_day) for index, pk in enumerate(of_the_day)}
     planned: list[PlannedInvoice] = []
     for consultation in consultations:
         pk = stable_id("invoice", str(consultation.pk))
@@ -308,7 +319,7 @@ def seed_billing(users: dict[str, User], reference: date, report: Any) -> None:
             continue  # never changed once created (RG-21)
         if consultation.pk in taken or consultation.patient.status != PatientStatus.ACTIVE:
             continue  # a user's invoice, or a file archived or merged meanwhile
-        item = _plan_invoice(consultation, reference, acts, users)
+        item = _plan_invoice(consultation, reference, acts, users, today_ranks.get(consultation.pk))
         if item is not None:
             planned.append(item)
     if not planned:

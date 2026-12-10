@@ -25,10 +25,11 @@ RUN pip install -r requirements.txt
 COPY . .
 
 # Static files are collected at start (docker-entrypoint.sh) into the `api-static` volume shared
-# with nginx; the folder belongs to the app user so that the new volume inherits that owner.
+# with nginx; the folder belongs to the app user so that the new volume inherits that owner. Same
+# for /ml-models, the `ml-models` volume of the no-show forecast (EF-74, `train_noshow`).
 RUN useradd --system --uid 10001 --home-dir /app medicab \
-    && mkdir -p staticfiles \
-    && chown medicab staticfiles \
+    && mkdir -p staticfiles /ml-models \
+    && chown medicab staticfiles /ml-models \
     && chmod +x docker-entrypoint.sh
 
 USER medicab

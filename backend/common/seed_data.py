@@ -149,7 +149,9 @@ CANCEL_REASONS = [
     "Empêchement du patient", "Patient en voyage", "Rendez-vous reporté par le patient",
     "Indisponibilité du médecin", "Doublon de réservation",
 ]  # fmt: skip
-# Outcome of a past appointment: (status, weight). Cancelled, no-show or seen.
+# Outcome of a past appointment: (status, weight). Only « cancelled » is kept as drawn: a slot
+# drawn « done » or « no_show » is then seen or missed by the absence factors of
+# `common.seed_agenda` (EF-74, D-65); the weights still fix the draw sequence of the agenda.
 OUTCOMES = [("done", 78), ("no_show", 8), ("cancelled", 14)]
 CONFIRMED_SHARE = 0.7
 # SEED_TODAY: share of the day's appointments already seen, then 1 in consultation, 2 arrived.

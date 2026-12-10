@@ -217,6 +217,9 @@ def test_d29_ia04_ai_probe_outlasts_the_ai_service_ollama_budget():
     assert ai_service_ollama_budget < health.AI_PROBE_TIMEOUT < health.PROBE_WAIT < 3
 
 
+# A real-socket timing check: run on its own (`make test-backend-slow`, CI), since parallel
+# workers on a loaded machine skew wall-clock timings (3.06 s and 3.3 s seen under -n 4).
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("delay", "expected"),
     [
