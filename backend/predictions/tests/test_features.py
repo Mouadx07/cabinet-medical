@@ -120,6 +120,22 @@ def test_ef74_history_features_ignore_appointments_at_or_after_reference() -> No
     assert feats["past_no_show_rate"] == pytest.approx(expected)
 
 
+def test_ef74_scoring_measures_the_visit_gap_from_the_appointment_start() -> None:
+    """Scoring an appointment weeks ahead: history is what is known now, but the gap since
+    the last visit is measured to the appointment's start, as in training."""
+    now = _moment(date(2026, 11, 2))
+    start = now + timedelta(days=21)
+    history = History(
+        starts=[now - timedelta(days=10), now + timedelta(days=7)],
+        absent=[False, False],
+    )
+
+    feats = services.features(_row(start), history, now, clinic_rate=0.04)
+
+    assert feats["past_appointments"] == 1  # the one after `now` is not known yet
+    assert feats["days_since_last_visit"] == pytest.approx(31)
+
+
 def test_ef74_features_without_history_use_the_clinic_rate() -> None:
     reference = _moment(date(2026, 11, 2), 16)
     row = _row(reference, created_at=reference - timedelta(days=21), reminder_consent=False)
