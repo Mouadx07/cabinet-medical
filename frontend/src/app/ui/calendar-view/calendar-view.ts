@@ -43,6 +43,7 @@ import {
 import { fr } from '../../i18n/fr';
 import { PRIMARY_BUTTON_CLASS, SECONDARY_BUTTON_CLASS } from '../buttons/button-classes';
 import { SKELETON_DELAY_MS } from '../states/loading';
+import { RiskBadge, RiskForecast } from '../risk-badge/risk-badge';
 import { StatusBadge, StatusTone } from '../status-badge/status-badge';
 import {
   ClosedRange,
@@ -78,6 +79,11 @@ export interface CalendarItem {
   readonly editable: boolean;
   /** Status pill shown on the item's card in the day panel. */
   readonly badge?: { readonly label: string; readonly tone: StatusTone };
+  /**
+   * No-show forecast (EF-74): the risk badge with its tooltip in the day panel, « Risque
+   * moyen / élevé » on the block; `pending` while it loads. The `label` carries the sentence.
+   */
+  readonly risk?: RiskForecast | 'pending';
 }
 
 /** One entry of the colour legend under the calendar (EF-25 « couleur par statut »). */
@@ -182,6 +188,11 @@ function eventContent(arg: EventContentArg): { domNodes: Node[] } | true {
   detail.className = 'mc-event__detail';
   detail.textContent = item.detail;
   wrapper.append(dot, time, title, detail);
+  const risk = item.risk;
+  if (risk && risk !== 'pending' && risk.level !== 'faible') {
+    // Text, not a colour (WCAG 1.4.1); the full sentence is in the item's label.
+    wrapper.append(span('mc-event__risk', fr.riskBadge.short[risk.level]));
+  }
   return { domNodes: [wrapper] };
 }
 
@@ -226,6 +237,7 @@ function dayCellContent(arg: DayCellContentArg): { domNodes: Node[] } {
     LucidePlus,
     LucideRotateCw,
     LucideTriangleAlert,
+    RiskBadge,
     StatusBadge,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -455,7 +467,7 @@ function dayCellContent(arg: DayCellContentArg): { domNodes: Node[] } {
                   data-testid="calendar-day-item"
                   class="group block w-full rounded-card border border-border bg-surface px-4 py-3 text-left transition-[border-color,box-shadow] duration-150 hover:border-border-strong hover:shadow-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
                   [class.opacity-70]="row.item.tone === 'muted'"
-                  [attr.aria-label]="row.item.label"
+                  [attr.aria-describedby]="descriptionId(row.item.id)"
                   (click)="itemOpen.emit(row.item.id)"
                 >
                   <span class="flex items-center gap-2">
@@ -482,6 +494,20 @@ function dayCellContent(arg: DayCellContentArg): { domNodes: Node[] } {
                     row.item.detail
                   }}</span>
                 </button>
+                <!--
+                  The name is the visible text (WCAG 2.5.3); the full sentence (date, status,
+                  forecast) is the description.
+                -->
+                <span class="sr-only" [id]="descriptionId(row.item.id)">{{ row.item.label }}</span>
+                @if (row.item.risk; as risk) {
+                  <!-- A sibling of the item's button: its own focus stop for the tooltip. -->
+                  <mc-risk-badge
+                    class="mt-1.5"
+                    data-testid="calendar-day-risk"
+                    [forecast]="risk === 'pending' ? null : risk"
+                    [pending]="risk === 'pending'"
+                  />
+                }
               </li>
             }
           </ul>
@@ -519,6 +545,11 @@ export class CalendarView {
 
   protected readonly text = fr.calendarView;
   protected readonly modes = MODES;
+  private static nextId = 0;
+  private readonly idPrefix = `mc-calendar-${CalendarView.nextId++}`;
+  protected descriptionId(id: string): string {
+    return `${this.idPrefix}-item-${id}`;
+  }
   protected readonly skeletonCells = Array.from({ length: 21 }, (_, index) => index);
   protected readonly primaryClass = PRIMARY_BUTTON_CLASS;
   protected readonly secondaryClass = SECONDARY_BUTTON_CLASS;

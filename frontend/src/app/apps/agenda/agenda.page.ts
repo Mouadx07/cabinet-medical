@@ -67,6 +67,7 @@ import {
   visibleAppointments,
 } from './agenda.model';
 import { AppointmentDetailDialog } from './appointment-detail';
+import { ForecastStatus, NoShowForecasts, canSeeForecast, isForecastable } from './noshow-forecast';
 import { AppointmentDraft, AppointmentForm } from './appointment-form';
 
 const VIEWS: readonly ViewMode[] = ['calendar'];
@@ -120,6 +121,7 @@ async function allPages<T>(
     AppointmentForm,
     CalendarView,
     ControlPanel,
+    ForecastStatus,
     ModalDialog,
     NgTemplateOutlet,
   ],
@@ -190,14 +192,21 @@ async function allPages<T>(
             }
           </select>
         </div>
-        <p calendarFooter class="text-12 text-text-muted" data-testid="agenda-hint">
-          @if (!rights().manage) {
-            {{ text.readOnly }}
-          }
-          @if (cancelledHidden()) {
-            {{ text.cancelledHidden }}
-          }
-        </p>
+        <div calendarFooter class="flex flex-col items-end gap-1 text-right">
+          <p class="text-12 text-text-muted" data-testid="agenda-hint">
+            @if (!rights().manage) {
+              {{ text.readOnly }}
+            }
+            @if (cancelledHidden()) {
+              {{ text.cancelledHidden }}
+            }
+          </p>
+          <mc-forecast-status
+            [state]="forecasts.state()"
+            [message]="forecasts.message()"
+            (retry)="forecasts.retry()"
+          />
+        </div>
       </mc-calendar-view>
     </div>
 
@@ -334,10 +343,16 @@ export class AgendaPage implements HasUnsavedChanges {
     const state = this.panel();
     return visibleAppointments(this.appointments(), state?.filters ?? [], state?.search ?? []);
   });
+  /**
+   * EF-74 (T-63): the no-show forecast of the period's Planifié / Confirmé appointments, for
+   * the Médecin and the Secrétaire only (D-65 (6)). A badge; it never cancels nor blocks.
+   */
+  protected readonly forecasts = new NoShowForecasts(inject(Api));
+  private readonly forecastAllowed = computed(() => canSeeForecast(this.user()?.role));
   protected readonly items = computed(() => {
     const showDoctor = !this.view().doctor;
     return this.visible().map((appointment) =>
-      toCalendarItem(appointment, this.rights(), showDoctor),
+      toCalendarItem(appointment, this.rights(), showDoctor, this.forecasts.riskOf(appointment)),
     );
   });
   protected readonly closed = computed(() => closedRanges(this.days()));
@@ -409,6 +424,7 @@ export class AgendaPage implements HasUnsavedChanges {
         }
         this.appointments.set(result.appointments);
         this.days.set(result.days);
+        this.loadForecasts();
       });
 
     effect(() => {
@@ -416,6 +432,21 @@ export class AgendaPage implements HasUnsavedChanges {
       const doctor = this.doctor();
       const everyDoctor = doctor ? [] : this.allDoctorIds();
       if (range && everyDoctor) this.loads.next({ range, doctor, everyDoctor });
+    });
+  }
+
+  /** EF-74: the period's forecasts, asked for only when an appointment can show one. */
+  private loadForecasts(): void {
+    const range = this.range();
+    const doctor = this.view().doctor;
+    if (!range || !this.forecastAllowed() || !this.appointments().some(isForecastable)) {
+      this.forecasts.clear();
+      return;
+    }
+    void this.forecasts.load({
+      start: range.start,
+      end: range.end,
+      ...(doctor ? { doctor } : {}),
     });
   }
 

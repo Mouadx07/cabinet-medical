@@ -146,8 +146,11 @@ seed: env ## Purge leftover test accounts, then load deterministic fictitious da
 
 # EF-74 (T-62, D-65): train the no-show forecast on the finished appointments; the model is
 # published to the `ml-models` volume only if it beats the baseline. The stack must be up.
-train-noshow: env ## Train the no-show forecast (published only if it beats the baseline)
+train-noshow: env ## Train the no-show forecast (published only if it beats the baseline) + report
 	$(COMPOSE_DEV) run --rm --no-deps backend python manage.py train_noshow
+	MSYS_NO_PATHCONV=1 $(COMPOSE_DEV) run --rm -T --no-deps --entrypoint cat backend /ml-models/reports/prevision-absences.md > docs/reports/prevision-absences.md.tmp
+	mv docs/reports/prevision-absences.md.tmp docs/reports/prevision-absences.md
+	@echo "Rapport : docs/reports/prevision-absences.md"
 
 # EF-66 (T-56): the 18:00 beat job, run now in the Celery worker container (demo: Mailpit).
 reminders: ## Send tomorrow's appointment e-mail reminders now (consenting patients; see Mailpit)

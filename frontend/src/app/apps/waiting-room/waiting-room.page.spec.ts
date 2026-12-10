@@ -13,6 +13,14 @@ import { NavbarStatus } from '../../shell/navbar/navbar-status.service';
 import { shellProviders, signIn } from '../../shell/testing/shell-testing';
 import { query } from '../../testing/dom';
 import { DOCTORS, DOCTOR_ID, anAppointment } from '../agenda/testing/agenda-fixtures';
+import {
+  FACTORS,
+  FORECAST_URL,
+  UNAVAILABLE,
+  aForecast,
+  aForecastItem,
+  answerPendingForecasts,
+} from '../agenda/testing/noshow-fixtures';
 import { REFRESH_MS } from './waiting-room.model';
 import { WaitingRoomPage } from './waiting-room.page';
 
@@ -112,6 +120,7 @@ describe('WaitingRoomPage (EF-31, RG-26, D-42, §9.4)', () => {
   });
 
   afterEach(() => {
+    answerPendingForecasts(backend);
     backend.verify();
     vi.useRealTimers();
   });
@@ -354,5 +363,99 @@ describe('WaitingRoomPage (EF-31, RG-26, D-42, §9.4)', () => {
     expect(status.freshness()).not.toBeNull();
     harness.fixture.destroy();
     expect(status.freshness()).toBeNull();
+  });
+
+  describe('no-show forecast (EF-74, D-65, §9.4)', () => {
+    function forecastRequest(): TestRequest {
+      return backend.expectOne((req) => req.url === FORECAST_URL);
+    }
+
+    it('test_ef74_badge_on_the_confirmed_card_only_with_its_tooltip', async () => {
+      await openWithBoard('MEDECIN');
+      const request = forecastRequest();
+      expect(request.request.params.get('start')).toBe(TODAY);
+      expect(request.request.params.get('end')).toBe(TODAY);
+      expect(request.request.params.get('doctor')).toBe(DOCTOR_ID);
+      // A skeleton while it loads, on the Planifié card only.
+      expect(
+        column('confirmed').querySelector('[data-testid="risk-badge-pending"]'),
+      ).not.toBeNull();
+      request.flush(aForecast([aForecastItem({ appointment: 'a-1', level: 'élevé' })]));
+      await done();
+
+      const badge = query(column('confirmed'), '[data-testid="risk-badge"]');
+      expect(badge.textContent?.trim()).toBe('Prévision : risque d’absence élevé');
+      const tooltip = query(column('confirmed'), '[data-testid="risk-tooltip"]');
+      expect(tooltip.textContent).toContain(FACTORS[2]);
+      expect(tooltip.textContent).toContain('Appeler le patient pour confirmer');
+      expect(tooltip.textContent).toContain('Prévision statistique, pas un fait');
+      expect(column('arrived').querySelector('[data-testid="card-risk"]')).toBeNull();
+      expect(column('in_consultation').querySelector('[data-testid="card-risk"]')).toBeNull();
+      // Nothing is cancelled nor blocked: the card keeps its « Marquer arrivé ».
+      expect((actionOf('confirmed') as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('test_ef74_not_asked_again_on_the_10_second_refresh', async () => {
+      await openWithBoard();
+      forecastRequest().flush(aForecast([aForecastItem({ appointment: 'a-1', level: 'moyen' })]));
+      await done();
+      vi.advanceTimersByTime(REFRESH_MS);
+      calendarRequest().flush(BOARD);
+      await done();
+      backend.expectNone((req) => req.url === FORECAST_URL);
+      expect(query(column('confirmed'), '[data-testid="risk-badge"]').textContent).toContain(
+        'moyen',
+      );
+    });
+
+    it('test_ef74_refresh_with_a_new_planned_card_asks_the_forecast_again', async () => {
+      await openWithBoard();
+      forecastRequest().flush(aForecast([aForecastItem({ appointment: 'a-1', level: 'moyen' })]));
+      await done();
+      vi.advanceTimersByTime(REFRESH_MS);
+      calendarRequest().flush([...BOARD, anAppointment({ id: 'a-5', status: 'confirmed' })]);
+      await done();
+      forecastRequest().flush(
+        aForecast([
+          aForecastItem({ appointment: 'a-1', level: 'moyen' }),
+          aForecastItem({ appointment: 'a-5', level: 'élevé' }),
+        ]),
+      );
+      await done();
+      expect(column('confirmed').querySelectorAll('[data-testid="risk-badge"]')).toHaveLength(2);
+    });
+
+    it('test_ef74_without_model_prevision_indisponible_is_neutral', async () => {
+      await openWithBoard();
+      const error = vi.spyOn(notifications, 'error');
+      forecastRequest().flush(UNAVAILABLE);
+      await done();
+      expect(query(root, '[data-testid="forecast-unavailable"]').textContent?.trim()).toBe(
+        'Prévision indisponible : aucun modèle entraîné.',
+      );
+      expect(root.querySelector('[data-testid="risk-badge"]')).toBeNull();
+      expect(error).not.toHaveBeenCalled();
+      expect(root.querySelectorAll('[data-card-id]')).toHaveLength(3);
+    });
+
+    it('test_s9_4_forecast_error_then_reessayer', async () => {
+      await openWithBoard();
+      forecastRequest().flush(SERVER_ERROR, FAILED);
+      await done();
+      expect(query(root, '[data-testid="forecast-error"]').textContent).toContain(fr.noshow.error);
+      query<HTMLButtonElement>(root, '[data-testid="forecast-retry"]').click();
+      await done();
+      forecastRequest().flush(aForecast([aForecastItem({ appointment: 'a-1', level: 'faible' })]));
+      await done();
+      expect(root.querySelector('[data-testid="forecast-error"]')).toBeNull();
+      expect(query(root, '[data-testid="risk-badge"]').dataset['level']).toBe('faible');
+    });
+
+    it('test_s9_4_empty_day_asks_no_forecast', async () => {
+      await open();
+      calendarRequest().flush([]);
+      await done();
+      backend.expectNone((req) => req.url === FORECAST_URL);
+    });
   });
 });

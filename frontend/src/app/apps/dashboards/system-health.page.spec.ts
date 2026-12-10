@@ -3,6 +3,7 @@ import { formatDateTime } from '../../ui/format/format';
 import { PageHarness } from '../settings/testing/page-harness';
 import { SystemHealthPage } from './system-health.page';
 import { HEALTH_URL, aSystemHealth } from './testing/dashboard-fixtures';
+import { A_MODEL } from '../agenda/testing/noshow-fixtures';
 
 const text = fr.pages.dashboards.health;
 
@@ -70,5 +71,45 @@ describe('SystemHealthPage (EF-56, D-02)', () => {
     page.backend.expectOne(HEALTH_URL).flush(aSystemHealth());
     await page.done();
     expect(page.root.textContent).not.toContain(text.loadError);
+  });
+
+  it('test_ef56_ef74_noshow_model_version_date_and_auc_vs_baseline', async () => {
+    await open();
+    page.backend
+      .expectOne(HEALTH_URL)
+      .flush(aSystemHealth({ noshow_model: { available: true, ...A_MODEL } }));
+    await page.done();
+    expect(page.text('[data-testid="health-noshow"] h2')).toBe(text.noshow);
+    expect(page.text('[data-testid="health-noshow-kind"]')).toBe('Régression logistique');
+    expect(page.text('[data-testid="health-noshow-version"]')).toBe('20261207-235900');
+    expect(page.text('[data-testid="health-noshow-trained"]')).toBe(
+      formatDateTime('2026-12-07T23:59:00Z'),
+    );
+    expect(page.text('[data-testid="health-noshow-auc"]')).toBe('0,59 (référence 0,56)');
+    // The Administrateur gets the model only: never a forecast.
+    page.backend.expectNone((r) => r.url.startsWith('/api/predictions'));
+  });
+
+  it('test_ef56_ef74_no_model_says_aucun_modele_entraine', async () => {
+    await open();
+    page.backend.expectOne(HEALTH_URL).flush(aSystemHealth());
+    await page.done();
+    expect(page.text('[data-testid="health-noshow-none"]')).toBe('Aucun modèle entraîné');
+    expect(page.root.querySelector('[data-testid="health-noshow-auc"]')).toBeNull();
+  });
+
+  it('test_s9_4_noshow_block_follows_loading_and_error', async () => {
+    await open();
+    // Loading: no block before the health answers; error: none either, « Réessayer » instead.
+    expect(page.root.querySelector('[data-testid="health-noshow"]')).toBeNull();
+    page.backend
+      .expectOne(HEALTH_URL)
+      .flush({ code: 'x', message: 'x', fields: {} }, { status: 500, statusText: 'Error' });
+    await page.done();
+    expect(page.root.querySelector('[data-testid="health-noshow"]')).toBeNull();
+    await page.click('[data-testid="retry"]');
+    page.backend.expectOne(HEALTH_URL).flush(aSystemHealth());
+    await page.done();
+    expect(page.root.querySelector('[data-testid="health-noshow"]')).not.toBeNull();
   });
 });

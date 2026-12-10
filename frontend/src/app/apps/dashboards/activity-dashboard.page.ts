@@ -46,6 +46,7 @@ import {
 import { KpiCard } from '../../ui/kpi-card/kpi-card';
 import { SKELETON_DELAY_MS } from '../../ui/states/loading';
 import { StatusBadge } from '../../ui/status-badge/status-badge';
+import { NoShowForecastCard } from './noshow-forecast-card';
 import { saveBlob } from '../patients/record/patient-record.model';
 import { allPages } from '../settings/settings-state';
 import {
@@ -80,7 +81,15 @@ const SKELETON_CARDS = [0, 1, 2, 3];
  */
 @Component({
   selector: 'mc-activity-dashboard-page',
-  imports: [FormField, GraphView, KpiCard, LucideDownload, ReactiveFormsModule, StatusBadge],
+  imports: [
+    FormField,
+    GraphView,
+    KpiCard,
+    LucideDownload,
+    NoShowForecastCard,
+    ReactiveFormsModule,
+    StatusBadge,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-1 flex-col', '[attr.data-dashboard]': 'kind()' },
   template: `
@@ -320,6 +329,10 @@ const SKELETON_CARDS = [0, 1, 2, 3];
           />
         }
       }
+      @if (manager()) {
+        <!-- EF-74 (T-63): aggregates of the no-show forecast, for the Responsable only. -->
+        <mc-noshow-forecast-card class="mt-2" [doctor]="doctorFilter()" />
+      }
     </div>
   `,
 })
@@ -358,6 +371,9 @@ export class ActivityDashboardPage {
       doctor: this.doctor(),
     }),
   );
+
+  /** The doctor of the URL's filters, for the forecast card (EF-74). */
+  protected readonly doctorFilter = computed(() => this.filters().doctor ?? null);
 
   protected readonly form = new FormGroup(
     {

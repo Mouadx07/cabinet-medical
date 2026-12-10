@@ -18,6 +18,7 @@ import {
   aSecretaryBoard,
   aSystemHealth,
 } from './testing/dashboard-fixtures';
+import { answerPendingForecasts } from '../agenda/testing/noshow-fixtures';
 
 const text = fr.pages.dashboards;
 
@@ -63,6 +64,7 @@ describe('dashboards routes (US-12: each role sees only its dashboard)', () => {
   }
 
   afterEach(() => {
+    answerPendingForecasts(TestBed.inject(HttpTestingController));
     TestBed.inject(HttpTestingController).verify();
   });
 

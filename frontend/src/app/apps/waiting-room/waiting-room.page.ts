@@ -34,6 +34,13 @@ import { INPUT_CLASS } from '../../ui/forms/form-field';
 import { KanbanCard, KanbanStatus, KanbanTag } from '../../ui/kanban-view/kanban-card';
 import { KanbanCardTemplate, KanbanView } from '../../ui/kanban-view/kanban-view';
 import { KanbanMove } from '../../ui/kanban-view/kanban-view.model';
+import { RiskBadge } from '../../ui/risk-badge/risk-badge';
+import {
+  ForecastStatus,
+  NoShowForecasts,
+  canSeeForecast,
+  isForecastable,
+} from '../agenda/noshow-forecast';
 import { allPages } from '../settings/settings-state';
 import {
   CardAction,
@@ -67,7 +74,15 @@ type Load = readonly Appointment[] | ApiError;
  */
 @Component({
   selector: 'mc-waiting-room-page',
-  imports: [KanbanCard, KanbanCardTemplate, KanbanView, LucideRotateCw, RouterLink],
+  imports: [
+    ForecastStatus,
+    KanbanCard,
+    KanbanCardTemplate,
+    KanbanView,
+    LucideRotateCw,
+    RiskBadge,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-1 flex-col' },
   template: `
@@ -142,6 +157,13 @@ type Load = readonly Appointment[] | ApiError;
         </p>
       </div>
     }
+    <div class="px-5 pb-2">
+      <mc-forecast-status
+        [state]="forecasts.state()"
+        [message]="forecasts.message()"
+        (retry)="forecasts.retry()"
+      />
+    </div>
     <div class="px-5 pb-6">
       <mc-kanban-view
         [caption]="text.caption"
@@ -171,6 +193,14 @@ type Load = readonly Appointment[] | ApiError;
             [tags]="tags(card)"
             [status]="chip(card)"
           >
+            @if (forecasts.riskOf(card); as risk) {
+              <mc-risk-badge
+                class="mb-2.5"
+                data-testid="card-risk"
+                [forecast]="risk === 'pending' ? null : risk"
+                [pending]="risk === 'pending'"
+              />
+            }
             @switch (columnOf(card)) {
               @case ('done') {
                 @if (billingAction(card); as action) {
@@ -260,6 +290,12 @@ export class WaitingRoomPage {
   protected readonly doctorsError = signal(false);
 
   private readonly appointments = signal<readonly Appointment[]>([]);
+  /**
+   * EF-74 (T-63): today's no-show forecast of the Planifié / Confirmé cards, for the Médecin
+   * and the Secrétaire (D-65 (6)); asked for with the board, not on every 10 s refresh.
+   * A badge only: nothing is cancelled nor blocked.
+   */
+  protected readonly forecasts = new NoShowForecasts(inject(Api));
   protected readonly cards = computed(() => boardAppointments(this.appointments()));
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
@@ -356,6 +392,8 @@ export class WaitingRoomPage {
         this.error.set(false);
         this.appointments.set(result);
         this.navbarStatus.updated();
+        // The 10 s refresh asks again only when a new Planifié / Confirmé card has no forecast.
+        if (!background || this.missingForecast()) this.loadForecasts();
       });
 
     effect(() => {
@@ -378,6 +416,22 @@ export class WaitingRoomPage {
   /** « Réessayer », a refused move, or the 10 s refresh (`background`: no skeleton). */
   reload(background = false): void {
     this.loads.next({ doctor: this.doctor(), background });
+  }
+
+  private missingForecast(): boolean {
+    if (this.forecasts.state() !== 'ready') return false;
+    const known = this.forecasts.byAppointment();
+    return this.appointments().some((row) => isForecastable(row) && !known.has(row.id));
+  }
+
+  private loadForecasts(): void {
+    if (!canSeeForecast(this.auth.user()?.role) || !this.appointments().some(isForecastable)) {
+      this.forecasts.clear();
+      return;
+    }
+    const today = clinicToday(new Date());
+    const doctor = this.doctor();
+    void this.forecasts.load({ start: today, end: today, ...(doctor ? { doctor } : {}) });
   }
 
   protected setDoctor(doctor: string): void {

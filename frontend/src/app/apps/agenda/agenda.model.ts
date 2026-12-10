@@ -15,7 +15,9 @@ import {
 } from '../../ui/calendar-view/calendar-view';
 import { FilterOption } from '../../ui/control-panel/control-panel.state';
 import { formatDate, formatTime } from '../../ui/format/format';
+import { riskSentence } from '../../ui/risk-badge/risk-badge';
 import { StatusTone } from '../../ui/status-badge/status-badge';
+import { AppointmentRisk } from './noshow-forecast';
 
 /** Pure rules of the agenda screen (T-27; EF-25 → EF-30, RG-12, RG-13, D-08, D-10). */
 
@@ -125,6 +127,7 @@ export function toCalendarItem(
   appointment: Appointment,
   rights: AgendaRights,
   showDoctor: boolean,
+  risk?: AppointmentRisk,
 ): CalendarItem {
   const name = patientLabel(appointment);
   const detail = showDoctor
@@ -136,19 +139,22 @@ export function toCalendarItem(
     end: appointment.end,
     title: name,
     detail,
-    label: text.itemLabel(
-      name,
-      formatDate(appointment.start),
-      formatTime(appointment.start),
-      formatTime(appointment.end),
-      statusLabel(appointment.status),
-    ),
+    // EF-74: the forecast's level is read with the item (a sentence, never a colour alone).
+    label:
+      text.itemLabel(
+        name,
+        formatDate(appointment.start),
+        formatTime(appointment.start),
+        formatTime(appointment.end),
+        statusLabel(appointment.status),
+      ) + (risk && risk !== 'pending' ? ` ${riskSentence(risk.level)}` : ''),
     tone: STATUS_TONES[appointment.status],
     editable: canManageAppointment(rights, appointment),
     badge: {
       label: statusLabel(appointment.status),
       tone: STATUS_BADGE_TONES[appointment.status],
     },
+    ...(risk ? { risk } : {}),
   };
 }
 

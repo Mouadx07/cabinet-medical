@@ -18,6 +18,7 @@ import {
   aManagerBoard,
   aSecretaryBoard,
 } from './testing/dashboard-fixtures';
+import { SUMMARY_URL, answerPendingForecasts } from '../agenda/testing/noshow-fixtures';
 
 const text = fr.pages.dashboards;
 
@@ -26,6 +27,7 @@ describe('ActivityDashboardPage (EF-52 → EF-55, US-12)', () => {
   let charts: FakeChart[];
 
   afterEach(() => {
+    answerPendingForecasts(page.backend);
     page.verify();
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -277,5 +279,23 @@ describe('ActivityDashboardPage (EF-52 → EF-55, US-12)', () => {
     expect(page.root.querySelector('[data-testid="dashboard-skeleton"]')).toBeNull();
     expect(page.root.querySelector('[data-testid="dashboard-error"]')).toBeNull();
     expect(cards()).toHaveLength(5);
+  });
+
+  it('test_ef74_noshow_card_for_the_responsable_with_the_doctor_filter', async () => {
+    await open('RESPONSABLE', { period: 'month', doctor: DOCTOR_ID });
+    flushDoctors();
+    page.backend.expectOne((r) => r.url === ACTIVITY_URL).flush(aManagerBoard());
+    const summary = page.backend.expectOne((r) => r.url === SUMMARY_URL);
+    expect(summary.request.params.get('doctor')).toBe(DOCTOR_ID);
+    await page.done();
+    expect(page.root.querySelector('[data-testid="noshow-card"]')).not.toBeNull();
+  });
+
+  it('test_d65_no_noshow_card_nor_request_for_the_secretary_or_the_doctor', async () => {
+    await open('SECRETAIRE');
+    page.backend.expectOne((r) => r.url === ACTIVITY_URL).flush(aSecretaryBoard());
+    await page.done();
+    page.backend.expectNone((r) => r.url === SUMMARY_URL);
+    expect(page.root.querySelector('[data-testid="noshow-card"]')).toBeNull();
   });
 });
