@@ -128,6 +128,16 @@ def test_enf10_backend_runs_prod_settings_and_dev_override_runs_dev(
     assert dev_backend["environment"]["DJANGO_SETTINGS_MODULE"] == "config.settings.dev"
 
 
+def test_dod_backend_gunicorn_starts_without_control_socket_error() -> None:
+    # gunicorn ≥ 27 opens a control socket in $HOME/.gunicorn by default; the app user's home
+    # (/app) belongs to root, so the socket fails with « Permission denied » in the server log
+    # (DoD: no errors in server logs). The control interface is not used: it is turned off.
+    dockerfile = (ROOT / "backend" / "Dockerfile").read_text(encoding="utf-8")
+    cmd = re.search(r'^CMD \[("gunicorn".*?)\]$', dockerfile, re.MULTILINE | re.DOTALL)
+    assert cmd is not None
+    assert '"--no-control-socket"' in cmd.group(1)
+
+
 @pytest.mark.parametrize("name", CELERY_SERVICES)
 def test_ef66_celery_services_run_the_backend_image_and_settings(
     services: dict[str, Any], compose_dev: dict[str, Any], name: str
