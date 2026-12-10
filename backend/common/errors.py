@@ -179,7 +179,14 @@ def exception_handler(exc: Exception, context: dict[str, Any]) -> Response:
     detail = exc.detail
     code = str(getattr(detail, "code", None) or exc.default_code)
     message = str(detail)
-    if message == str(exc.default_detail) or isinstance(exc, exceptions.Throttled):
+    if isinstance(detail, dict):
+        # SimpleJWT raises with a dict detail ({"detail", "code", "messages"}, in English):
+        # never echo its Python repr (T-59 B-01).
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            message = MESSAGES["authentication_failed"]
+        else:
+            message = MESSAGES.get(code, MESSAGES["bad_request"])
+    elif message == str(exc.default_detail) or isinstance(exc, exceptions.Throttled):
         # DRF appends an English "Expected available in N seconds" to throttling errors;
         # the wait is already in the Retry-After header.
         message = MESSAGES.get(code, message)

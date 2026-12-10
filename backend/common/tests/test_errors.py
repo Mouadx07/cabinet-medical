@@ -63,6 +63,43 @@ def test_enf10_unauthenticated_returns_401_standard_format(api_client):
     assert response["WWW-Authenticate"].startswith("Bearer")
 
 
+SESSION_INVALID = "Votre session n’est plus valide. Reconnectez-vous."
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("header", "code"),
+    [
+        ("Bearer abc.def.ghi", "token_not_valid"),
+        ("Bearer ", "authentication_failed"),
+    ],
+)
+def test_enf10_invalid_token_returns_401_french_message_not_library_repr(api_client, header, code):
+    """T-59 B-01: SimpleJWT raises with a dict detail; its Python repr (English,
+    `ErrorDetail(...)`) was echoed as the user message."""
+    response = api_client.get(GADGETS_URL, HTTP_AUTHORIZATION=header)
+
+    assert response.status_code == 401
+    assert response.json() == {"code": code, "message": SESSION_INVALID, "fields": {}}
+
+
+@pytest.mark.django_db
+def test_enf10_deactivated_account_token_returns_401_french_message(api_client, user):
+    """T-59 B-01: a token of an account deactivated during the session (§13.3 Session)."""
+    from rest_framework_simplejwt.tokens import AccessToken
+
+    token = AccessToken.for_user(user)
+    user.is_active = False
+    user.save(update_fields=["is_active"])
+
+    response = api_client.get(GADGETS_URL, HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    assert response.status_code == 401
+    body = response.json()
+    assert body["message"] == SESSION_INVALID
+    assert "ErrorDetail" not in response.content.decode()
+
+
 @pytest.mark.django_db
 def test_enf10_method_not_allowed_uses_standard_format(auth_client):
     response = auth_client.delete(f"{GADGETS_URL}/{uuid.uuid4()}")

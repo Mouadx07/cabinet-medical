@@ -170,15 +170,96 @@ def test_d42_ef56_admin_last_backup_card_without_backup(tmp_path, settings):
     assert (card["value"], card["detail"]) == ("Aucune", "Aucune sauvegarde trouvée")
 
 
-def test_d42_card_without_source_yet_has_null_value():
-    # appointments_today has its source since T-26, drafts since T-30; not the waiting room yet.
-    card = _cards(UserFactory.create(role=Role.MEDECIN))["waiting_room"]
+def test_d42_card_without_source_has_null_value(monkeypatch):
+    # A provider that has no data returns None: the card keeps a null value (launcher « — »).
+    card = services.CARDS["waiting_room"]
+    monkeypatch.setitem(
+        services.CARDS,
+        "waiting_room",
+        services.Card(card.key, card.app, card.action, lambda user: None),
+    )
 
-    assert card == {
+    card_json = _cards(UserFactory.create(role=Role.MEDECIN))["waiting_room"]
+
+    assert card_json == {
         "key": "waiting_room",
         "app": "waiting-room",
         "value": None,
         "detail": None,
+    }
+
+
+def _arrived(doctor, minutes_ago: int, slot: int = 0, status: str = "arrived"):
+    """A patient « Arrivé » (or `status`) booked today in `slot` (20 min slots from the start
+    of the local day, so one doctor's appointments never overlap, RG-08), arrived
+    `minutes_ago` minutes ago."""
+    from scheduling.services import day_bounds
+    from scheduling.tests.factories import AppointmentFactory
+
+    day_start, _ = day_bounds(timezone.localdate())
+    return AppointmentFactory.create(
+        doctor=doctor,
+        start=day_start + timedelta(minutes=20 * slot),
+        status=status,
+        arrived_at=timezone.now() - timedelta(minutes=minutes_ago),
+    )
+
+
+def test_d42_ef31_waiting_room_card_doctor_counts_own_arrivals_and_longest_wait():
+    """T-59 B-03: the card said « Disponible prochainement » since T-28 (mockup Lanceur:
+    « 2 · Attente la plus longue : 18 min »)."""
+    doctor = UserFactory.create(role=Role.MEDECIN)
+    _arrived(doctor, 18)
+    _arrived(doctor, 5, slot=1)
+    _arrived(UserFactory.create(role=Role.MEDECIN), 40)  # another doctor's patient
+
+    card = _cards(doctor)["waiting_room"]
+
+    assert card == {
+        "key": "waiting_room",
+        "app": "waiting-room",
+        "value": "2",
+        "detail": "Attente la plus longue : 18 min",
+    }
+
+
+def test_d42_ef31_waiting_room_card_secretary_counts_every_arrival_in_hours():
+    _arrived(UserFactory.create(role=Role.MEDECIN), 125)
+    _arrived(UserFactory.create(role=Role.MEDECIN), 3)
+
+    card = _cards(UserFactory.create(role=Role.SECRETAIRE))["waiting_room"]
+
+    assert (card["value"], card["detail"]) == ("2", "Attente la plus longue : 2 h 05")
+
+
+def test_d42_ef31_waiting_room_card_ignores_other_statuses_and_days():
+    from scheduling.models import AppointmentStatus
+    from scheduling.tests.factories import AppointmentFactory
+
+    doctor = UserFactory.create(role=Role.MEDECIN)
+    _arrived(doctor, 10, status=AppointmentStatus.CONFIRMED)
+    _arrived(doctor, 10, slot=1, status=AppointmentStatus.IN_CONSULTATION)
+    yesterday = timezone.now() - timedelta(days=1, hours=1)
+    AppointmentFactory.create(
+        doctor=doctor, start=yesterday, status=AppointmentStatus.ARRIVED, arrived_at=yesterday
+    )
+
+    card = _cards(doctor)["waiting_room"]
+
+    assert (card["value"], card["detail"]) == ("0", "Aucun patient en attente")
+
+
+def test_d04_doctor_is_notified_of_patients_arrived_for_them():
+    """T-59 B-03: « patients arrivés pour vous » (D-04) was never computed after T-28."""
+    doctor = UserFactory.create(role=Role.MEDECIN)
+    _arrived(doctor, 7)
+    _arrived(UserFactory.create(role=Role.MEDECIN), 7)
+
+    body = _get(doctor, "/api/notifications").json()
+
+    assert body == {
+        "items": [{"key": "arrived_patients", "app": "waiting-room", "count": 1}],
+        "total": 1,
     }
 
 

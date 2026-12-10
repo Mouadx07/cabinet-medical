@@ -9,7 +9,7 @@ null value (the launcher shows "—"), and the notification is left out. Each la
 fills the provider of the data it builds:
 
 - appointments_today, no_show_rate, appointments_to_confirm: scheduling (T-26, done)
-- waiting_room, arrived_patients: waiting room (T-28)
+- waiting_room, arrived_patients: waiting room (T-28, filled in T-59)
 - drafts_to_finalize, stale_drafts: consultations (T-30, done)
 - to_invoice, collected_month, unpaid: billing (T-40, done)
 - services (API, database, cache, AI, Ollama, mail): system health (T-42, `health`);
@@ -70,11 +70,6 @@ class Notice:
     count: Callable[[User], int | None]
 
 
-def _not_built_yet(user: User) -> None:
-    """The data this provider reads comes with a later task (see the module docstring)."""
-    return None
-
-
 def _plural(count: int, singular: str, plural: str) -> str:
     return f"{count} {singular if count <= 1 else plural}"
 
@@ -127,6 +122,46 @@ def no_show_rate_card(user: User) -> CardValue:
         return CardValue("—", "Aucun rendez-vous sur les 30 derniers jours")
     rate = f"{100 * counts['absent'] / total:.1f}".replace(".", ",")
     return CardValue(f"{rate}\u00a0%", "Sur les 30 derniers jours")
+
+
+# --- Waiting room (T-28) ---------------------------------------------------------------------
+
+
+def _waiting_today(user: User) -> Any:
+    """Today's patients « Arrivé »; a doctor sees only those arrived for them (D-04)."""
+    start, end = day_bounds(timezone.localdate())
+    waiting = Appointment.objects.filter(
+        start__gte=start, start__lt=end, status=AppointmentStatus.ARRIVED
+    )
+    if user.role == Role.MEDECIN:
+        waiting = waiting.filter(doctor=user)
+    return waiting
+
+
+def _wait(minutes: int) -> str:
+    """« 18 min », « 2 h 05 » (same reading as the waiting-room timer)."""
+    if minutes < 60:
+        return f"{minutes} min"
+    return f"{minutes // 60} h {minutes % 60:02d}"
+
+
+def waiting_room_card(user: User) -> CardValue:
+    """EF-31: patients waiting now and the longest wait (mockups Lanceur, Lanceur-secretaire:
+    « 2 · Attente la plus longue : 18 min »)."""
+    waiting = _waiting_today(user)
+    count = waiting.count()
+    if not count:
+        return CardValue("0", "Aucun patient en attente")
+    first = waiting.exclude(arrived_at=None).order_by("arrived_at").first()
+    if first is None or first.arrived_at is None:
+        return CardValue(str(count), None)
+    minutes = max(int((timezone.now() - first.arrived_at).total_seconds() // 60), 0)
+    return CardValue(str(count), f"Attente la plus longue : {_wait(minutes)}")
+
+
+def arrived_patients_count(user: User) -> int:
+    """D-04: the doctor's patients « Arrivé » today."""
+    return int(_waiting_today(user).count())
 
 
 def appointments_to_confirm_count(user: User) -> int:
@@ -272,7 +307,7 @@ CARDS: dict[str, Card] = {
     card.key: card
     for card in (
         Card("appointments_today", "agenda", "agenda.view", appointments_today_card),
-        Card("waiting_room", "waiting-room", "waiting_room.manage", _not_built_yet),
+        Card("waiting_room", "waiting-room", "waiting_room.manage", waiting_room_card),
         Card(
             "drafts_to_finalize", "consultations", "clinical_drafts.edit", drafts_to_finalize_card
         ),
@@ -302,7 +337,7 @@ NOTICES: tuple[Notice, ...] = (
         "waiting-room",
         frozenset({Role.MEDECIN}),
         "waiting_room.manage",
-        _not_built_yet,
+        arrived_patients_count,
     ),
     Notice(
         "stale_drafts",
