@@ -162,7 +162,9 @@ type DataState = 'idle' | 'loading' | 'done' | 'error';
               {{ text.retry }}
             </button>
           } @else if (noResult()) {
-            <p class="m-0" data-testid="palette-empty">{{ text.noResult(query().trim()) }}</p>
+            <p class="m-0 wrap-anywhere" data-testid="palette-empty">
+              {{ text.noResult(query().trim()) }}
+            </p>
             <button type="button" [class]="linkClass" (click)="clear()">{{ text.clear }}</button>
           } @else if (showMinLength()) {
             <p class="m-0">{{ text.minLength }}</p>

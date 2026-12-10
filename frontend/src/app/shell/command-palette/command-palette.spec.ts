@@ -351,6 +351,17 @@ describe('CommandPalette (EF-69)', () => {
     expect(host.querySelector('[data-testid="palette-empty"]')).toBeNull();
   });
 
+  it('test_enf20_a_long_unbroken_query_wraps_in_the_empty_state', async () => {
+    // T-59 B-02: « Aucun résultat pour « yyyy… » » ran past the dialog at 720 px.
+    const long = 'y'.repeat(100);
+    const { open, type, searched, answer, host } = await render('SECRETAIRE');
+    await open();
+    await type(long);
+    await answer(await searched(long), { patients: [], appointments: [], invoices: [] });
+
+    expect(query(host, '[data-testid="palette-empty"]').classList).toContain('wrap-anywhere');
+  });
+
   it('test_ef69_escape_closes_the_palette', async () => {
     const { open, key, host } = await render('MEDECIN');
     await open();
