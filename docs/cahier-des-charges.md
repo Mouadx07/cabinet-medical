@@ -339,7 +339,7 @@ Les exigences de l’IA sont détaillées en section 7.
 | EF-71 | M-19 | Vérification d’ordonnance | QR code → page publique affichant seulement n°, date, médecin et validité, aucune donnée patient |
 | EF-72 | M-19 | Mode sombre | Tous les écrans lisibles en thème clair et sombre ; choix mémorisé par utilisateur |
 | EF-73 | M-20 | Arabe RTL | Tous les textes traduits ; mise en page inversée sans chevauchement |
-| EF-74 | M-21 | Prévision des absences | Modèle entraîné et évalué (AUC publiée) ; affiché comme « prévision », jamais comme un fait |
+| EF-74 | M-21 | Prévision des absences | Modèle entraîné sur les seules données de planification (délai de prise de rendez-vous, heure, jour de la semaine, type de rendez-vous, première visite, rendez-vous passés et taux d’absence passé lissé du patient, jours depuis la dernière visite, tranche d’âge, consentement aux rappels) ; sexe, couverture et toute donnée clinique exclus ; découpage temporel (test = 4 dernières semaines), probabilités calibrées ; publié seulement si son AUC dépasse celle de la référence (taux d’absence passé), AUC, Brier et référence publiés dans un rapport ; affiché comme « prévision » avec ses principaux facteurs, jamais comme un fait, sans jamais annuler un rendez-vous ; par rendez-vous pour le médecin et la secrétaire, en agrégats pour le responsable ; entraîné sur les données fictives, à réentraîner sur des données réelles (D-65) |
 | EF-75 | M-22 | Réservation en ligne | Demande publique de créneau ; aucun rendez-vous confirmé sans validation de la secrétaire |
 
 ## 6. Règles de gestion
@@ -526,6 +526,7 @@ Chaque exigence ci-dessous a un seuil chiffré et un outil de mesure, pour que �
 - Droits du patient : export de son dossier (matrice, section 3.2) et rectification tracée.
 - Journaux techniques sans données de santé ni identifiants directs ; sauvegardes chiffrées.
 - IA locale : aucune donnée ne quitte le serveur du cabinet.
+- Profilage (EF-74, D-65) : la prévision des absences évalue le comportement probable d’un patient. Elle n’utilise que des données de planification (ni sexe, ni couverture, par non-discrimination ; aucune donnée clinique, par minimisation), reste une aide affichée comme « prévision » avec ses facteurs et ne fonde aucune décision automatique (jamais d’annulation ni de refus de rendez-vous). Le modèle livré est entraîné sur des données fictives : tout usage réel exige de le réentraîner sur les données du cabinet, les formalités auprès de la CNDP et l’information des patients.
 
 ### 8.3 Performance
 
