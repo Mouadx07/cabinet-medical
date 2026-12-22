@@ -1,5 +1,5 @@
 # Runtime dependencies of the Django API (T-02). Exact pins; upgrade deliberately.
-Django==5.2.19
+Django==5.2.20
 djangorestframework==3.18.3
 djangorestframework_simplejwt==5.5.1
 django-filter==26.2
