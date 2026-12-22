@@ -1,5 +1,6 @@
 """Static checks of the CI pipeline (T-06, cahier §12.3): CA-07, ENF-08, ENF-09, ENF-29."""
 
+import datetime
 import re
 from typing import Any
 
@@ -90,6 +91,25 @@ def test_enf09_ci_fails_on_high_or_critical_vulnerabilities(jobs: dict[str, Any]
     assert "--exit-code 1" in images
     for image in ("nginx", "backend", "ai-service", *THIRD_PARTY):
         assert f"medicab/{image}:local" in images
+
+
+# D-67: the only pip-audit exception, temporary. Pillow CVE-2026-137940 has no fixed release.
+PIP_AUDIT_EXCEPTION = "--ignore-vuln GHSA-rr9w-vmjp-9cg9"
+PIP_AUDIT_EXCEPTION_EXPIRES = datetime.date(2027, 1, 31)
+
+
+def test_enf09_d67_pip_audit_exception_is_narrow_and_expires(jobs: dict[str, Any]) -> None:
+    security = _runs(jobs["security"])
+    audits = [line.strip() for line in security.splitlines() if "pip-audit --strict" in line]
+    assert len(audits) == 3
+    # One advisory, backend only: every other finding still fails the build.
+    assert security.count("--ignore-vuln") == 1
+    assert security.count("--ignore-") == 1
+    assert f"pip-audit --strict -r backend/requirements-dev.txt {PIP_AUDIT_EXCEPTION}" in audits
+    assert datetime.datetime.now(datetime.UTC).date() <= PIP_AUDIT_EXCEPTION_EXPIRES, (
+        "D-67 a expiré : vérifiez si Pillow corrige CVE-2026-137940, montez la version "
+        "et retirez --ignore-vuln du pip-audit backend, ou renouvelez D-67."
+    )
 
 
 DOCKERFILES = {
