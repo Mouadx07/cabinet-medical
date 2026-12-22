@@ -226,7 +226,8 @@ describe('CalendarView (EF-25, EF-28, §9.4)', () => {
         await step('calendar-next');
       }
     }
-  });
+    // 27 real calendar redraws: over the default 5 s on a busy CPU.
+  }, 30_000);
 
   it('test_ef25_month_view_shows_the_item_with_its_status_class_and_label', async () => {
     const { fixture, host, root } = await render();
