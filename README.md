@@ -6,16 +6,12 @@ Système d’information intégré pour un cabinet de médecine générale au Ma
 
 ## Documents de référence
 
-| Document                                                             | Rôle                                                                          |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [`docs/guide-installation.md`](docs/guide-installation.md)           | Guide d’installation pas à pas, réglages, problèmes fréquents (L-11)          |
-| [`docs/guide-utilisateur.md`](docs/guide-utilisateur.md)             | Guide utilisateur par rôle, avec captures (L-11)                              |
-| [`docs/cahier-des-charges.md`](docs/cahier-des-charges.md)           | Exigences (EF, RG, ENF, IA, CA, M)                                            |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md)                             | Clarifications contraignantes du cahier (D-01 → D-66)                         |
-| [`docs/adr/`](docs/adr/)                                             | Fiches de décision d’architecture (ENF-30)                                    |
-| [`docs/reports/rapport-recette.md`](docs/reports/rapport-recette.md) | Rapport de recette final : résultats des tests, critères d’acceptation (L-09) |
-| [`docs/reports/tracabilite.md`](docs/reports/tracabilite.md)         | Matrice de traçabilité exigence → tests, générée (L-09)                       |
-| [`docs/backup-restore.md`](docs/backup-restore.md)                   | Sauvegarde, restauration et remise en service (ENF-24, ENF-25)                |
+| Document                                                   | Rôle                                                           |
+| ---------------------------------------------------------- | -------------------------------------------------------------- |
+| [`docs/cahier-des-charges.md`](docs/cahier-des-charges.md) | Exigences (EF, RG, ENF, IA, CA, M)                             |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)                   | Clarifications contraignantes du cahier (D-01 → D-66)          |
+| [`docs/adr/`](docs/adr/)                                   | Fiches de décision d’architecture (ENF-30)                     |
+| [`docs/backup-restore.md`](docs/backup-restore.md)         | Sauvegarde, restauration et remise en service (ENF-24, ENF-25) |
 
 ## Prérequis
 
@@ -98,8 +94,6 @@ Mot de passe de tous les comptes de démonstration : **`Cabinet-AlAmal-Demo-2026
 | `admin@medicab.test`        | Administrateur technique |
 
 ## Démonstration (T-61)
-
-Script minuté de 10 minutes, une seule histoire (rendez-vous → arrivée → consultation avec dictée et brouillon IA → ordonnance avec alerte allergie → facture et simulation AMO → tableau de bord → journal d’audit), préparation, textes à lire et parades : [docs/demo/script-demo.md](docs/demo/script-demo.md).
 
 Base de démonstration propre avant chaque démonstration ou répétition (les données fictives et les traces des tests de bout en bout sont effacées ; ne jamais le faire sur une base réelle) :
 
