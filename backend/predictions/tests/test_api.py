@@ -101,6 +101,19 @@ def _risky_patient() -> Patient:
     return patient
 
 
+def _regular_patient() -> Patient:
+    """Older adult, reminder consent, regular visits: none of the documented risk factors.
+    Fixed on purpose: a factory patient has a random age and consent, so its risk varied from
+    run to run and could exceed the risky patient's (order-dependent failure, 21 Dec 2026)."""
+    patient = PatientFactory.create(
+        birth_date=_today() - timedelta(days=50 * 365), reminder_consent=True
+    )
+    other = UserFactory.create(role=Role.MEDECIN)
+    for weeks in (6, 4, 2):
+        _appointment(other, _today(-7 * weeks), status=S.DONE, patient=patient)
+    return patient
+
+
 def test_ef74_noshow_probability_level_and_three_factors(
     published: dict[str, Any], client_for: Client, secretary: User, doctor: User
 ) -> None:
@@ -113,7 +126,7 @@ def test_ef74_noshow_probability_level_and_three_factors(
         lead_days=28,
         type_label="Première visite",
     )
-    usual = _appointment(doctor, _today(2), hour=10, lead_days=1)
+    usual = _appointment(doctor, _today(2), hour=10, patient=_regular_patient(), lead_days=1)
 
     body = _get(client_for(secretary), f"{URL}?{_window(0, 14)}")
 
