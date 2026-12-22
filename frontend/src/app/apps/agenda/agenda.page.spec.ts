@@ -761,5 +761,145 @@ describe('AgendaPage (EF-25 → EF-29, RG-26, D-08, D-10, D-48, §9.4)', () => {
       expect(root.querySelector('[data-testid="calendar-day-risk"]')).toBeNull();
       expect(calendar().items()[0].label).not.toContain('Prévision');
     });
+
+    describe('risk filter (D-68)', () => {
+      function chip(value: string): HTMLButtonElement {
+        return query<HTMLButtonElement>(
+          root,
+          `[data-testid="risk-filter"] [data-testid="filter-chip"][data-value="${value}"]`,
+        );
+      }
+
+      function pressed(): string[] {
+        return [...root.querySelectorAll<HTMLElement>('[data-testid="filter-chip"]')]
+          .filter((button) => button.getAttribute('aria-pressed') === 'true')
+          .map((button) => button.textContent?.trim() ?? '');
+      }
+
+      it('test_ef74_risk_chips_filter_through_the_api_and_stay_in_the_url', async () => {
+        await open();
+        const first = calendarRequest();
+        expect(first.request.params.has('risk')).toBe(false);
+        first.flush(BOOKED);
+        backend
+          .expectOne((req) => req.url === '/api/agenda/availability')
+          .flush({ days: [OPEN_DAY] });
+        await done();
+        forecastRequest().flush(aForecast([aForecastItem({ appointment: 'a-1' })]));
+        await done();
+        const group = query(root, '[data-testid="risk-filter"] [role="group"]');
+        expect(group.getAttribute('aria-label')).toBe('Risque');
+        expect(
+          [...group.querySelectorAll('button')].map((button) => button.textContent?.trim()),
+        ).toEqual(['Tous', 'Élevé', 'Moyen', 'Faible']);
+        expect(pressed()).toEqual(['Tous']);
+
+        chip('high').click();
+        await done();
+        expect(TestBed.inject(Router).url).toContain('risk=high');
+        expect(pressed()).toEqual(['Élevé']);
+        const filtered = calendarRequest();
+        expect(filtered.request.params.get('risk')).toBe('high');
+        expect(filtered.request.params.get('doctor')).toBe(DOCTOR_ID);
+        filtered.flush([BOOKED[0]]);
+        backend
+          .expectOne((req) => req.url === '/api/agenda/availability')
+          .flush({ days: [OPEN_DAY] });
+        await done();
+        expect(
+          calendar()
+            .items()
+            .map((item) => item.id),
+        ).toEqual(['a-1']);
+
+        chip('').click();
+        await done();
+        expect(TestBed.inject(Router).url).not.toContain('risk=');
+        expect(calendarRequest().request.params.has('risk')).toBe(false);
+        backend.expectOne((req) => req.url === '/api/agenda/availability');
+      });
+
+      it('test_ef74_risk_of_the_url_is_applied_and_an_empty_level_says_so', async () => {
+        await open(
+          'MEDECIN',
+          `mode=week&date=2025-07-14&doctor=${DOCTOR_ID}&risk=medium`,
+          DOCTOR_ID,
+        );
+        const request = calendarRequest();
+        expect(request.request.params.get('risk')).toBe('medium');
+        request.flush([]);
+        backend
+          .expectOne((req) => req.url === '/api/agenda/availability')
+          .flush({ days: [OPEN_DAY] });
+        await done();
+        expect(pressed()).toEqual(['Moyen']);
+        expect(query(root, '[data-testid="calendar-empty"]').textContent).toContain(
+          text.riskFilter.empty,
+        );
+        expect(query(root, '[data-testid="calendar-day-panel"]').textContent).toContain(
+          text.riskFilter.dayEmpty,
+        );
+      });
+
+      function disabled(): boolean[] {
+        return ['', 'high', 'medium', 'low'].map((value) => chip(value).disabled);
+      }
+      const ONLY_TOUS = [false, true, true, true];
+
+      it('test_ef74_without_model_only_tous_stays_available_on_every_period', async () => {
+        await open();
+        await answer(BOOKED);
+        forecastRequest().flush(UNAVAILABLE);
+        await done();
+        expect(disabled()).toEqual(ONLY_TOUS);
+
+        // Another period: still so while its forecast loads, and with nothing to forecast.
+        calendar().rangeChange.emit({
+          mode: 'week',
+          date: '2025-07-21',
+          start: '2025-07-21',
+          end: '2025-07-27',
+        });
+        await done();
+        await answer([anAppointment({ status: 'done' })]);
+        expect(disabled()).toEqual(ONLY_TOUS);
+      });
+
+      it('test_ef74_risk_url_without_model_says_why_and_leaves_only_tous', async () => {
+        await open('SECRETAIRE', `mode=week&date=2025-07-14&doctor=${DOCTOR_ID}&risk=high`);
+        calendarRequest().flush(
+          { code: 'forecast_unavailable', message: fr.noshow.unavailable, fields: {} },
+          { status: 400, statusText: 'Bad Request' },
+        );
+        backend.match((req) => req.url === '/api/agenda/availability');
+        await done();
+        expect(query(root, '[data-testid="calendar-error"]').textContent).toContain(
+          fr.noshow.unavailable,
+        );
+        expect(disabled()).toEqual(ONLY_TOUS);
+
+        // « Tous » brings the agenda back; a model published since frees the chips.
+        chip('').click();
+        await done();
+        await answer(BOOKED);
+        expect(root.querySelector('[data-testid="calendar-error"]')).toBeNull();
+        expect(disabled()).toEqual(ONLY_TOUS);
+        forecastRequest().flush(aForecast([aForecastItem({ appointment: 'a-1' })]));
+        await done();
+        expect(disabled()).toEqual([false, false, false, false]);
+      });
+
+      it('test_d65_responsable_has_no_risk_chips_and_a_shared_url_is_not_filtered', async () => {
+        await open('RESPONSABLE', `mode=week&date=2025-07-14&doctor=${DOCTOR_ID}&risk=high`);
+        const request = calendarRequest();
+        expect(request.request.params.has('risk')).toBe(false);
+        request.flush(BOOKED);
+        backend
+          .expectOne((req) => req.url === '/api/agenda/availability')
+          .flush({ days: [OPEN_DAY] });
+        await done();
+        expect(root.querySelector('[data-testid="risk-filter"]')).toBeNull();
+      });
+    });
   });
 });

@@ -168,6 +168,9 @@ TOP_IMPORTANCE: Final = 5
 
 LOW, MEDIUM, HIGH = "faible", "moyen", "élevé"
 LEVELS: Final = (LOW, MEDIUM, HIGH)
+# D-68: values of the `risk` filter of the appointments endpoints, and the badge level of each.
+RISK_LEVELS: Final[dict[str, str]] = {"high": HIGH, "medium": MEDIUM, "low": LOW}
+RISK_CHOICES: Final = (("high", "Élevé"), ("medium", "Moyen"), ("low", "Faible"))
 TOP_FACTORS: Final = 3
 UNAVAILABLE_MESSAGE: Final = "Prévision indisponible : aucun modèle entraîné."
 NO_MODEL_LABEL: Final = "Aucun modèle entraîné"
@@ -832,17 +835,24 @@ def _top_factors(row: dict[str, Any], contributions: Any) -> list[dict[str, str]
     return [{"feature": name, "label": LABELS[name](row)} for _c, name in ranked[:TOP_FACTORS]]
 
 
+def _probabilities(
+    loaded: LoadedModel, rows: Sequence[AppointmentRow], now: datetime
+) -> tuple[list[dict[str, Any]], Any, Any]:
+    """Features, encoded matrix and absence probability of each row (at least one), at `now`."""
+    history = load_histories(r.patient_id for r in rows)
+    clinic_rate = float(loaded.metadata["clinic_rate"])
+    feats = [features(r, history.get(r.patient_id), now, clinic_rate) for r in rows]
+    x = loaded.encoding.encode(feats)
+    return feats, x, loaded.model.predict_proba(x)[:, 1]
+
+
 def score(
     loaded: LoadedModel, rows: Sequence[AppointmentRow], now: datetime
 ) -> list[dict[str, Any]]:
     """Probability, level and top factors of each row, at `now`."""
     if not rows:
         return []
-    history = load_histories(r.patient_id for r in rows)
-    clinic_rate = float(loaded.metadata["clinic_rate"])
-    feats = [features(r, history.get(r.patient_id), now, clinic_rate) for r in rows]
-    x = loaded.encoding.encode(feats)
-    probabilities = loaded.model.predict_proba(x)[:, 1]
+    feats, x, probabilities = _probabilities(loaded, rows, now)
     contributions = _contributions(loaded, feats, x, probabilities)
     return [
         {
@@ -903,6 +913,29 @@ def forecast(first_day: date, last_day: date, doctor_id: Any = None) -> dict[str
         "model": _model_summary(loaded.metadata),
         "results": score(loaded, rows, timezone.now()),
     }
+
+
+def filter_by_risk(queryset: QuerySet[Appointment], risk: str) -> QuerySet[Appointment]:
+    """The appointments of `queryset` whose badge shows the level `risk` (EF-74, D-68): the same
+    scope (Planifié / Confirmé, from today on), model and thresholds as `forecast`. An aid for
+    reminders: it only reads. Without a model the filter is refused (400) rather than answered
+    with an empty list, which would read as « no appointment at risk »."""
+    loaded = load_model()
+    if loaded is None:
+        raise BusinessRuleError("forecast_unavailable", UNAVAILABLE_MESSAGE)
+    today, _ = scheduling.day_bounds(timezone.localdate())
+    rows = load_rows(queryset.filter(start__gte=today, status__in=UPCOMING), limit=MAX_ROWS + 1)
+    if len(rows) > MAX_ROWS:
+        raise BusinessRuleError("calendar_too_many_rows", TOO_MANY_ROWS)
+    if not rows:
+        return queryset.none()
+    _, _, probabilities = _probabilities(loaded, rows, timezone.now())
+    wanted = RISK_LEVELS[risk]
+    return queryset.filter(
+        pk__in=[
+            row.id for row, p in zip(rows, probabilities, strict=True) if level(float(p)) == wanted
+        ]
+    )
 
 
 def summary(period_days: int, doctor_id: Any = None) -> dict[str, Any]:

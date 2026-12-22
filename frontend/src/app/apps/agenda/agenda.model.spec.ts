@@ -118,7 +118,12 @@ describe('agenda.model (EF-25 → EF-29, RG-12, RG-13, D-08, D-10)', () => {
   });
 
   it('test_ef25_url_state_round_trip_and_defaults', () => {
-    const state = { mode: 'day' as const, date: '2026-12-14', doctor: DOCTOR_ID };
+    const state = {
+      mode: 'day' as const,
+      date: '2026-12-14',
+      doctor: DOCTOR_ID,
+      risk: 'high' as const,
+    };
     const params = convertToParamMap(agendaQueryParams(state));
     expect(parseAgendaState(params, '')).toEqual(state);
 
@@ -126,13 +131,14 @@ describe('agenda.model (EF-25 → EF-29, RG-12, RG-13, D-08, D-10)', () => {
       mode: 'week',
       date: '',
       doctor: DOCTOR_ID,
+      risk: '',
     });
     expect(
       parseAgendaState(
-        convertToParamMap({ mode: 'year', date: '14/07/2025', doctor: 'all' }),
+        convertToParamMap({ mode: 'year', date: '14/07/2025', doctor: 'all', risk: 'urgent' }),
         DOCTOR_ID,
       ),
-    ).toEqual({ mode: 'week', date: '', doctor: '' });
+    ).toEqual({ mode: 'week', date: '', doctor: '', risk: '' });
     expect(parseAgendaState(convertToParamMap({ doctor: "x' or 1=1" }), DOCTOR_ID).doctor).toBe('');
   });
 

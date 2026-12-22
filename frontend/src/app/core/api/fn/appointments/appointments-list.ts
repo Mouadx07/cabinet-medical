@@ -29,6 +29,15 @@ export interface AppointmentsList$Params {
   patient?: string;
 
 /**
+ * Niveau de risque d’absence prévu (EF-74), Médecin et Secrétaire
+ *
+ * * `high` - Élevé
+ * * `medium` - Moyen
+ * * `low` - Faible
+ */
+  risk?: 'high' | 'low' | 'medium';
+
+/**
  * * `scheduled` - Planifié
  * * `confirmed` - Confirmé
  * * `arrived` - Arrivé
@@ -48,6 +57,7 @@ export function appointmentsList(http: HttpClient, rootUrl: string, params?: App
     rb.query('doctor', params.doctor, {});
     rb.query('page', params.page, {});
     rb.query('patient', params.patient, {});
+    rb.query('risk', params.risk, {});
     rb.query('status', params.status, {"style":"form","explode":true});
   }
 

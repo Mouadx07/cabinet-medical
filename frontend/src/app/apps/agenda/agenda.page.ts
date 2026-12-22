@@ -48,10 +48,13 @@ import {
 import { ControlPanel, Crumb } from '../../ui/control-panel/control-panel';
 import { ControlPanelState, ViewMode } from '../../ui/control-panel/control-panel.state';
 import { ModalDialog } from '../../ui/dialog/modal-dialog';
+import { FilterChips } from '../../ui/filter-chips/filter-chips';
 import { HasUnsavedChanges } from '../../ui/form-view/unsaved-changes.guard';
 import { INPUT_CLASS } from '../../ui/forms/form-field';
 import {
   AgendaViewState,
+  RISK_CHIPS,
+  RiskFilter,
   STATUS_FILTERS,
   STATUS_LEGEND,
   agendaQueryParams,
@@ -80,6 +83,8 @@ interface CalendarData {
 interface AgendaLoad {
   readonly range: CalendarRange;
   readonly doctor: string;
+  /** EF-74, D-68: empty = every appointment. */
+  readonly risk: RiskFilter;
   /** « Tous les médecins »: the doctors whose hours are merged (EF-25). */
   readonly everyDoctor: readonly string[];
 }
@@ -111,8 +116,8 @@ async function allPages<T>(
  * book with « Nouveau rendez-vous » (or the empty state's action), move and
  * resize by drag with « Annuler l’action » for 5 s, and open an appointment for its
  * history, a new time or its cancellation. The Responsable reads only (§3.2, D-10).
- * View, day and doctor are kept in the URL; a refused slot (409) proposes the 3 next free
- * slots (EF-27).
+ * View, day, doctor and risk level (EF-74) are kept in the URL; a refused slot (409)
+ * proposes the 3 next free slots (EF-27).
  */
 @Component({
   selector: 'mc-agenda-page',
@@ -121,6 +126,7 @@ async function allPages<T>(
     AppointmentForm,
     CalendarView,
     ControlPanel,
+    FilterChips,
     ForecastStatus,
     ModalDialog,
     NgTemplateOutlet,
@@ -162,11 +168,11 @@ async function allPages<T>(
         [error]="loadError() !== null"
         [errorTitle]="text.loadError"
         [errorBody]="loadError()"
-        [emptyTitle]="text.emptyTitle"
+        [emptyTitle]="risk() ? text.riskFilter.empty : text.emptyTitle"
         [emptyActionLabel]="rights().manage ? text.emptyAction : null"
         [legend]="legend"
         [dayCount]="text.dayCount"
-        [dayEmpty]="text.dayEmpty"
+        [dayEmpty]="risk() ? text.riskFilter.dayEmpty : text.dayEmpty"
         (rangeChange)="onRange($event)"
         (itemOpen)="detailId.set($event)"
         (itemMove)="onMove($event)"
@@ -192,6 +198,17 @@ async function allPages<T>(
             }
           </select>
         </div>
+        @if (forecastAllowed()) {
+          <mc-filter-chips
+            calendarFilters
+            data-testid="risk-filter"
+            [label]="text.riskFilter.label"
+            [chips]="riskChips"
+            [value]="risk()"
+            [disabled]="forecasts.noModel()"
+            (valueChange)="setRisk($event)"
+          />
+        }
         <div calendarFooter class="flex flex-col items-end gap-1 text-right">
           <p class="text-12 text-text-muted" data-testid="agenda-hint">
             @if (!rights().manage) {
@@ -304,6 +321,7 @@ export class AgendaPage implements HasUnsavedChanges {
   protected readonly views = VIEWS;
   protected readonly filters = STATUS_FILTERS;
   protected readonly legend = STATUS_LEGEND;
+  protected readonly riskChips = RISK_CHIPS;
   protected readonly inputClass = INPUT_CLASS;
   protected readonly primaryClass = PRIMARY_BUTTON_CLASS;
   protected readonly secondaryClass = SECONDARY_BUTTON_CLASS;
@@ -322,6 +340,11 @@ export class AgendaPage implements HasUnsavedChanges {
   );
   /** Its own signal, so a change of view or day alone does not reload twice. */
   private readonly doctor = computed(() => this.view().doctor);
+  protected readonly forecastAllowed = computed(() => canSeeForecast(this.user()?.role));
+  /** EF-74, D-68: ignored in a shared URL when the role has no forecast (the API refuses it). */
+  protected readonly risk = computed<RiskFilter>(() =>
+    this.forecastAllowed() ? this.view().risk : '',
+  );
   protected readonly panel = signal<ControlPanelState | null>(null);
   protected readonly doctors = signal<readonly AgendaDoctor[]>([]);
   protected readonly doctorsError = signal(false);
@@ -348,7 +371,6 @@ export class AgendaPage implements HasUnsavedChanges {
    * the Médecin and the Secrétaire only (D-65 (6)). A badge; it never cancels nor blocks.
    */
   protected readonly forecasts = new NoShowForecasts(inject(Api));
-  private readonly forecastAllowed = computed(() => canSeeForecast(this.user()?.role));
   protected readonly items = computed(() => {
     const showDoctor = !this.view().doctor;
     return this.visible().map((appointment) =>
@@ -391,12 +413,17 @@ export class AgendaPage implements HasUnsavedChanges {
           this.loading.set(true);
           this.loadError.set(null);
         }),
-        switchMap(({ range, doctor, everyDoctor }) =>
+        switchMap(({ range, doctor, risk, everyDoctor }) =>
           forkJoin({
             appointments: from(
               this.api.invoke(
                 appointmentsCalendar,
-                { start: range.start, end: range.end, ...(doctor ? { doctor } : {}) },
+                {
+                  start: range.start,
+                  end: range.end,
+                  ...(doctor ? { doctor } : {}),
+                  ...(risk ? { risk } : {}),
+                },
                 silentErrors(),
               ),
             ),
@@ -418,6 +445,8 @@ export class AgendaPage implements HasUnsavedChanges {
       .subscribe((result) => {
         this.loading.set(false);
         if (result instanceof ApiError) {
+          // D-68: the risk filter was refused, no model is published: only « Tous » stays active.
+          if (result.code === 'forecast_unavailable') this.forecasts.noModel.set(true);
           // D-48: a range refused by the API keeps its own sentence (« … dépasse 42 jours »).
           this.loadError.set(result.status === 400 ? result.message : fr.calendarView.errorBody);
           return;
@@ -430,8 +459,9 @@ export class AgendaPage implements HasUnsavedChanges {
     effect(() => {
       const range = this.range();
       const doctor = this.doctor();
+      const risk = this.risk();
       const everyDoctor = doctor ? [] : this.allDoctorIds();
-      if (range && everyDoctor) this.loads.next({ range, doctor, everyDoctor });
+      if (range && everyDoctor) this.loads.next({ range, doctor, risk, everyDoctor });
     });
   }
 
@@ -460,7 +490,12 @@ export class AgendaPage implements HasUnsavedChanges {
     const range = this.range();
     const doctor = this.view().doctor;
     if (range)
-      this.loads.next({ range, doctor, everyDoctor: doctor ? [] : (this.allDoctorIds() ?? []) });
+      this.loads.next({
+        range,
+        doctor,
+        risk: this.risk(),
+        everyDoctor: doctor ? [] : (this.allDoctorIds() ?? []),
+      });
   }
 
   protected onRange(range: CalendarRange): void {
@@ -489,6 +524,15 @@ export class AgendaPage implements HasUnsavedChanges {
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: agendaQueryParams({ ...this.view(), doctor }),
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  /** « Risque : … »: an aid for reminders, never a reason to refuse an appointment (D-68). */
+  protected setRisk(risk: RiskFilter): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: agendaQueryParams({ ...this.view(), risk }),
       queryParamsHandling: 'merge',
     });
   }

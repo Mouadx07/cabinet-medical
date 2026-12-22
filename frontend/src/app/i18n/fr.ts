@@ -337,6 +337,9 @@ export const fr = {
       identityDoctor: 'Vue du médecin',
       identitySecretary: 'Vue de la secrétaire : aucune allergie affichée',
       trendNormal: 'Poids',
+      filterChips: 'Puces de filtre',
+      filterChipsBody:
+        'Choix unique, au clavier comme à la souris ; la puce active est annoncée « enfoncée ». Exemple : le niveau de risque d’absence dans l’agenda (EF-74). Sans prévision disponible, seule « Tous » reste active.',
       calendarView: 'Vue calendrier',
       riskBadge: 'Prévision d’absence',
       riskBadgeBody:
@@ -838,6 +841,15 @@ export const fr = {
       doctorsError: 'La liste des médecins n’a pas pu être chargée.',
       retry: 'Réessayer',
       loadError: 'L’agenda n’a pas pu être chargé.',
+      riskFilter: {
+        label: 'Risque',
+        all: 'Tous',
+        high: 'Élevé',
+        medium: 'Moyen',
+        low: 'Faible',
+        empty: 'Aucun rendez-vous à venir de ce niveau de risque sur cette période.',
+        dayEmpty: 'Aucun rendez-vous à venir de ce niveau de risque ce jour.',
+      },
       emptyTitle: 'Aucun rendez-vous sur cette période.',
       emptyAction: 'Planifier un rendez-vous',
       dayCount: (count: number) =>

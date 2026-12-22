@@ -15,6 +15,7 @@ from billing.models import InvoiceStatus
 from common.permissions_matrix import Perm, permission_for
 from common.serializers import RoleFilteredFieldsMixin
 from patients.models import Patient
+from predictions.services import RISK_CHOICES
 from scheduling.models import Appointment, AppointmentStatusHistory
 from settings_app.models import MAX_DURATION, MIN_DURATION, AppointmentType
 
@@ -226,6 +227,14 @@ class CalendarQuerySerializer(serializers.Serializer):
     start = serializers.DateField(help_text="Premier jour (inclus)")
     end = serializers.DateField(help_text="Dernier jour (inclus), au plus 42 jours (D-48)")
     doctor = serializers.UUIDField(required=False)
+
+
+class AppointmentCalendarQuerySerializer(CalendarQuerySerializer):
+    risk = serializers.ChoiceField(
+        choices=RISK_CHOICES,
+        required=False,
+        help_text="Niveau de risque d’absence prévu (EF-74), Médecin et Secrétaire",
+    )
 
 
 class AvailabilityQuerySerializer(CalendarQuerySerializer):

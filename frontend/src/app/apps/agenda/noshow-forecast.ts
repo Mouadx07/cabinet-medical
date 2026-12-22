@@ -43,6 +43,11 @@ export class NoShowForecasts {
   /** The API's « Prévision indisponible : … » sentence when there is no model. */
   readonly message = signal<string>(text.unavailable);
   readonly byAppointment = signal<ReadonlyMap<string, RiskForecast>>(new Map());
+  /**
+   * The API said that no model is published (D-68): kept while another period loads or has
+   * nothing to forecast, until a forecast is available again.
+   */
+  readonly noModel = signal(false);
   private last: PredictionsNoshow$Params | null = null;
   private request = 0;
 
@@ -62,6 +67,7 @@ export class NoShowForecasts {
     try {
       const answer = await this.api.invoke(predictionsNoshow, params, silentErrors());
       if (id !== this.request) return;
+      this.noModel.set(!answer.available);
       if (!answer.available) {
         this.byAppointment.set(new Map());
         this.message.set(answer.message ?? text.unavailable);

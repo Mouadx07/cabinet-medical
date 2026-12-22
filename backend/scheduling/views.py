@@ -40,12 +40,14 @@ from accounts.serializers import VersionSerializer
 from common.errors import BusinessRuleError
 from common.permissions import HasAction
 from common.schemas import ErrorSerializer
+from predictions.services import filter_by_risk
 from scheduling import services
 from scheduling.filters import AppointmentFilter
 from scheduling.models import Appointment
 from scheduling.serializers import (
     AgendaAppointmentTypeSerializer,
     AgendaDoctorSerializer,
+    AppointmentCalendarQuerySerializer,
     AppointmentConflictErrorSerializer,
     AppointmentCreateSerializer,
     AppointmentDetailSerializer,
@@ -54,7 +56,6 @@ from scheduling.serializers import (
     AvailabilityQuerySerializer,
     AvailabilitySerializer,
     CalendarAppointmentSerializer,
-    CalendarQuerySerializer,
     CancelSerializer,
     DayClosingQuerySerializer,
     DayClosingSerializer,
@@ -70,6 +71,13 @@ WRITE_ERRORS = {**OBJECT_ERRORS, 400: ErrorSerializer, 409: AppointmentConflictE
 VIEW = "agenda.view"
 MANAGE = "appointments.manage"
 WAITING_ROOM = "waiting_room.manage"
+NOSHOW_VIEW = "prediction.noshow_view"  # D-65 (6): never the Responsable
+
+RISK_FILTER = (
+    " `risk` (`high`, `medium`, `low`) : seulement les rendez-vous Planifié ou Confirmé à partir "
+    "d’aujourd’hui dont la prévision d’absence a ce niveau (EF-74, D-68) ; Médecin et Secrétaire, "
+    "403 sinon ; sans modèle publié : 400 `forecast_unavailable`."
+)
 
 RANGE_TOO_LARGE = "La période demandée dépasse 42 jours."
 TOO_MANY_ROWS = "Trop de rendez-vous sur cette période : réduisez-la ou filtrez par médecin."
@@ -106,7 +114,7 @@ def _transition_schema(summary: str, description: str, request: Any = VersionSer
         summary="Lister les rendez-vous (EF-25)",
         description=(
             "25 par page, triés par début. Filtres : médecin, patient, statut (plusieurs "
-            "possibles), période en jours locaux (`date_from`, `date_to` inclus)."
+            f"possibles), période en jours locaux (`date_from`, `date_to` inclus).{RISK_FILTER}"
         ),
         responses={200: AppointmentSerializer(many=True), **QUERY_ERRORS},
     ),
@@ -135,6 +143,13 @@ class AppointmentViewSet(
         "no_show": WAITING_ROOM,
         "day_closing": WAITING_ROOM,
     }
+
+    def get_permissions(self) -> Any:
+        """Filtering by risk reads the forecast: it also needs its action (D-65 (6), D-68)."""
+        permissions = super().get_permissions()
+        if self.action in ("list", "calendar") and "risk" in self.request.query_params:
+            return [*permissions, HasAction(NOSHOW_VIEW)()]
+        return permissions
 
     def get_queryset(self) -> QuerySet[Appointment]:
         queryset = Appointment.objects.select_related("patient", "doctor", "type")
@@ -252,16 +267,18 @@ class AppointmentViewSet(
             "(`calendar_range_too_large`) et 2000 rendez-vous (`calendar_too_many_rows`). "
             "Pour le médecin et la secrétaire (salle d’attente et facturation, §3.2) : "
             "`consultation` et `invoice` (dernière facture ni annulée ni archivée), "
-            "pour la salle d’attente (EF-31, D-54)."
+            f"pour la salle d’attente (EF-31, D-54).{RISK_FILTER}"
         ),
-        parameters=[CalendarQuerySerializer],
+        parameters=[AppointmentCalendarQuerySerializer],
         responses={200: CalendarAppointmentSerializer(many=True), **QUERY_ERRORS},
     )
     @action(detail=False, methods=["get"], pagination_class=None, filterset_class=None)
     def calendar(self, request: Request) -> Response:
-        query = _query(request, CalendarQuerySerializer)
+        query = _query(request, AppointmentCalendarQuerySerializer)
         _checked_range(query)
         queryset = services.calendar_queryset(query["start"], query["end"], query.get("doctor"))
+        if "risk" in query:
+            queryset = filter_by_risk(queryset, query["risk"])
         rows = services.calendar_rows(queryset, services.CALENDAR_MAX_ROWS + 1)
         if len(rows) > services.CALENDAR_MAX_ROWS:
             raise BusinessRuleError("calendar_too_many_rows", TOO_MANY_ROWS)

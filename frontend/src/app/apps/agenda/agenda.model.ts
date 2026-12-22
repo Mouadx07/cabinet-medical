@@ -1,5 +1,6 @@
 import { ParamMap, Params } from '@angular/router';
 
+import { AppointmentsCalendar$Params } from '../../core/api';
 import { Appointment } from '../../core/api/models/appointment';
 import { AppointmentStatusEnum } from '../../core/api/models/appointment-status-enum';
 import { AvailabilityDay } from '../../core/api/models/availability-day';
@@ -14,6 +15,7 @@ import {
   CalendarTone,
 } from '../../ui/calendar-view/calendar-view';
 import { FilterOption } from '../../ui/control-panel/control-panel.state';
+import { FilterChip } from '../../ui/filter-chips/filter-chips';
 import { formatDate, formatTime } from '../../ui/format/format';
 import { riskSentence } from '../../ui/risk-badge/risk-badge';
 import { StatusTone } from '../../ui/status-badge/status-badge';
@@ -191,6 +193,17 @@ function normalize(value: string): string {
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
+/** Risk filter of the API (EF-74, D-68), empty = « Tous ». */
+export type RiskFilter = NonNullable<AppointmentsCalendar$Params['risk']> | '';
+
+/** Chips « Risque : Tous · Élevé · Moyen · Faible »: the levels of the risk badge. */
+export const RISK_CHIPS: readonly FilterChip<RiskFilter>[] = [
+  { value: '', label: text.riskFilter.all },
+  { value: 'high', label: text.riskFilter.high },
+  { value: 'medium', label: text.riskFilter.medium },
+  { value: 'low', label: text.riskFilter.low },
+];
+
 /** Display state of the agenda kept in the URL (no business data). */
 export interface AgendaViewState {
   readonly mode: CalendarMode;
@@ -198,9 +211,16 @@ export interface AgendaViewState {
   readonly date: string;
   /** Doctor id, empty = every doctor. */
   readonly doctor: string;
+  /** Risk level (EF-74), empty = every appointment. */
+  readonly risk: RiskFilter;
 }
 
-export const AGENDA_QUERY_KEYS = { mode: 'mode', date: 'date', doctor: 'doctor' } as const;
+export const AGENDA_QUERY_KEYS = {
+  mode: 'mode',
+  date: 'date',
+  doctor: 'doctor',
+  risk: 'risk',
+} as const;
 
 const MODES: readonly CalendarMode[] = ['day', 'week', 'month'];
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -211,6 +231,7 @@ export function parseAgendaState(params: ParamMap, defaultDoctor: string): Agend
   const mode = params.get(AGENDA_QUERY_KEYS.mode) as CalendarMode | null;
   const date = params.get(AGENDA_QUERY_KEYS.date) ?? '';
   const doctor = params.get(AGENDA_QUERY_KEYS.doctor);
+  const risk = params.get(AGENDA_QUERY_KEYS.risk);
   return {
     mode: mode && MODES.includes(mode) ? mode : 'week',
     date: DAY_PATTERN.test(date) && !Number.isNaN(Date.parse(date)) ? date : '',
@@ -220,6 +241,7 @@ export function parseAgendaState(params: ParamMap, defaultDoctor: string): Agend
         : doctor === 'all' || !UUID_PATTERN.test(doctor)
           ? ''
           : doctor,
+    risk: RISK_CHIPS.find((chip) => chip.value === risk)?.value ?? '',
   };
 }
 
@@ -228,6 +250,7 @@ export function agendaQueryParams(state: AgendaViewState): Params {
     [AGENDA_QUERY_KEYS.mode]: state.mode,
     [AGENDA_QUERY_KEYS.date]: state.date || null,
     [AGENDA_QUERY_KEYS.doctor]: state.doctor || 'all',
+    [AGENDA_QUERY_KEYS.risk]: state.risk || null,
   };
 }
 

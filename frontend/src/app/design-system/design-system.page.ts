@@ -55,6 +55,7 @@ import { CalendarViewDemo } from './calendar-view-demo';
 import { DashboardKitDemo } from './dashboard-kit-demo';
 import { PatientKitDemo } from './patient-kit-demo';
 import { FormViewDemo } from './form-view-demo';
+import { FilterChips } from '../ui/filter-chips/filter-chips';
 import { RiskBadge, RiskForecast } from '../ui/risk-badge/risk-badge';
 import { KitGallery } from './kit-gallery';
 
@@ -168,6 +169,7 @@ interface ColorToken {
     CalendarViewDemo,
     DashboardKitDemo,
     PatientKitDemo,
+    FilterChips,
     RiskBadge,
     KitGallery,
   ],
@@ -619,6 +621,26 @@ interface ColorToken {
         <li><mc-risk-badge [pending]="true" /></li>
       </ul>
 
+      <h2 class="mt-8 text-lg font-bold">{{ text.filterChips }}</h2>
+      <p class="mt-2 text-sm text-text-muted">{{ text.filterChipsBody }}</p>
+      <div
+        class="mt-4 flex flex-col gap-3 rounded-card border border-border bg-surface p-4"
+        data-testid="filter-chips-demo"
+      >
+        <mc-filter-chips
+          [label]="riskFilter.label"
+          [chips]="riskChips"
+          [value]="riskChoice()"
+          (valueChange)="riskChoice.set($event)"
+        />
+        <mc-filter-chips
+          [label]="riskFilter.label"
+          [chips]="riskChips"
+          value=""
+          [disabled]="true"
+        />
+      </div>
+
       <h2 class="mt-8 text-lg font-bold">{{ text.calendarView }}</h2>
       <p class="mt-2 text-sm text-text-muted">{{ text.calendarViewBody }}</p>
       <mc-calendar-view-demo class="mt-4" />
@@ -644,6 +666,14 @@ export class DesignSystemPage implements HasUnsavedChanges {
     { level: 'moyen', factors: fr.pages.designSystem.riskFactors.slice(0, 2) },
     { level: 'élevé', factors: fr.pages.designSystem.riskFactors },
   ];
+  protected readonly riskFilter = fr.pages.agenda.riskFilter;
+  protected readonly riskChips = [
+    { value: '', label: this.riskFilter.all },
+    { value: 'high', label: this.riskFilter.high },
+    { value: 'medium', label: this.riskFilter.medium },
+    { value: 'low', label: this.riskFilter.low },
+  ];
+  protected readonly riskChoice = signal('high');
   protected readonly inputClass = INPUT_CLASS;
   protected readonly primaryClass = PRIMARY_BUTTON_CLASS;
   protected readonly secondaryClass = SECONDARY_BUTTON_CLASS;

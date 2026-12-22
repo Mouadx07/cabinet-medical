@@ -18,6 +18,15 @@ export interface AppointmentsCalendar$Params {
   end: string;
 
 /**
+ * Niveau de risque d’absence prévu (EF-74), Médecin et Secrétaire
+ *
+ * * `high` - Élevé
+ * * `medium` - Moyen
+ * * `low` - Faible
+ */
+  risk?: 'high' | 'medium' | 'low';
+
+/**
  * Premier jour (inclus)
  */
   start: string;
@@ -28,6 +37,7 @@ export function appointmentsCalendar(http: HttpClient, rootUrl: string, params: 
   if (params) {
     rb.query('doctor', params.doctor, {});
     rb.query('end', params.end, {});
+    rb.query('risk', params.risk, {});
     rb.query('start', params.start, {});
   }
 

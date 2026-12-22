@@ -147,6 +147,15 @@ describe('DesignSystemPage (cahier §9.6, L-04)', () => {
     expect(demo.querySelector('[data-testid="risk-badge-pending"]')).not.toBeNull();
   });
 
+  it('test_ef74_shows_the_filter_chips_enabled_and_without_forecast', () => {
+    const demo = query(el(), '[data-testid="filter-chips-demo"]');
+    const chips = [...demo.querySelectorAll<HTMLButtonElement>('[data-testid="filter-chip"]')];
+    expect(chips.map((chip) => chip.disabled)).toEqual([
+      ...[false, false, false, false],
+      ...[false, true, true, true],
+    ]);
+  });
+
   it('test_ef55_shows_the_kpi_cards_and_the_graph_view', () => {
     const demo = query(el(), '[data-testid="dashboard-kit-demo"]');
     expect(demo.querySelectorAll('mc-kpi-card')).toHaveLength(4);

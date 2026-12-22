@@ -451,7 +451,10 @@ paths:
     get:
       operationId: appointments_list
       description: '25 par page, triés par début. Filtres : médecin, patient, statut
-        (plusieurs possibles), période en jours locaux (`date_from`, `date_to` inclus).'
+        (plusieurs possibles), période en jours locaux (`date_from`, `date_to` inclus).
+        `risk` (`high`, `medium`, `low`) : seulement les rendez-vous Planifié ou Confirmé
+        à partir d’aujourd’hui dont la prévision d’absence a ce niveau (EF-74, D-68)
+        ; Médecin et Secrétaire, 403 sinon ; sans modèle publié : 400 `forecast_unavailable`.'
       summary: Lister les rendez-vous (EF-25)
       parameters:
       - in: query
@@ -482,6 +485,20 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: risk
+        schema:
+          type: string
+          enum:
+          - high
+          - low
+          - medium
+        description: |-
+          Niveau de risque d’absence prévu (EF-74), Médecin et Secrétaire
+
+          * `high` - Élevé
+          * `medium` - Moyen
+          * `low` - Faible
       - in: query
         name: status
         schema:
@@ -1064,7 +1081,10 @@ paths:
         (`calendar_range_too_large`) et 2000 rendez-vous (`calendar_too_many_rows`).
         Pour le médecin et la secrétaire (salle d’attente et facturation, §3.2) :
         `consultation` et `invoice` (dernière facture ni annulée ni archivée), pour
-        la salle d’attente (EF-31, D-54).'
+        la salle d’attente (EF-31, D-54). `risk` (`high`, `medium`, `low`) : seulement
+        les rendez-vous Planifié ou Confirmé à partir d’aujourd’hui dont la prévision
+        d’absence a ce niveau (EF-74, D-68) ; Médecin et Secrétaire, 403 sinon ; sans
+        modèle publié : 400 `forecast_unavailable`.'
       summary: Rendez-vous d’une période pour le calendrier (EF-25, D-48)
       parameters:
       - in: query
@@ -1079,6 +1099,21 @@ paths:
           format: date
         description: Dernier jour (inclus), au plus 42 jours (D-48)
         required: true
+      - in: query
+        name: risk
+        schema:
+          enum:
+          - high
+          - medium
+          - low
+          type: string
+          minLength: 1
+        description: |-
+          Niveau de risque d’absence prévu (EF-74), Médecin et Secrétaire
+
+          * `high` - Élevé
+          * `medium` - Moyen
+          * `low` - Faible
       - in: query
         name: start
         schema:
