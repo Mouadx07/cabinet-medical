@@ -9,6 +9,7 @@ the coding conventions
 # Generated or vendored.
 frontend/src/app/core/api/
 backend/openapi.yaml
+docs/reports/tracabilite.md
 node_modules/
 dist/
 coverage/

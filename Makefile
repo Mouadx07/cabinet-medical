@@ -49,7 +49,7 @@ COMPOSE := docker compose -f compose.yaml $(GPU_COMPOSE)
 COMPOSE_DEV := docker compose -f compose.yaml -f infra/compose/dev.yml $(GPU_COMPOSE)
 
 .DEFAULT_GOAL := help
-.PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-task check-stamp eval-ai eval-dictation backup restore hooks reminders train-noshow perf-up perf lighthouse
+.PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-task check-stamp eval-ai eval-dictation backup restore hooks reminders train-noshow perf-up perf lighthouse traceability screenshots
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -187,6 +187,15 @@ e2e-venv: ## Create e2e/.venv with Playwright and its Chromium, and install axe-
 e2e: ## Playwright end-to-end + axe-core against the running stack
 	cd e2e && E2E_BASE_URL=$(E2E_BASE_URL) $(VENV_PY) -m pytest
 	@sh scripts/check-stamp.sh e2e
+
+# T-60 (L-11): screenshots of the user guide, from the running stack with fresh demo data
+# (make seed, make train-noshow first). Written to docs/guide/img/.
+screenshots: ## Capture the user-guide screenshots per role (stack up, fresh seed)
+	cd e2e && E2E_BASE_URL=$(E2E_BASE_URL) $(VENV_PY) screenshots.py
+
+# T-60 (L-09): requirement ID -> tests, generated from the test names (the coding conventions §8).
+traceability: ## Generate the traceability matrix docs/reports/tracabilite.md
+	$(PY312) scripts/traceability.py
 
 # T-58 (cahier §8.3, CA-11): performance. The perf stack is the production stack on its own
 # PostgreSQL volume (infra/compose/perf.yml), loaded with the demo seed and the perf dataset

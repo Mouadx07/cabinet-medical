@@ -6,13 +6,16 @@ Système d’information intégré pour un cabinet de médecine générale au Ma
 
 ## Documents de référence
 
-| Document                                                   | Rôle                                        |
-| ---------------------------------------------------------- | ------------------------------------------- |
-| [`docs/cahier-des-charges.md`](docs/cahier-des-charges.md) | Exigences (EF, RG, ENF, IA, CA, M)          |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md)                   | Clarifications contraignantes (D-01 → D-38) |
-| [`the plan`](the plan)                                       | Plan d’exécution, une tâche T-xx à la fois  |
-| [`the coding conventions`](the coding conventions)                                   | Conventions de code du dépôt                |
-| [`docs/adr/`](docs/adr/)                                   | Fiches de décision d’architecture (ENF-30)  |
+| Document                                                             | Rôle                                                                          |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [`docs/guide-installation.md`](docs/guide-installation.md)           | Guide d’installation pas à pas, réglages, problèmes fréquents (L-11)          |
+| [`docs/guide-utilisateur.md`](docs/guide-utilisateur.md)             | Guide utilisateur par rôle, avec captures (L-11)                              |
+| [`docs/cahier-des-charges.md`](docs/cahier-des-charges.md)           | Exigences (EF, RG, ENF, IA, CA, M)                                            |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md)                             | Clarifications contraignantes du cahier (D-01 → D-66)                         |
+| [`docs/adr/`](docs/adr/)                                             | Fiches de décision d’architecture (ENF-30)                                    |
+| [`docs/reports/rapport-recette.md`](docs/reports/rapport-recette.md) | Rapport de recette final : résultats des tests, critères d’acceptation (L-09) |
+| [`docs/reports/tracabilite.md`](docs/reports/tracabilite.md)         | Matrice de traçabilité exigence → tests, générée (L-09)                       |
+| [`docs/backup-restore.md`](docs/backup-restore.md)                   | Sauvegarde, restauration et remise en service (ENF-24, ENF-25)                |
 
 ## Prérequis
 
@@ -39,16 +42,17 @@ make up
 
 Rien d’autre n’est publié (D-28) : PostgreSQL, Redis, le service IA et les services Celery (`worker`, `beat`) ne sont joignables que sur le réseau interne Docker.
 
-| Commande         | Effet                                                                                    |
-| ---------------- | ---------------------------------------------------------------------------------------- |
-| `make up`        | Construit et lance la pile (images de production)                                        |
-| `make dev`       | Même pile avec rechargement à chaud : Django `runserver`, uvicorn `--reload`, `ng serve` |
-| `make down`      | Arrête la pile (les volumes de données sont conservés)                                   |
-| `make logs`      | Suit les journaux                                                                        |
-| `make env`       | Crée ou complète `.env` seulement                                                        |
-| `make seed`      | Charge les données de démonstration (voir plus bas)                                      |
-| `make reminders` | Envoie tout de suite les rappels e-mail de demain (voir « Rappels e-mail »)              |
-| `make help`      | Liste toutes les commandes                                                               |
+| Commande            | Effet                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `make up`           | Construit et lance la pile (images de production)                                        |
+| `make dev`          | Même pile avec rechargement à chaud : Django `runserver`, uvicorn `--reload`, `ng serve` |
+| `make down`         | Arrête la pile (les volumes de données sont conservés)                                   |
+| `make logs`         | Suit les journaux                                                                        |
+| `make env`          | Crée ou complète `.env` seulement                                                        |
+| `make seed`         | Charge les données de démonstration (voir plus bas)                                      |
+| `make reminders`    | Envoie tout de suite les rappels e-mail de demain (voir « Rappels e-mail »)              |
+| `make train-noshow` | Entraîne la prévision des absences (EF-74) et écrit son rapport                          |
+| `make help`         | Liste toutes les commandes                                                               |
 
 **Certificat HTTPS (D-27).** Sans action de votre part, Nginx génère au premier démarrage un certificat auto-signé : le navigateur affiche un avertissement. Pour un certificat reconnu, installer [mkcert](https://github.com/FiloSottile/mkcert) puis :
 
@@ -93,6 +97,22 @@ Mot de passe de tous les comptes de démonstration : **`Cabinet-AlAmal-Demo-2026
 | `responsable@medicab.test`  | Responsable du cabinet   |
 | `admin@medicab.test`        | Administrateur technique |
 
+## Démonstration (T-61)
+
+Script minuté de 10 minutes, une seule histoire (rendez-vous → arrivée → consultation avec dictée et brouillon IA → ordonnance avec alerte allergie → facture et simulation AMO → tableau de bord → journal d’audit), préparation, textes à lire et parades : [docs/demo/script-demo.md](docs/demo/script-demo.md).
+
+Base de démonstration propre avant chaque démonstration ou répétition (les données fictives et les traces des tests de bout en bout sont effacées ; ne jamais le faire sur une base réelle) :
+
+```bash
+make down
+docker volume rm medicab_pgdata
+make up
+make seed
+make train-noshow
+```
+
+L’assistant IA tourne sans réseau : la démonstration se termine Wi-Fi coupé (Ollama et la dictée sont sur la machine).
+
 ## Sauvegarde et restauration
 
 ```bash
@@ -115,6 +135,13 @@ make check                    # lint + tests + taille du bundle (ENF-15) + contr
 Frontend seul : `cd frontend && npm start` (http://localhost:4200, `/api` relayé vers `http://localhost:8000`). La page `/design-system` présente les jetons de design.
 
 `make test` démarre automatiquement une base PostgreSQL 16 jetable, distincte de la pile (conteneur `medicab-test-db`, `127.0.0.1:55432`) : Docker doit être lancé. Il lance aussi les tests d’infrastructure (`infra/tests` : Compose, Nginx, `scripts/init-env.sh`, sauvegarde et restauration).
+
+### Documentation générée (L-09, L-11)
+
+```bash
+make traceability             # docs/reports/tracabilite.md : exigence → tests, d’après les noms des tests
+make screenshots              # docs/guide/img/ : captures du guide utilisateur (pile démarrée, make seed avant)
+```
 
 ### Contrat d’API et client Angular généré (ENF-29)
 
