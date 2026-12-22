@@ -7,7 +7,7 @@ import { SystemHealth } from '../../core/api/models/system-health';
 import { asApiError } from '../../core/http/api-error';
 import { silentErrors } from '../../core/http/http-context';
 import { fr } from '../../i18n/fr';
-import { SECONDARY_BUTTON_CLASS } from '../../ui/buttons/button-classes';
+import { LINK_CLASS, SECONDARY_BUTTON_CLASS } from '../../ui/buttons/button-classes';
 import { formatDateTime } from '../../ui/format/format';
 import { formatAuc } from './noshow-forecast-card';
 import { ListView } from '../../ui/list-view/list-view';
@@ -29,7 +29,8 @@ const COLUMNS: readonly ListColumn<HealthService>[] = [
 /**
  * The Administrateur's dashboard (EF-56, D-02): state of the API, the database, the cache,
  * the AI service, Ollama and the mail server, the deployed version and the date of the last
- * backup. The API answers in under 3 s even when services are down.
+ * backup. The API answers in under 3 s even when services are down. When the optional
+ * `monitoring` profile runs (ENF-26, D-66), a link opens Grafana in a new tab.
  */
 @Component({
   selector: 'mc-system-health-page',
@@ -125,6 +126,39 @@ const COLUMNS: readonly ListColumn<HealthService>[] = [
             }
           }
         </section>
+        <!-- ENF-26 (T-64, D-66): Grafana listens on the server's loopback only. -->
+        <section
+          class="w-full max-w-xl rounded-card border border-border bg-surface p-4 text-sm"
+          aria-labelledby="health-monitoring-heading"
+          data-testid="health-monitoring"
+        >
+          <h2 id="health-monitoring-heading" class="mb-2 text-14 font-bold text-text">
+            {{ text.monitoring }}
+          </h2>
+          @if (current.monitoring.enabled) {
+            <a
+              [class]="linkClass"
+              data-testid="health-grafana-link"
+              target="_blank"
+              rel="noopener"
+              [href]="current.monitoring.grafana_url"
+              aria-describedby="health-grafana-hint"
+            >
+              {{ text.openGrafana }}<span class="sr-only"> {{ text.newTab }}</span>
+            </a>
+            <p
+              id="health-grafana-hint"
+              class="mt-1 text-text-muted"
+              data-testid="health-grafana-hint"
+            >
+              {{ text.grafanaHint }}
+            </p>
+          } @else {
+            <p class="text-text-muted" data-testid="health-monitoring-off">
+              {{ text.monitoringOff }}
+            </p>
+          }
+        </section>
       }
     </div>
   `,
@@ -133,6 +167,7 @@ export class SystemHealthPage {
   protected readonly text = text;
   protected readonly columns = COLUMNS;
   protected readonly secondaryClass = SECONDARY_BUTTON_CLASS;
+  protected readonly linkClass = LINK_CLASS;
   protected readonly dateTime = formatDateTime;
   protected readonly auc = formatAuc;
   protected readonly rowId = (row: HealthService): string => row.key;

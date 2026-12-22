@@ -1,0 +1,71 @@
+# Alert rules (T-64, D-66): one per threshold of the cahier, the requirement ID in a label,
+# the summary in French. Evaluated by Prometheus, shown in Grafana (no Alertmanager, no
+# notification channel). AI and PDF routes are left out of the API latency rules: ENF-11 and
+# ENF-12 are about ordinary reads and writes (IA-06 covers the AI drafts); a backend test
+# checks that every route rendering a PDF matches the exclusion. The 5xx rate is the API's
+# (service="backend"): an AI failure reaches the user through it, and is not counted twice.
+groups:
+  - name: medicab
+    rules:
+      - alert: ApiReadLatencyHigh
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(medicab_http_request_duration_seconds_bucket{service="backend",method="GET",route!~".*/ai/.*|.*/pdf|.*/care-sheet|.*/receipt|/api/documents/\\{document_id\\}/download"}[5m]))) > 0.3
+        for: 10m
+        labels:
+          severity: warning
+          requirement: ENF-11
+        annotations:
+          summary: 'Lecture API lente : p95 des requêtes GET au-dessus de 300 ms (ENF-11).'
+          description: 'p95 sur 5 min : {{ $value | humanizeDuration }}, depuis 10 min.'
+
+      - alert: ApiWriteLatencyHigh
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(medicab_http_request_duration_seconds_bucket{service="backend",method=~"POST|PUT|PATCH|DELETE",route!~".*/ai/.*|.*/pdf|.*/care-sheet|.*/receipt|/api/documents/\\{document_id\\}/download"}[5m]))) > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          requirement: ENF-12
+        annotations:
+          summary: 'Écriture API lente : p95 des requêtes d’écriture au-dessus de 500 ms (ENF-12).'
+          description: 'p95 sur 5 min : {{ $value | humanizeDuration }}, depuis 10 min.'
+
+      - alert: Api5xxRateHigh
+        expr: >-
+          (sum(rate(medicab_http_requests_total{service="backend",status_class="5xx"}[5m])) / sum(rate(medicab_http_requests_total{service="backend"}[5m]))) > 0.01
+          and sum(rate(medicab_http_requests_total{service="backend"}[5m])) >= 1/60
+        for: 5m
+        labels:
+          severity: critical
+          requirement: ENF-26
+        annotations:
+          summary: 'Erreurs serveur : plus de 1 % de réponses 5xx sur 5 min.'
+          description: 'Taux de 5xx : {{ $value | humanizePercentage }}.'
+
+      - alert: AiDraftLatencyHigh
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(medicab_ai_call_duration_seconds_bucket{function="soap_draft"}[1h]))) > 20
+        labels:
+          severity: warning
+          requirement: IA-06
+        annotations:
+          summary: 'Brouillon IA lent : p95 au-dessus de 20 s sur 1 h (IA-06).'
+          description: 'p95 sur 1 h : {{ $value | humanizeDuration }}.'
+
+      - alert: DictationRatioHigh
+        expr: >-
+          histogram_quantile(0.95, sum by (le) (rate(medicab_ai_transcription_ratio_bucket[1h]))) > 1.5
+        labels:
+          severity: warning
+          requirement: IA-10
+        annotations:
+          summary: 'Dictée lente : p95 du temps de transcription au-dessus de 1,5 × la durée de l’audio (IA-10).'
+          description: 'Rapport p95 sur 1 h : {{ $value | printf "%.2f" }}.'
+
+      - alert: BackupTooOld
+        expr: time() - medicab_backup_last_success_timestamp_seconds > 26 * 3600
+        labels:
+          severity: critical
+          requirement: ENF-24
+        annotations:
+          summary: 'Sauvegarde trop ancienne : aucune sauvegarde réussie depuis plus de 26 h (ENF-24).'
+          description: 'Lancez make backup. Âge : {{ $value | humanizeDuration }}.'

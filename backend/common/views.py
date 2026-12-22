@@ -1,4 +1,5 @@
-"""Health check (ENF-22), JSON 404/500 handlers (ENF-10) and the API-docs switch."""
+"""Health check (ENF-22), JSON 404/500 handlers (ENF-10), the API-docs switch and the
+Prometheus scrape (ENF-26)."""
 
 import logging
 from collections.abc import Callable
@@ -14,6 +15,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common import metrics
 from common.errors import MESSAGES, error_body
 from common.permissions import PublicEndpoint
 from common.schemas import HealthSerializer
@@ -71,6 +73,21 @@ class HealthView(APIView):
             "cache": "ok" if cache_up else "down",
         }
         return Response(body, status=200 if db else 503)
+
+
+class MetricsView(APIView):
+    """Prometheus scrape (ENF-26, D-66): text exposition, counts and durations only. No login:
+    internal only, Prometheus reaches gunicorn on the `metrics` network and nginx answers 404
+    to /metrics and /api/metrics. Not in OpenAPI (not part of the API)."""
+
+    authentication_classes = []
+    permission_classes = [PublicEndpoint]
+    throttle_classes = []
+
+    @extend_schema(exclude=True)
+    def get(self, request: Request) -> HttpResponse:
+        body, content_type = metrics.metrics_response()
+        return HttpResponse(body, content_type=content_type)
 
 
 def docs_enabled(view: Callable[..., HttpResponse]) -> Callable[..., HttpResponse]:

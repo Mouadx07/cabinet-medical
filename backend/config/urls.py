@@ -3,10 +3,13 @@
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerSplitView
 
-from common.views import HealthView, docs_enabled
+from common.views import HealthView, MetricsView, docs_enabled
 
 urlpatterns = [
     path("api/health", HealthView.as_view(), name="health"),
+    # ENF-26 (D-66): scraped by Prometheus on the internal `metrics` network; never relayed by
+    # nginx (which only proxies /api and answers 404 to /metrics and /api/metrics).
+    path("metrics", MetricsView.as_view(), name="metrics"),
     path("", include("accounts.urls")),
     path("", include("patients.urls")),
     path("", include("audit.urls")),

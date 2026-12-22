@@ -16,3 +16,5 @@ celery[redis]==5.7.0
 # No-show forecast (T-62, EF-74, D-65): logistic regression, HistGradientBoosting, calibration;
 # brings numpy, scipy, joblib and threadpoolctl.
 scikit-learn==1.10.0
+# Supervision (T-64, ENF-26, D-66): /metrics for Prometheus, multiprocess mode under gunicorn.
+prometheus-client==0.27.0

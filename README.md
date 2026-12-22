@@ -36,13 +36,13 @@ make up
 | https://localhost/api/health | État de l’API                                                     |
 | http://127.0.0.1:8025        | Mailpit (e-mails de développement, accessible depuis l’hôte seul) |
 
-Rien d’autre n’est publié (D-28) : PostgreSQL, Redis, le service IA et les services Celery (`worker`, `beat`) ne sont joignables que sur le réseau interne Docker.
+Rien d’autre n’est publié (D-28), sauf Grafana sur http://127.0.0.1:3000 quand la supervision est activée (voir « Supervision », D-66) : PostgreSQL, Redis, le service IA et les services Celery (`worker`, `beat`) ne sont joignables que sur le réseau interne Docker.
 
 | Commande            | Effet                                                                                    |
 | ------------------- | ---------------------------------------------------------------------------------------- |
 | `make up`           | Construit et lance la pile (images de production)                                        |
 | `make dev`          | Même pile avec rechargement à chaud : Django `runserver`, uvicorn `--reload`, `ng serve` |
-| `make down`         | Arrête la pile (les volumes de données sont conservés)                                   |
+| `make down`         | Arrête la pile, supervision comprise (les volumes de données sont conservés)             |
 | `make logs`         | Suit les journaux                                                                        |
 | `make env`          | Crée ou complète `.env` seulement                                                        |
 | `make seed`         | Charge les données de démonstration (voir plus bas)                                      |
@@ -106,6 +106,28 @@ make train-noshow
 ```
 
 L’assistant IA tourne sans réseau : la démonstration se termine Wi-Fi coupé (Ollama et la dictée sont sur la machine).
+
+## Supervision (ENF-26, optionnelle)
+
+Prometheus et Grafana tournent dans le profil Compose `monitoring`, désactivé par défaut : `make up` lance exactement la pile habituelle (mêmes services, mêmes ports).
+
+```bash
+make up MONITORING=1          # pile + Prometheus + Grafana (aussi : make dev MONITORING=1)
+make down                     # arrête tout, supervision comprise
+```
+
+| Accès                 | Détail                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------- |
+| http://127.0.0.1:3000 | Grafana, **depuis le serveur du cabinet uniquement** (boucle locale, jamais exposé sur le réseau, D-66) |
+| Identifiant           | `admin`                                                                                                 |
+| Mot de passe          | `GRAFANA_ADMIN_PASSWORD` dans `.env`, généré par `make env` (Grafana refuse de démarrer sans lui)       |
+| Tableau de bord       | Dossier « MediCAB » → « MediCAB — Exploitation » (provisionné, non modifiable depuis l’interface)       |
+
+Le tableau montre, seuils tracés : latence API p95 des lectures (300 ms, ENF-11) et des écritures (500 ms, ENF-12), requêtes et taux de 5xx (1 %), brouillon IA p95 (20 s, IA-06), appels IA par fonction et résultat, rapport de la dictée (1,5, IA-10), âge de la dernière sauvegarde (26 h), AUC de la prévision des absences face à la référence et date d’entraînement, rendez-vous du jour, patients en attente et alertes actives. Les six règles d’alerte sont évaluées par Prometheus et affichées dans Grafana ; il n’y a pas de canal de notification (pas d’Alertmanager). Avec la supervision active, la page « Santé du système » de l’administrateur propose « Ouvrir la supervision (Grafana) ».
+
+Prometheus ne publie aucun port : il lit `/metrics` du backend et du service IA sur le réseau interne `metrics` toutes les 15 s et garde 15 jours d’historique (1 Go au plus). Nginx répond 404 à `/metrics` et `/api/metrics`. Les métriques ne portent que des modèles d’URL (`/api/patients/{pk}`) et des valeurs fixes : jamais un identifiant, un nom ni une donnée clinique.
+
+Mémoire du profil (`docker stats`, 22/12/2026) : Prometheus 146 Mio et Grafana 151 Mio au repos (≈ 0,3 Gio) ; sous `make perf` (3 min, 20 utilisateurs API et 2 navigateurs) : 126 Mio et 246 Mio au plus (≈ 0,37 Gio). Le coût par requête des métriques est d’environ 40 µs.
 
 ## Sauvegarde et restauration
 

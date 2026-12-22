@@ -16,7 +16,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # --- Core ---------------------------------------------------------------------------------
 SECRET_KEY = env("DJANGO_SECRET_KEY")  # validated in dev.py / prod.py
 DEBUG = False
-ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost")
+# `backend`: Host header of the Prometheus scrape on the internal `metrics` network (ENF-26).
+ALLOWED_HOSTS = [*env_list("DJANGO_ALLOWED_HOSTS", "localhost"), "backend"]
 APP_ORIGIN = env("APP_ORIGIN", "https://localhost")
 
 # Convention: API URLs never end with a slash (the coding conventions §5). No silent redirects.
@@ -51,6 +52,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # ENF-26 (T-64): first, so the request duration covers the whole stack.
+    "common.metrics.MetricsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "common.request_context.RequestContextMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -189,6 +192,12 @@ LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
 LOGIN_LOCK_DURATION = timedelta(minutes=15)
 # EF-06: password reset links are valid 30 min (single use: the token covers the hash).
 PASSWORD_RESET_TIMEOUT = 30 * 60
+
+# --- Supervision (ENF-26, D-66, T-64) -------------------------------------------------------
+# Prometheus of the optional `monitoring` compose profile, probed on the internal `metrics`
+# network (system health, EF-56); Grafana is published on the server's loopback only.
+PROMETHEUS_URL = env("PROMETHEUS_URL", "http://prometheus:9090")
+GRAFANA_URL = env("GRAFANA_URL", "http://127.0.0.1:3000")
 
 # --- AI service (cahier §7, D-29, T-34) ----------------------------------------------------
 # Reached only from Django, on the internal network, with the shared X-Service-Token (IA-01).

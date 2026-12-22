@@ -47,6 +47,11 @@ endif
 GPU_COMPOSE := $(if $(filter 1,$(GPU)),-f infra/compose/gpu.yml,)
 COMPOSE := docker compose -f compose.yaml $(GPU_COMPOSE)
 COMPOSE_DEV := docker compose -f compose.yaml -f infra/compose/dev.yml $(GPU_COMPOSE)
+# Supervision (T-64, ENF-26, D-66): `make up MONITORING=1` (or `make dev MONITORING=1`) adds the
+# compose profile `monitoring` (Prometheus + Grafana on 127.0.0.1:3000); off by default, so
+# `make up` starts exactly the usual stack. `make down` always stops the profile too.
+MONITORING ?= 0
+MONITORING_PROFILE := $(if $(filter 1,$(MONITORING)),--profile monitoring,)
 
 .DEFAULT_GOAL := help
 .PHONY: help env up dev down logs seed test test-db test-backend test-ai test-infra test-frontend venv fe-install bundle-size e2e e2e-venv lint lint-hooks lint-types-backend lint-types-ai lint-migrations lint-frontend api-client api-client-check check check-begin check-all test-backend-slow check-fast check-task check-stamp eval-ai eval-dictation backup restore hooks reminders train-noshow perf-up perf lighthouse traceability screenshots
@@ -123,16 +128,16 @@ env: ## Create .env from .env.example and generate its empty secrets (never over
 
 up: env ## Build and start the full stack (https://localhost)
 	@mkdir -p backups
-	$(COMPOSE) up -d --build --wait --remove-orphans
-	@echo "MediCAB : https://localhost | Mailpit : http://127.0.0.1:8025"
+	$(COMPOSE) $(MONITORING_PROFILE) up -d --build --wait --remove-orphans
+	@echo "MediCAB : https://localhost | Mailpit : http://127.0.0.1:8025$(if $(MONITORING_PROFILE), | Grafana : http://127.0.0.1:3000,)"
 
 dev: env ## Start the stack with hot reload (backend, AI service, Angular dev server)
 	@mkdir -p backups
-	$(COMPOSE_DEV) up -d --build --wait --remove-orphans
-	@echo "MediCAB (dev) : https://localhost | Mailpit : http://127.0.0.1:8025"
+	$(COMPOSE_DEV) $(MONITORING_PROFILE) up -d --build --wait --remove-orphans
+	@echo "MediCAB (dev) : https://localhost | Mailpit : http://127.0.0.1:8025$(if $(MONITORING_PROFILE), | Grafana : http://127.0.0.1:3000,)"
 
-down: ## Stop the full stack (data volumes are kept)
-	$(COMPOSE_DEV) down --remove-orphans
+down: ## Stop the full stack, supervision included (data volumes are kept)
+	$(COMPOSE_DEV) --profile monitoring down --remove-orphans
 
 logs: ## Follow the logs of the stack
 	$(COMPOSE_DEV) logs -f --tail=100

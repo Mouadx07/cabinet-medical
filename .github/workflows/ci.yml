@@ -169,7 +169,14 @@ jobs:
         run: make env
       - name: Build the images
         # OS_PATCH_DATE invalidates the cached OS-upgrade layer once a day (Debian/Alpine fixes).
+        # Profile `monitoring`: the Prometheus and Grafana images are built and scanned too (T-64).
+        env:
+          COMPOSE_PROFILES: monitoring
         run: $COMPOSE_CI build --build-arg OS_PATCH_DATE=$(date -u +%F)
+      - name: promtool check config and rules (T-64, ENF-26)
+        run: |
+          docker run --rm --entrypoint promtool medicab/prometheus:local check config /etc/prometheus/prometheus.yml
+          docker run --rm --entrypoint promtool medicab/prometheus:local check rules /etc/prometheus/alerts.yml
       - uses: actions/cache@v6
         with:
           path: ~/.cache/trivy
@@ -178,8 +185,10 @@ jobs:
       - name: Trivy image scan (HIGH, CRITICAL with a fix available — D-38)
         run: |
           # D-58: postgres, redis and mailpit are rebuilt with the OS fixes and scanned too.
+          # T-64 (D-66): so are prometheus and grafana (profile `monitoring`).
           for image in medicab/nginx:local medicab/backend:local medicab/ai-service:local \
-            medicab/postgres:local medicab/redis:local medicab/mailpit:local; do
+            medicab/postgres:local medicab/redis:local medicab/mailpit:local \
+            medicab/prometheus:local medicab/grafana:local; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
               -v "$HOME/.cache/trivy:/root/.cache/trivy" "$TRIVY_IMAGE" image \
               --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \

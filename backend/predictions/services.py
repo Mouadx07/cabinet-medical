@@ -692,6 +692,14 @@ def publish(
     _CACHE.clear()
 
 
+def published_metadata() -> dict[str, Any] | None:
+    """The published model's `metadata.json`, without loading the model (ENF-26 gauges)."""
+    metadata = _read_metadata(model_dir())
+    if metadata is None or not {"auc", "baseline_auc", "trained_at"} <= metadata.keys():
+        return None
+    return metadata
+
+
 def _read_metadata(directory: Path) -> dict[str, Any] | None:
     try:
         data = json.loads((directory / METADATA_FILE).read_text(encoding="utf-8"))

@@ -64,6 +64,9 @@ def _offline_health_probes(monkeypatch: pytest.MonkeyPatch) -> None:
         health.NETWORK_PROBES, "ai", lambda: (health.ServiceStatus.UP, health.ServiceStatus.UP)
     )
     monkeypatch.setitem(health.NETWORK_PROBES, "mail", lambda: health.ServiceStatus.UP)
+    # Supervision off (no Prometheus) unless a test says otherwise; no cached probe leaks.
+    monkeypatch.setitem(health.NETWORK_PROBES, "monitoring", lambda: False)
+    health.reset_monitoring_cache()
 
 
 @pytest.fixture(autouse=True)

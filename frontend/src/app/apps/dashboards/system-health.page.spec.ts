@@ -112,4 +112,54 @@ describe('SystemHealthPage (EF-56, D-02)', () => {
     await page.done();
     expect(page.root.querySelector('[data-testid="health-noshow"]')).not.toBeNull();
   });
+
+  it('test_enf26_grafana_link_when_monitoring_enabled', async () => {
+    await open();
+    page.backend
+      .expectOne(HEALTH_URL)
+      .flush(
+        aSystemHealth({ monitoring: { enabled: true, grafana_url: 'http://127.0.0.1:3000' } }),
+      );
+    await page.done();
+    expect(page.text('[data-testid="health-monitoring"] h2')).toBe(text.monitoring);
+    const link = page.root.querySelector<HTMLAnchorElement>('[data-testid="health-grafana-link"]');
+    expect(link).not.toBeNull();
+    expect(link?.getAttribute('href')).toBe('http://127.0.0.1:3000');
+    expect(link?.getAttribute('target')).toBe('_blank');
+    expect(link?.getAttribute('rel')).toBe('noopener');
+    expect(link?.textContent).toContain('Ouvrir la supervision (Grafana)');
+    expect(link?.getAttribute('aria-describedby')).toBe('health-grafana-hint');
+    expect(page.text('[data-testid="health-grafana-hint"]')).toBe(
+      'Accessible uniquement depuis le serveur du cabinet',
+    );
+    expect(page.root.querySelector('[data-testid="health-monitoring-off"]')).toBeNull();
+  });
+
+  it('test_enf26_supervision_non_activee_when_off', async () => {
+    await open();
+    page.backend.expectOne(HEALTH_URL).flush(aSystemHealth());
+    await page.done();
+    expect(page.text('[data-testid="health-monitoring-off"]')).toBe('Supervision non activée');
+    expect(page.root.querySelector('[data-testid="health-grafana-link"]')).toBeNull();
+  });
+
+  it('test_enf26_monitoring_block_follows_loading_and_error', async () => {
+    await open();
+    // Loading: no block yet; error: none either, « Réessayer » instead.
+    expect(page.root.querySelector('[data-testid="health-monitoring"]')).toBeNull();
+    page.backend
+      .expectOne(HEALTH_URL)
+      .flush({ code: 'x', message: 'x', fields: {} }, { status: 500, statusText: 'Error' });
+    await page.done();
+    expect(page.root.querySelector('[data-testid="health-monitoring"]')).toBeNull();
+    expect(page.root.textContent).toContain(text.loadError);
+    await page.click('[data-testid="retry"]');
+    page.backend
+      .expectOne(HEALTH_URL)
+      .flush(
+        aSystemHealth({ monitoring: { enabled: true, grafana_url: 'http://127.0.0.1:3000' } }),
+      );
+    await page.done();
+    expect(page.root.querySelector('[data-testid="health-grafana-link"]')).not.toBeNull();
+  });
 });

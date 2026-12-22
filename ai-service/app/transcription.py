@@ -25,6 +25,7 @@ from typing import Any, Literal, Protocol
 
 import anyio.to_thread
 
+from app import metrics
 from app.config import Settings
 from app.errors import ServiceError
 from app.prompts import DICTATION_PROMPT_VERSION, load_prompt
@@ -223,6 +224,7 @@ class WhisperTranscriber:
                 )
                 text = " ".join(part for s in segments if (part := s.text.strip()))
             except Exception as exc:
+                metrics.observe_transcription_ratio(time.perf_counter() - started, audio_seconds)
                 meta = self._meta(started, "error", audio_seconds)
                 logger.error("whisper_transcribe", extra={**meta, "error_type": type(exc).__name__})
                 raise ServiceError(503, "ai_unavailable") from None
@@ -234,6 +236,7 @@ class WhisperTranscriber:
             audio_seconds=audio_seconds,
             duration_ms=_elapsed_ms(started),
         )
+        metrics.observe_transcription_ratio(time.perf_counter() - started, audio_seconds)
         logger.info("whisper_transcribe", extra=self._meta(started, "ok", audio_seconds))
         return result
 

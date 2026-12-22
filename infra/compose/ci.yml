@@ -25,3 +25,12 @@ services:
     build:
       cache_from: ['type=gha,scope=mailpit']
       cache_to: ['type=gha,scope=mailpit,mode=max']
+  # Supervision images (T-64), built with `--profile monitoring` and scanned like the others.
+  prometheus:
+    build:
+      cache_from: ['type=gha,scope=prometheus']
+      cache_to: ['type=gha,scope=prometheus,mode=max']
+  grafana:
+    build:
+      cache_from: ['type=gha,scope=grafana']
+      cache_to: ['type=gha,scope=grafana,mode=max']

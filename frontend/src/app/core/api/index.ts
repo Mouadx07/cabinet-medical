@@ -123,6 +123,7 @@ export type { Me } from './models/me';
 export type { MedicalRecord } from './models/medical-record';
 export type { Medication } from './models/medication';
 export type { MergeRequest } from './models/merge-request';
+export type { Monitoring } from './models/monitoring';
 export type { NoShowDay } from './models/no-show-day';
 export type { NoShowFactor } from './models/no-show-factor';
 export type { NoShowFeatureEnum } from './models/no-show-feature-enum';

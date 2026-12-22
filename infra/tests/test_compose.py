@@ -19,9 +19,12 @@ EXPECTED_SERVICES = {
     "ai-service",
     "mailpit",
     "ollama",
+    "prometheus",  # supervision, profile `monitoring` (T-64, D-66)
+    "grafana",  # supervision, profile `monitoring` (T-64, D-66)
 }
 CELERY_SERVICES = ("worker", "beat")
-DEFAULT_SERVICES = EXPECTED_SERVICES - {"ollama"}
+PROFILE_SERVICES = {"ollama", "prometheus", "grafana"}
+DEFAULT_SERVICES = EXPECTED_SERVICES - PROFILE_SERVICES
 
 
 def _networks(service: dict[str, Any]) -> set[str]:
@@ -45,7 +48,12 @@ def test_enf22_every_service_has_healthcheck_and_restart_unless_stopped(
 
 def test_d28_only_nginx_and_mailpit_publish_ports(services: dict[str, Any]) -> None:
     published = {name for name, service in services.items() if service.get("ports")}
-    assert published == {"nginx", "mailpit"}
+    # D-66 amends D-28: Grafana is the only addition, on 127.0.0.1 and under its profile only.
+    assert published == {"nginx", "mailpit", "grafana"}
+    assert services["grafana"]["profiles"] == ["monitoring"]
+    assert services["grafana"]["ports"] == ["127.0.0.1:3000:3000"]
+    default = {n for n, s in services.items() if s.get("ports") and "profiles" not in s}
+    assert default == {"nginx", "mailpit"}
     assert sorted(services["nginx"]["ports"]) == ["443:443", "80:80"]
 
 
@@ -55,7 +63,8 @@ def test_d28_mailpit_ui_bound_to_localhost_only(services: dict[str, Any]) -> Non
 
 def test_d28_dev_override_publishes_nothing_more(compose_dev: dict[str, Any]) -> None:
     published = {n for n, s in compose_dev["services"].items() if s.get("ports")}
-    assert published == {"nginx", "mailpit"}
+    assert published == {"nginx", "mailpit", "grafana"}  # Grafana: profile only (D-66)
+    assert compose_dev["services"]["grafana"]["ports"] == ["127.0.0.1:3000:3000"]
 
 
 def test_d29_ai_service_publishes_no_port_and_has_host_gateway(services: dict[str, Any]) -> None:
@@ -68,7 +77,8 @@ def test_d29_ai_service_publishes_no_port_and_has_host_gateway(services: dict[st
 
 def test_d29_ai_service_on_internal_and_egress_networks(compose: dict[str, Any]) -> None:
     services = compose["services"]
-    assert _networks(services["ai-service"]) == {"internal", "ai-egress"}
+    # `metrics` (T-64, D-66): internal too, scraped by Prometheus only.
+    assert _networks(services["ai-service"]) == {"internal", "ai-egress", "metrics"}
     assert compose["networks"]["internal"] == {"internal": True}
     assert not compose["networks"]["ai-egress"].get("internal", False)
     # Nobody else shares the egress network, except the optional Ollama container.
@@ -79,8 +89,10 @@ def test_d29_ai_service_on_internal_and_egress_networks(compose: dict[str, Any])
 def test_d28_network_membership(services: dict[str, Any]) -> None:
     assert _networks(services["nginx"]) == {"public", "internal"}
     assert _networks(services["mailpit"]) == {"public", "internal"}
-    for name in ("backend", "worker", "beat", "postgres", "redis"):
+    for name in ("worker", "beat", "postgres", "redis"):
         assert _networks(services[name]) == {"internal"}, name
+    # T-64 (D-66): the backend is also scraped by Prometheus on the internal `metrics` network.
+    assert _networks(services["backend"]) == {"internal", "metrics"}
 
 
 def test_d29_ollama_container_only_under_profile(services: dict[str, Any]) -> None:
@@ -193,7 +205,7 @@ def test_obj08_secrets_are_required_from_env(services: dict[str, Any]) -> None:
     assert ":?" in services["ai-service"]["environment"]["AI_SERVICE_TOKEN"]
 
 
-@pytest.mark.parametrize("name", ["postgres", "redis", "mailpit"])
+@pytest.mark.parametrize("name", ["postgres", "redis", "mailpit", "prometheus", "grafana"])
 def test_d58_third_party_images_are_built_from_a_pinned_tag(
     services: dict[str, Any], name: str
 ) -> None:

@@ -184,8 +184,20 @@ class HealthServiceSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=SERVICE_STATUSES)
 
 
+class MonitoringSerializer(serializers.Serializer):
+    enabled = serializers.BooleanField(
+        help_text=(
+            "Supervision active (profil `monitoring` : Prometheus répond sur le réseau interne)"
+        )
+    )
+    grafana_url = serializers.CharField(
+        help_text="Adresse de Grafana, accessible uniquement depuis le serveur du cabinet"
+    )
+
+
 class SystemHealthSerializer(serializers.Serializer):
     services = HealthServiceSerializer(many=True)
+    monitoring = MonitoringSerializer(help_text="Supervision Prometheus + Grafana (ENF-26, D-66)")
     version = serializers.CharField(help_text="Version déployée")
     last_backup_at = serializers.DateTimeField(
         allow_null=True, help_text="Date de la dernière sauvegarde ; null si aucune"

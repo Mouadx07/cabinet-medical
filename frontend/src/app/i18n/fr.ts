@@ -1780,6 +1780,12 @@ export const fr = {
           logistic_regression: 'Régression logistique',
           hist_gradient_boosting: 'HistGradientBoosting',
         },
+        // ENF-26 (T-64, D-66): Grafana of the optional `monitoring` profile.
+        monitoring: 'Supervision',
+        openGrafana: 'Ouvrir la supervision (Grafana)',
+        grafanaHint: 'Accessible uniquement depuis le serveur du cabinet',
+        newTab: '(nouvel onglet)',
+        monitoringOff: 'Supervision non activée',
       },
       noshow: {
         heading: 'Prévision des absences',

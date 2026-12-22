@@ -14,3 +14,5 @@ ctranslate2==4.9.2
 # Transitive (faster-whisper requires av>=11, unbounded): av 19 removed the `metadata_errors`
 # argument that faster-whisper 1.2.1 passes to av.open (TypeError on every decode).
 av==18.1.1
+# Supervision (T-64, ENF-26, D-66): /metrics for Prometheus.
+prometheus-client==0.27.0

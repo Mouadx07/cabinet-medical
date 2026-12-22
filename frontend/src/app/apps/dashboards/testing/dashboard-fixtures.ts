@@ -118,6 +118,7 @@ export function aSystemHealth(overrides: Partial<SystemHealth> = {}): SystemHeal
     version: '1.0.0-rc.1',
     last_backup_at: '2026-12-04T22:30:00Z',
     noshow_model: { available: false, message: 'Aucun modèle entraîné' },
+    monitoring: { enabled: false, grafana_url: 'http://127.0.0.1:3000' },
     checked_at: '2026-12-05T09:15:00Z',
     ...overrides,
   };

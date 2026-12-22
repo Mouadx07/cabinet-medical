@@ -11526,6 +11526,20 @@ components:
       - source_id
       - source_version
       - version
+    Monitoring:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+          description: 'Supervision active (profil `monitoring` : Prometheus répond
+            sur le réseau interne)'
+        grafana_url:
+          type: string
+          description: Adresse de Grafana, accessible uniquement depuis le serveur
+            du cabinet
+      required:
+      - enabled
+      - grafana_url
     NoShowDay:
       type: object
       properties:
@@ -14312,6 +14326,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/HealthService'
+        monitoring:
+          allOf:
+          - $ref: '#/components/schemas/Monitoring'
+          description: Supervision Prometheus + Grafana (ENF-26, D-66)
         version:
           type: string
           description: Version déployée
@@ -14331,6 +14349,7 @@ components:
       required:
       - checked_at
       - last_backup_at
+      - monitoring
       - noshow_model
       - services
       - version

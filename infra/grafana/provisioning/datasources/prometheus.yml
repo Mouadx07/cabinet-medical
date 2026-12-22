@@ -1,0 +1,13 @@
+# Grafana datasource (T-64, D-66): the Prometheus of the `monitoring` profile, on the internal
+# `metrics` network. Provisioned read-only: not editable from the UI.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: medicab-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s

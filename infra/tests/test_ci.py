@@ -12,6 +12,8 @@ WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 MAKEFILE = ROOT / "Makefile"
 # D-38 / D-58: postgres, redis and mailpit are wrapped, rebuilt with OS fixes and scanned.
 THIRD_PARTY = ("postgres", "redis", "mailpit")
+# T-64 (D-66): the supervision images of the `monitoring` profile, built and scanned the same way.
+SUPERVISION = ("prometheus", "grafana")
 
 
 @pytest.fixture(scope="module")
@@ -89,7 +91,7 @@ def test_enf09_ci_fails_on_high_or_critical_vulnerabilities(jobs: dict[str, Any]
     images = _runs(jobs["docker"])
     assert "--severity HIGH,CRITICAL" in images
     assert "--exit-code 1" in images
-    for image in ("nginx", "backend", "ai-service", *THIRD_PARTY):
+    for image in ("nginx", "backend", "ai-service", *THIRD_PARTY, *SUPERVISION):
         assert f"medicab/{image}:local" in images
 
 
@@ -117,7 +119,7 @@ DOCKERFILES = {
     "ai-service": ROOT / "ai-service" / "Dockerfile",
     "nginx": ROOT / "frontend" / "Dockerfile",
     # D-58: the third-party images are rebuilt with the OS fixes too, then scanned.
-    **{name: ROOT / "infra" / name / "Dockerfile" for name in THIRD_PARTY},
+    **{name: ROOT / "infra" / name / "Dockerfile" for name in (*THIRD_PARTY, *SUPERVISION)},
 }
 
 

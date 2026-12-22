@@ -33,6 +33,8 @@ PUBLIC_VIEWS = {
     "auth-logout",
     "auth-password-reset",
     "auth-password-reset-confirm",
+    # Prometheus scrape (T-64, D-66): internal only (`metrics` network), nginx answers 404.
+    "metrics",
 }
 # Views any authenticated user reaches about their own account, outside the matrix (D-43).
 SELF_SERVICE_VIEWS = {"auth-me", "auth-change-password"}

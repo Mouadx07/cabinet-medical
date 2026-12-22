@@ -29,6 +29,7 @@ from ai_gateway.serializers import (
 )
 from audit.models import AuditAction, AuditResult
 from audit.services import log
+from common import metrics
 from common.errors import ConflictError
 from common.permissions_matrix import is_owner
 from consultations.models import Amendment, Consultation, ConsultationStatus
@@ -66,8 +67,12 @@ def record_ai_call(
     result: AICallResult | str,
     consultation: Consultation | None = None,
     attempts: int | None = None,
+    started: float | None = None,
 ) -> AICall:
     """Store the trace of one call and the matching audit event (same metadata, atomically).
+
+    `started` (`time.monotonic()` before the call to the ai-service) also records the call in
+    the Prometheus metrics (ENF-26): end-to-end duration, function and outcome only.
 
     The consultation link and the attempts stay on the row only: the link is clinical (D-11)
     and never goes into the audit details.
@@ -88,6 +93,8 @@ def record_ai_call(
             user=user, consultation=consultation, attempts=attempts, **metadata
         )
         log(user, AuditAction.AI_CALL, call, outcome, metadata)
+    if started is not None:
+        metrics.observe_ai_call(feature, str(result), time.monotonic() - started)
     return call
 
 
@@ -143,6 +150,7 @@ def generate_soap_draft(user: Any, consultation: Consultation, notes: str) -> di
         # The service reported no metadata: model and prompt version stay blank.
         record_ai_call(
             user,
+            started=started,
             feature=SOAP_DRAFT,
             model="",
             prompt_version="",
@@ -155,6 +163,7 @@ def generate_soap_draft(user: Any, consultation: Consultation, notes: str) -> di
     meta = answer.validated_data["meta"]
     record_ai_call(
         user,
+        started=started,
         feature=SOAP_DRAFT,
         model=meta["model"],
         model_version=meta["model_version"] or "",
@@ -191,6 +200,7 @@ def transcribe(user: Any, consultation: Consultation, audio: bytes) -> dict[str,
     except client.AIServiceFailure as failure:
         record_ai_call(
             user,
+            started=started,
             feature=TRANSCRIPTION,
             model="",
             prompt_version="",
@@ -203,6 +213,7 @@ def transcribe(user: Any, consultation: Consultation, audio: bytes) -> dict[str,
     meta = answer.validated_data["meta"]
     record_ai_call(
         user,
+        started=started,
         feature=TRANSCRIPTION,
         model=meta["model"],
         prompt_version="",
@@ -289,6 +300,7 @@ def generate_patient_summary(user: Any, consultation: Consultation) -> dict[str,
     except client.AIServiceFailure as failure:
         record_ai_call(
             user,
+            started=started,
             feature=PATIENT_SUMMARY,
             model="",
             prompt_version="",
@@ -301,6 +313,7 @@ def generate_patient_summary(user: Any, consultation: Consultation) -> dict[str,
     meta = answer.validated_data["meta"]
     record_ai_call(
         user,
+        started=started,
         feature=PATIENT_SUMMARY,
         model=meta["model"],
         model_version=meta["model_version"] or "",

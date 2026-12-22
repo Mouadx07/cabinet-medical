@@ -1,0 +1,14 @@
+# Dashboard provider (T-64, D-66): « MediCAB — Exploitation » in the folder « MediCAB »,
+# loaded from the image, not editable nor deletable from the UI.
+apiVersion: 1
+providers:
+  - name: medicab
+    folder: MediCAB
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    editable: false
+    updateIntervalSeconds: 60
+    options:
+      path: /usr/share/medicab/dashboards
+      foldersFromFilesStructure: false

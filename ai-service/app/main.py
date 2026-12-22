@@ -6,6 +6,8 @@
 - `POST /v1/soap-draft`: SOAP draft from the doctor's notes (§7.2, §7.3, T-33).
 - `POST /v1/patient-summary`: ≤ 5-sentence record summary with sources (T-52, IA-F3).
 - `POST /v1/transcribe`: French dictation, raw audio body, never stored (T-51, IA-10).
+- `GET /metrics`: Prometheus metrics, no token; scraped on the internal `metrics` network
+  only (ENF-26, D-66). Counts and durations, never content (app/metrics.py).
 
 The two generation routes share one slot: while one runs, the other answers 503 `ai_busy`
 at once instead of queuing in Ollama past its deadline (D-61).
@@ -23,6 +25,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from pydantic import BaseModel
 
+from app import metrics
 from app.config import Settings, get_settings
 from app.errors import ServiceError, install_error_handlers
 from app.logging_config import configure_logging
@@ -82,7 +85,8 @@ async def soap_draft(
     settings: Settings = request.app.state.settings
     prompt: str = request.app.state.soap_prompt
     async with slot.hold(request.url.path):
-        return await generate_soap_draft(ollama, payload, prompt, settings.ai_draft_timeout)
+        with metrics.generation(metrics.SOAP_DRAFT):
+            return await generate_soap_draft(ollama, payload, prompt, settings.ai_draft_timeout)
 
 
 @v1.post("/patient-summary")
@@ -93,7 +97,10 @@ async def patient_summary(
     settings: Settings = request.app.state.settings
     prompt: str = request.app.state.summary_prompt
     async with slot.hold(request.url.path):
-        return await generate_patient_summary(ollama, payload, prompt, settings.ai_draft_timeout)
+        with metrics.generation(metrics.PATIENT_SUMMARY):
+            return await generate_patient_summary(
+                ollama, payload, prompt, settings.ai_draft_timeout
+            )
 
 
 async def _read_audio(request: Request, limit: int) -> bytes:
@@ -134,7 +141,8 @@ async def transcribe(request: Request, transcriber: Transcriber) -> TranscribeRe
     """Dictation (IA-F2): text only, inserted by the doctor; nothing is saved here (IA-10)."""
     settings: Settings = request.app.state.settings
     audio = await _read_audio(request, settings.transcribe_max_bytes)
-    result = await transcriber.transcribe(audio)
+    with metrics.generation(metrics.TRANSCRIPTION):
+        result = await transcriber.transcribe(audio)
     return TranscribeResponse(
         text=result.text,
         meta=TranscriptMeta(
@@ -207,6 +215,8 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.summary_prompt = load_prompt(SUMMARY_PROMPT_VERSION)
     install_error_handlers(app)
     app.middleware("http")(_log_request)
+    # Added last, so it runs first: the duration covers the logging middleware too.
+    app.middleware("http")(metrics.record_request)
 
     @app.get("/health")
     async def health(ollama: Ollama, transcriber: Transcriber) -> dict[str, Any]:
@@ -222,6 +232,10 @@ def create_app(settings: Settings) -> FastAPI:
             "whisper_device": transcriber.device,
             "whisper_compute_type": transcriber.compute_type,
         }
+
+    @app.get("/metrics", include_in_schema=False)
+    async def prometheus_metrics() -> Response:
+        return metrics.metrics_response()
 
     app.include_router(v1)
     return app

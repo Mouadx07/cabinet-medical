@@ -12,10 +12,16 @@ date of the last backup: the newest `medicab-*.dump.gpg` written by `make backup
 demand, D-56) in `BACKUP_DIR`, mounted read-only in the backend container; null when none.
 Its companion files (`.sha256`, `.counts.tsv`, the `.restore.md` report of `make restore`)
 are never taken for a backup.
+
+Supervision (ENF-26, D-66, T-64): `monitoring` says whether the optional `monitoring` compose
+profile runs, by probing Prometheus's `/-/ready` on the internal `metrics` network (≤ 500 ms,
+result kept 60 s per process, any error → off), and gives the Grafana address (server only).
 """
 
 import logging
 import smtplib
+import threading
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -40,6 +46,10 @@ AI_PROBE_TIMEOUT: Final = 2.5
 # How long the check waits for a probe thread before calling its service down.
 PROBE_WAIT: Final = 2.8
 AI_HEALTH_PATH: Final = "/health"
+# Supervision probe (D-66): Prometheus answers /-/ready at once when the profile runs.
+MONITORING_PROBE_TIMEOUT: Final = 0.5
+MONITORING_CACHE_SECONDS: Final = 60.0
+PROMETHEUS_READY_PATH: Final = "/-/ready"
 
 
 class ServiceStatus(StrEnum):
@@ -89,8 +99,45 @@ def probe_mail() -> ServiceStatus:
     return _up(code == 250)
 
 
+def probe_prometheus() -> bool:
+    """Is Prometheus (compose profile `monitoring`) ready? Never raises, never waits > 0.5 s."""
+    try:
+        response = httpx.get(
+            f"{settings.PROMETHEUS_URL}{PROMETHEUS_READY_PATH}",
+            timeout=httpx.Timeout(MONITORING_PROBE_TIMEOUT),
+        )
+    except Exception:  # refused, unknown host (profile off), timeout: supervision is off
+        return False
+    return response.status_code == 200
+
+
+_monitoring_lock = threading.Lock()
+_monitoring_cache: dict[str, tuple[float, bool]] = {}
+
+
+def monitoring_enabled() -> bool:
+    """`probe_prometheus()`, kept `MONITORING_CACHE_SECONDS` (one probe per minute at most)."""
+    with _monitoring_lock:
+        cached = _monitoring_cache.get("prometheus")
+        if cached is not None and time.monotonic() - cached[0] < MONITORING_CACHE_SECONDS:
+            return cached[1]
+    enabled = bool(NETWORK_PROBES["monitoring"]())
+    with _monitoring_lock:
+        _monitoring_cache["prometheus"] = (time.monotonic(), enabled)
+    return enabled
+
+
+def reset_monitoring_cache() -> None:
+    with _monitoring_lock:
+        _monitoring_cache.clear()
+
+
 # The probes that leave the process, run in threads. Tests replace them (backend/conftest.py).
-NETWORK_PROBES: dict[str, Callable[[], Any]] = {"ai": probe_ai, "mail": probe_mail}
+NETWORK_PROBES: dict[str, Callable[[], Any]] = {
+    "ai": probe_ai,
+    "mail": probe_mail,
+    "monitoring": probe_prometheus,
+}
 
 
 def _result(future: Any, default: Any) -> Any:
@@ -105,10 +152,17 @@ def _result(future: Any, default: Any) -> Any:
 
 def check_services() -> list[dict[str, str]]:
     """Every service of `SERVICES`, in order, with its status and label."""
-    pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="health")
+    return check_services_and_monitoring()[0]
+
+
+def check_services_and_monitoring() -> tuple[list[dict[str, str]], bool]:
+    """`check_services()` and whether the supervision runs, probed in the same pool so the
+    page stays under 3 s (IA-04)."""
+    pool = ThreadPoolExecutor(max_workers=3, thread_name_prefix="health")
     try:
         ai_future = pool.submit(NETWORK_PROBES["ai"])
         mail_future = pool.submit(NETWORK_PROBES["mail"])
+        monitoring_future = pool.submit(monitoring_enabled)
         statuses: dict[str, ServiceStatus] = {
             "api": ServiceStatus.UP,  # it is answering this request
             "database": _up(database_ok()),
@@ -118,12 +172,14 @@ def check_services() -> list[dict[str, str]]:
             ai_future, (ServiceStatus.DOWN, ServiceStatus.UNKNOWN)
         )
         statuses["mail"] = _result(mail_future, ServiceStatus.DOWN)
+        monitoring = bool(_result(monitoring_future, False))
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
-    return [
+    services = [
         {"key": key, "label": label, "status": str(statuses[key])}
         for key, label in SERVICES.items()
     ]
+    return services, monitoring
 
 
 BACKUP_GLOB: Final = "medicab-*.dump.gpg"  # scripts/backup.sh
@@ -173,8 +229,10 @@ def noshow_model() -> dict[str, Any]:
 
 
 def system_health() -> dict[str, Any]:
+    services, monitoring = check_services_and_monitoring()
     return {
-        "services": check_services(),
+        "services": services,
+        "monitoring": {"enabled": monitoring, "grafana_url": settings.GRAFANA_URL},
         "version": settings.APP_VERSION,
         "last_backup_at": last_backup_at(),
         "noshow_model": noshow_model(),
