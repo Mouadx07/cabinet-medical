@@ -296,3 +296,10 @@ def test_d64_ollama_container_can_run_the_default_model(services: dict[str, Any]
     """ministral-3 (default model, D-64) needs Ollama 0.13.1 or later."""
     tag = services["ollama"]["image"].split(":")[-1]
     assert tuple(int(part) for part in tag.split(".")) >= (0, 13, 1)
+
+
+def test_ef56_stack_gives_the_release_version_to_the_health_page(services: dict[str, Any]) -> None:
+    # Defect R-01: without APP_VERSION the page showed the code's default, 0.1.0.
+    version = services["backend"]["environment"]["APP_VERSION"]
+    assert re.fullmatch(r"\d+\.\d+\.\d+", version)
+    assert version != "0.1.0"

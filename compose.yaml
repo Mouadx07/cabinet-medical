@@ -30,6 +30,8 @@ x-backend-env: &backend-env # Overrides the value in .env (meant for running Dja
   AI_SERVICE_URL: http://ai-service:8001
   EMAIL_HOST: mailpit
   EMAIL_PORT: '1025'
+  # Shown on the system-health page (EF-56): the release tag, updated with each release.
+  APP_VERSION: '1.1.0'
 
 services:
   nginx:
