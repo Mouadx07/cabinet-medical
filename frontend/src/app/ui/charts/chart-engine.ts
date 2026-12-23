@@ -11,7 +11,7 @@ export interface ChartHandle {
 export type ChartFactory = (element: HTMLElement) => Promise<ChartHandle>;
 
 /**
- * Apache ECharts (stack, the coding conventions §2), tree-shaken to line, bar and pie charts (SVG renderer)
+ * Apache ECharts (stack), tree-shaken to line, bar and pie charts (SVG renderer)
  * and loaded on first use only, so it stays out of the initial bundle.
  */
 export async function loadEcharts(element: HTMLElement): Promise<ChartHandle> {

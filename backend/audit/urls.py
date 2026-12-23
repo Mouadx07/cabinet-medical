@@ -1,4 +1,4 @@
-"""Audit log routes (no trailing slash, the coding conventions §5).
+"""Audit log routes (no trailing slash).
 
 Chatter routes live with their own app (`audit.views.chatter_route`).
 """

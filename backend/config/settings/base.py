@@ -20,7 +20,7 @@ DEBUG = False
 ALLOWED_HOSTS = [*env_list("DJANGO_ALLOWED_HOSTS", "localhost"), "backend"]
 APP_ORIGIN = env("APP_ORIGIN", "https://localhost")
 
-# Convention: API URLs never end with a slash (the coding conventions §5). No silent redirects.
+# Convention: API URLs never end with a slash. No silent redirects.
 APPEND_SLASH = False
 
 INSTALLED_APPS = [

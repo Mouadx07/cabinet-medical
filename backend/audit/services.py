@@ -3,7 +3,7 @@
     audit.log(actor, AuditAction.PATIENT_ARCHIVE, patient, AuditResult.SUCCESS, {"reason": …})
 
 Rules:
-- Never clinical content in `details` (the coding conventions §5): a top-level key named like a registered
+- Never clinical content in `details`: a top-level key named like a registered
   clinical field is refused, and field changes keep only the name of clinical fields (D-13).
 - IP and request id come from the current request (`common.request_context`).
 """

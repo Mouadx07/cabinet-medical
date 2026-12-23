@@ -358,7 +358,7 @@ describe('app routes', () => {
     expect(text).toContain(fr.pages.designSystem.heading);
     expect(element.querySelector('[data-theme="light"]')).not.toBeNull();
     expect(element.querySelector('[data-theme="dark"]')).not.toBeNull();
-    // UI text in French (the coding conventions §6): tile tones and toast severities are labelled.
+    // UI text in French: tile tones and toast severities are labelled.
     expect(text).toContain(fr.pages.designSystem.tones.teal);
     expect(text).toContain(fr.pages.designSystem.showToast(fr.tokens.danger));
     expect(text).not.toMatch(/\b(teal|coral|amber|slate)\b|« (warn|error) »/);

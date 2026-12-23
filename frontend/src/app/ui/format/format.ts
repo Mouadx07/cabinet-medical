@@ -1,5 +1,5 @@
 /**
- * Display formats of the view kit (cahier §9.5, the coding conventions §5–6): dates JJ/MM/AAAA in
+ * Display formats of the view kit (cahier §9.5): dates JJ/MM/AAAA in
  * Africa/Casablanca, amounts « 1 250,00 MAD ». Amounts arrive from the API as decimal
  * strings; sums are computed on scaled integers so they never drift (0.1 + 0.2 = 0.30).
  */

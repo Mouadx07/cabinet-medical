@@ -7,7 +7,7 @@ import { toApiError } from './api-error';
 import { SILENT_ERRORS } from './http-context';
 
 /**
- * Maps every HTTP failure to an ApiError `{code, message, fields}` (the coding conventions §5) and
+ * Maps every HTTP failure to an ApiError `{code, message, fields}` and
  * shows its French message in a toast — never a technical trace (ENF-10).
  * No toast for 401 (the session flow of T-12 handles it) nor for requests marked
  * with SILENT_ERRORS (the caller renders the error itself).

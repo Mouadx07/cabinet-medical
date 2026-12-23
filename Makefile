@@ -1,4 +1,4 @@
-# MediCAB commands (the coding conventions §4, cahier §12.2).
+# MediCAB commands (cahier §12.2).
 # T-01: lint/check run pre-commit. T-02: backend venv, tests and type checks.
 # T-03: frontend install, lint (ESLint + tsc), tests (Vitest + coverage) and bundle size.
 # T-04: AI service venv, tests (pytest + respx, coverage) and type checks.
@@ -7,8 +7,8 @@
 # T-25: deterministic demo seed. T-36: eval-ai. T-49: backup and restore.
 # Faster quality gates: check runs its steps in parallel (pytest-xdist, reused test databases)
 # and writes a stamp; check-fast checks only what changed; CI still runs everything from scratch.
-# Verification flow (the coding conventions §9): check-task per task (what changed, precisely, + stamp), CI is
-# the full gate on every push, the full `make check` runs once a day and before tagging v1.0.0.
+# Verification flow: check-task per task (what changed, precisely, + stamp), CI is the
+# full gate on every push, the full `make check` runs once a day and before tagging v1.0.0.
 
 PYTHON ?= python
 PRE_COMMIT := $(PYTHON) -m pre_commit
@@ -198,7 +198,7 @@ e2e: ## Playwright end-to-end + axe-core against the running stack
 screenshots: ## Capture the user-guide screenshots per role (stack up, fresh seed)
 	cd e2e && E2E_BASE_URL=$(E2E_BASE_URL) $(VENV_PY) screenshots.py
 
-# T-60 (L-09): requirement ID -> tests, generated from the test names (the coding conventions §8).
+# T-60 (L-09): requirement ID -> tests, generated from the test names.
 traceability: ## Generate the traceability matrix docs/reports/tracabilite.md
 	$(PY312) scripts/traceability.py
 

@@ -141,7 +141,7 @@ export function toQueryParams(state: ControlPanelState, config: ControlPanelConf
   };
 }
 
-/** A saved search. Free-text terms are never stored: they may name a patient (the coding conventions §6). */
+/** A saved search. Free-text terms are never stored: they may name a patient. */
 export interface Favorite {
   readonly name: string;
   readonly filters: readonly string[];

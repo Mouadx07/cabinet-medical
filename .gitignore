@@ -68,5 +68,3 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 *.swp
-
-# --- the development tooling local settings ---

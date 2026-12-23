@@ -1,4 +1,4 @@
-"""Standard error format, same as the Django API (the coding conventions §5, ENF-10).
+"""Standard error format, same as the Django API (ENF-10).
 
     {"code": "snake_case_code", "message": "Phrase en français", "fields": {"field": ["…"]}}
 

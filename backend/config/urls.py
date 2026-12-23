@@ -1,4 +1,4 @@
-"""Root URLs. Convention: no trailing slash (APPEND_SLASH=False, the coding conventions §5)."""
+"""Root URLs. Convention: no trailing slash (APPEND_SLASH=False)."""
 
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerSplitView

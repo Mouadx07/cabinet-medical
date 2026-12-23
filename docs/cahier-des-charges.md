@@ -703,7 +703,6 @@ medicab/
 ├── infra/             Nginx, Docker Compose, scripts de sauvegarde
 ├── docs/              Cahier des charges, ADR, UML, rapports
 ├── .github/workflows/ Pipeline CI/CD
-├── the coding conventions          Conventions pour l’assistant de développement
 └── Makefile           Commandes : up, test, lint, seed, eval-ai, backup, restore
 ```
 
@@ -895,7 +894,7 @@ Livraison le 14 décembre 2026. Chaque jour livre un incrément testé et fusion
 
 | Jour | Date | Contenu |
 | --- | --- | --- |
-| J1 | mar. 1 déc. | Monorepo, Docker Compose, Makefile, CI, the coding conventions, client API généré |
+| J1 | mar. 1 déc. | Monorepo, Docker Compose, Makefile, CI, conventions de code, client API généré |
 | J2 | mer. 2 déc. | Comptes, authentification, permissions, audit ; coquille Odoo et page de connexion |
 | J3 | jeu. 3 déc. | Kit de vues Odoo : lanceur, liste, kanban, formulaire, historique ; app Utilisateurs |
 | J4 | ven. 4 déc. | Patients (doublons, recherche, boutons intelligents) et Paramètres du cabinet |
@@ -919,7 +918,7 @@ Le risque principal est un périmètre trop large pour la qualité visée ; le d
 | Risque | Probabilité | Impact | Parade |
 | --- | --- | --- | --- |
 | Périmètre trop large | Haute | Fonctions inachevées ou boguées | Lots MoSCoW ; gel du périmètre le 11 décembre ; une fonction sans test n’est pas livrée |
-| Code généré par IA incohérent entre membres | Haute | Conventions mélangées, régressions | `the coding conventions` commun, client API généré, lint bloquant, relecture obligatoire, tâches courtes rattachées à un EF |
+| Code généré par IA incohérent entre membres | Haute | Conventions mélangées, régressions | Conventions de code communes, client API généré, lint bloquant, relecture obligatoire, tâches courtes rattachées à un EF |
 | Intégration tardive | Moyenne | Modules incompatibles | Contrat OpenAPI dès le sprint 0 ; pile complète testée à chaque pull request |
 | Brouillon IA trompeur | Moyenne | Omission ou ajout d’information | Schéma strict, brouillon uniquement, acceptation section par section, évaluation sur 40 cas |
 | Machine trop lente pour le modèle | Moyenne | Temps IA > 20 s | Comparer des modèles de 3 à 8 milliards de paramètres ; limiter la longueur des notes ; GPU si disponible |

@@ -3,7 +3,7 @@
 - **Application :** MediCAB, branche `v2`. Environnement de démonstration scolaire (D-56).
 - **Date :** 5 décembre 2026.
 - **Référentiel :** OWASP ASVS 4.0.3. Seules les exigences de niveau 1 sont reprises.
-- **Méthode :** revue du code et de la configuration. Chaque exigence est liée à une preuve : un fichier ou un test automatisé (nommé avec l'ID de l'exigence, the coding conventions §8). Pas de scan OWASP ZAP (D-56).
+- **Méthode :** revue du code et de la configuration. Chaque exigence est liée à une preuve : un fichier ou un test automatisé (nommé avec l'ID de l'exigence). Pas de scan OWASP ZAP (D-56).
 - **Statuts :**
   - **Conforme**
   - **Partiel** : l'exigence est couverte en partie ; l'écart est justifié.
@@ -107,7 +107,7 @@ Pas d'énumération des comptes : `test_ef02_unknown_wrong_locked_inactive_retur
 | ------ | ----------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 5.1.1  | Pollution de paramètres HTTP              | Conforme | DRF / django-filter typés                                                                                                                                                        |
 | 5.1.2  | Mass assignment                           | Conforme | Serializers avec `fields` explicites et champs `read_only` ; totaux recalculés côté serveur (RG-20)                                                                              |
-| 5.1.3  | Validation positive des entrées           | Conforme | Serializers + contraintes en base (the coding conventions §5) ; format d'erreur `test_enf10_validation_error_uses_standard_format`                                                            |
+| 5.1.3  | Validation positive des entrées           | Conforme | Serializers + contraintes en base ; format d'erreur `test_enf10_validation_error_uses_standard_format`                                                                           |
 | 5.1.4  | Données structurées typées                | Conforme | Dates, UUID, Decimal typés ; JSON IA validé par Pydantic (IA-02)                                                                                                                 |
 | 5.1.5  | Redirections limitées à une liste blanche | Conforme | Seule redirection : `/login?returnUrl=` interne au routeur Angular. Le lien de réinitialisation pointe vers l'origine configurée (`test_d20_app_origin_comes_from_settings`).    |
 | 5.2.1  | HTML assaini                              | Conforme | Aucun éditeur riche ; interpolation Angular échappée                                                                                                                             |
@@ -152,7 +152,7 @@ Pas d'énumération des comptes : `test_ef02_unknown_wrong_locked_inactive_retur
 | ID    | Exigence                                                        | Statut   | Preuve / commentaire                                                                                                                            |
 | ----- | --------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | 8.2.1 | En-têtes anti-cache                                             | Conforme | `Cache-Control: no-store` sur toute réponse API (T-48) : `common/cache_control.py`, `test_enf01_asvs821_authenticated_api_data_is_never_cached` |
-| 8.2.2 | Rien de sensible dans le stockage du navigateur                 | Conforme | Seulement des préférences d'affichage (the coding conventions §6)                                                                                            |
+| 8.2.2 | Rien de sensible dans le stockage du navigateur                 | Conforme | Seulement des préférences d'affichage                                                                                                           |
 | 8.2.3 | Données effacées côté client à la fin de session                | Conforme | Access token en mémoire, cookie effacé au logout                                                                                                |
 | 8.3.1 | Données sensibles dans le corps ou les en-têtes, pas dans l'URL | Conforme | Recherche patient en paramètre de requête (nom, CIN partiel) seulement en HTTPS. Pas de mot de passe ni de jeton longue durée dans l'URL.       |
 | 8.3.2 | Export ou suppression des données personnelles                  | Partiel  | Archivage (RG-27 : pas de suppression physique, obligation de conservation du dossier médical). Pas d'export patient en Lot 1.                  |

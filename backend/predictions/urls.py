@@ -1,4 +1,4 @@
-"""No-show forecast routes (no trailing slash, the coding conventions §5)."""
+"""No-show forecast routes (no trailing slash)."""
 
 from django.urls import path
 

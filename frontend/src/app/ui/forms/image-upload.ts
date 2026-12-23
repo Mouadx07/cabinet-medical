@@ -75,7 +75,7 @@ export function imageRequestFields(
     <div class="flex min-w-0 flex-col gap-2">
       <div class="flex flex-wrap items-center gap-2">
         <!-- Native input kept for the keyboard and screen readers; its English browser text
-             is replaced by a French button (UI text in French, the coding conventions §6). -->
+             is replaced by a French button (UI text in French). -->
         <input
           #fileInput
           type="file"

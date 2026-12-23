@@ -1,4 +1,4 @@
-"""ENF-10 and the coding conventions §5: every error uses {code, message, fields}, never a trace."""
+"""ENF-10, standard error format: every error uses {code, message, fields}, never a trace."""
 
 import uuid
 

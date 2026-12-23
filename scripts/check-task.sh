@@ -1,7 +1,7 @@
 #!/bin/sh
 # `make check-task`: the per-task gate. Verifies precisely what changed since origin/v2 (commits +
 # working tree + new files); CI runs everything from scratch on every push, and the full
-# `make check` runs once a day and before tagging v1.0.0 (the coding conventions §9).
+# `make check` runs once a day and before tagging v1.0.0.
 #   1. API drift check (it regenerates the client), only if the backend or the OpenAPI files changed;
 #   2. pre-commit on the changed files (new files included);
 #   3. in parallel: mypy (incremental cache), missing migrations, pytest of the touched backend

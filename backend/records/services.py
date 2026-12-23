@@ -1,8 +1,8 @@
 """Medical record lists (EF-19 → EF-21): add, edit (version-checked), archive; open (EF-57).
 
 Doctor only (§3.2 « Lire le dossier clinique », « Modifier antécédents et allergies »): the
-views check the matrix. Changes are audited with field names only, never values (D-13,
-the coding conventions §5). A merged or archived patient file is read only (EF-16, EF-17).
+views check the matrix. Changes are audited with field names only, never values (D-13).
+A merged or archived patient file is read only (EF-16, EF-17).
 """
 
 from dataclasses import dataclass

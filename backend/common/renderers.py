@@ -2,7 +2,7 @@
 
 The file itself is returned as a plain `HttpResponse`; these renderers only let DRF's content
 negotiation accept a client asking for that file type. An error raised before the file is
-ready is still answered in the standard JSON format (the coding conventions §5), with a JSON content type.
+ready is still answered in the standard JSON format, with a JSON content type.
 """
 
 from typing import Any

@@ -1,6 +1,6 @@
 """Traceability matrix (T-60, L-09): requirement ID → the automated tests that prove it.
 
-the coding conventions §8 names every test after the requirements it proves (`test_rg08_rejects_overlap`,
+Every test is named after the requirements it proves (`test_rg08_rejects_overlap`,
 Vitest `it('ENF-10 /403 renders the forbidden page')`). This script reads the requirement
 tables of `docs/cahier-des-charges.md` (EF, RG, ENF, IA, CA), finds every test of the repo
 (pytest functions of backend/, ai-service/, infra/ and e2e/, Vitest titles of frontend/), and
@@ -195,8 +195,7 @@ def render(requirements: dict[str, str], matrix: dict[str, list[TestRef]], total
         "# Matrice de traçabilité — exigences → tests (L-09)",
         "",
         "Générée par `make traceability` (`scripts/traceability.py`) à partir des noms des tests :",
-        "chaque test cite les exigences qu’il prouve (`test_rg08_…`, `it('ENF-10 …')`,"
-        " the coding conventions §8).",
+        "chaque test cite les exigences qu’il prouve (`test_rg08_…`, `it('ENF-10 …')`).",
         "Ne pas modifier à la main : relancer la commande.",
         "",
         f"Tests analysés : **{total_tests}** (pytest : backend, service IA, infrastructure,"

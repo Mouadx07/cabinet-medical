@@ -1,4 +1,4 @@
-"""Standard error format for every API error (the coding conventions §5, ENF-10, D-23).
+"""Standard error format for every API error (ENF-10, D-23).
 
     {"code": "snake_case_code", "message": "Phrase en français", "fields": {"field": ["…"]}}
 

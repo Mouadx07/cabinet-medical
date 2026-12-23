@@ -2,12 +2,12 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { fr } from '../../i18n/fr';
 
-/** Field errors as sent by the API: `{"field": ["message", ...]}` (the coding conventions §5). */
+/** Field errors as sent by the API: `{"field": ["message", ...]}`. */
 export type FieldErrors = Record<string, string[]>;
 
 /**
  * Every failed API call surfaces as an ApiError with the standard shape
- * `{code, message, fields}` (the coding conventions §5, ENF-10). The message is always a French
+ * `{code, message, fields}` (ENF-10). The message is always a French
  * sentence for the user, never a technical trace. Extra keys of the body (for example
  * `modified_by` / `modified_at` of a 409 stale_version, D-23) are kept in `extra`.
  */

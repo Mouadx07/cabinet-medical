@@ -1,5 +1,6 @@
 # UI identity v2 — MediCAB (approved 30 Nov 2026)
 
+Replaces the first visual direction (Odoo colours). **Odoo ergonomics stay** (launcher, navbar, control panel with facet search, list/kanban/form/calendar/graph views, smart counters, history panel). **The look is MediCAB's own.** Approved mockups: `docs/mockups/html/` and `docs/mockups/png/`.
 
 ## 1. Rules
 

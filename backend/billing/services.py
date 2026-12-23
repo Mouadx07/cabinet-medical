@@ -87,7 +87,7 @@ def money(value: Decimal) -> Decimal:
 
 
 def french_amount(value: Decimal) -> str:
-    """« 1 250,00 MAD » for messages (the coding conventions §6)."""
+    """« 1 250,00 MAD » for messages."""
     from documents.templatetags.pdf_format import mad
 
     return mad(value)

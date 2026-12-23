@@ -1,4 +1,4 @@
-"""Versioned prompts (the coding conventions §7, IA-07): one file per version in `ai-service/prompts/`.
+"""Versioned prompts (IA-07): one file per version in `ai-service/prompts/`.
 
 A prompt is loaded once at startup. LLM prompts are Markdown (`.md`); the dictation prompt
 is plain text (`.txt`, Whisper's `initial_prompt`). A missing or empty file stops the service

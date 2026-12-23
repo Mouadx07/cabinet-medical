@@ -4,10 +4,10 @@ const eslint = require('@eslint/js');
 const tseslint = require('typescript-eslint');
 const angular = require('angular-eslint');
 
-// the coding conventions §6: no business data in the browser. Display preferences go through
+// No business data in the browser. Display preferences go through
 // core/preferences/display-preferences.service.ts (scoped override below).
 const STORAGE_MESSAGE =
-  'Aucune donnée métier dans le navigateur (the coding conventions §6). Utilisez un service de préférences dédié.';
+  'Aucune donnée métier dans le navigateur. Utilisez un service de préférences dédié.';
 const storageProperties = ['window', 'globalThis', 'self'].flatMap((object) =>
   ['localStorage', 'sessionStorage'].map((property) => ({
     object,
@@ -50,7 +50,7 @@ module.exports = tseslint.config(
     },
   },
   {
-    // The one service allowed to keep display preferences in the browser (the coding conventions §6).
+    // The one service allowed to keep display preferences in the browser.
     files: ['src/app/core/preferences/display-preferences.service*.ts'],
     rules: {
       'no-restricted-globals': 'off',

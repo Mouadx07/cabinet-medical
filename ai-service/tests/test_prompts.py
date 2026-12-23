@@ -1,4 +1,4 @@
-"""Versioned prompts (the coding conventions §7, IA-07, IA-09): soap_v1 states the §7.3 rules."""
+"""Versioned prompts (IA-07, IA-09): soap_v1 states the §7.3 rules."""
 
 import pytest
 

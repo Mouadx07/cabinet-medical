@@ -1,4 +1,4 @@
-"""Formats of the PDF documents (the coding conventions §6): dates JJ/MM/AAAA in Africa/Casablanca, amounts
+"""Formats of the PDF documents: dates JJ/MM/AAAA in Africa/Casablanca, amounts
 « 1 250,00 MAD » (non-breaking spaces, so an amount never wraps)."""
 
 from datetime import date, datetime

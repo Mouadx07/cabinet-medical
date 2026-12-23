@@ -1,4 +1,4 @@
-"""Medical record routes (no trailing slash, the coding conventions §5)."""
+"""Medical record routes (no trailing slash)."""
 
 from django.urls import path
 

@@ -1,5 +1,5 @@
 /**
- * Every user-facing string lives here (the coding conventions §6, cahier §9.5): French, formal "vous",
+ * Every user-facing string lives here (cahier §9.5): French, formal "vous",
  * action verbs on buttons. Keeping strings in one file leaves room for Arabic (Lot 3).
  */
 export const fr = {

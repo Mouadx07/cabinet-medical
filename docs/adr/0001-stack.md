@@ -47,4 +47,4 @@ PrimeNG 22 (seule version compatible avec Angular 22) est distribué sous la lic
 - Trois langages d’exécution (TypeScript, Python ×2) : chaque service a ses propres tests et seuils de couverture (ENF-28).
 - `make` et Docker sont les seuls prérequis pour lancer l’application (D-26) ; Python et Node sont nécessaires pour les hooks de développement.
 - Ollama doit être installé et démarré sur le poste de démonstration ; son absence produit une erreur contrôlée, jamais une panne (IA-04).
-- Toute nouvelle dépendance hors de cette fiche, de `the plan` et de `the coding conventions` nécessite une validation explicite (D-25).
+- Toute nouvelle dépendance hors de cette fiche nécessite une validation explicite (D-25).

@@ -50,7 +50,7 @@ describe('ImageUpload (EF-62)', () => {
     expect(query(root, '#logo').getAttribute('accept')).toBe('image/png,image/jpeg');
   });
 
-  it('the coding conventions §6 the file chooser speaks French, not the browser language', () => {
+  it('cahier §9.5 the file chooser speaks French, not the browser language', () => {
     expect(query(root, '[data-testid="image-choose"]').textContent?.trim()).toBe(text.choose);
     expect(query(root, '[data-testid="image-name"]').textContent?.trim()).toBe(text.noFile);
   });

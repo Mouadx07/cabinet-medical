@@ -36,7 +36,7 @@ def test_enf22_health_reports_degraded_when_cache_down(api_client):
 
 
 def test_enf22_health_rejects_trailing_slash(client):
-    # Convention (the coding conventions §5): no trailing slash, no redirect.
+    # Convention: no trailing slash, no redirect.
     response = client.get(HEALTH_URL + "/")
 
     assert response.status_code == 404

@@ -1,7 +1,7 @@
 import { DOCUMENT, Injectable, inject } from '@angular/core';
 
 /**
- * The only display preferences kept in the browser (the coding conventions §6: theme, collapsed menus,
+ * The only display preferences kept in the browser (theme, collapsed menus,
  * saved filters — never business data). Add a key here before storing anything.
  */
 export const DISPLAY_PREFERENCE_KEYS = {

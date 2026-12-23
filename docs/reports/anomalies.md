@@ -3,7 +3,7 @@
 - **Application :** MediCAB, branche `v2`, pile Docker complète (`make up`, `https://localhost`), données de démonstration (`make seed`) et comptes des 4 rôles.
 - **Date :** 5 décembre 2026, avant l’étiquette `v1.0.0`.
 - **Méthode :** la liste du §13.3, case par case. Les sondes API sont envoyées avec chaque rôle. Les sondes d’interface tournent dans Playwright (Chromium 159) à 1440, 768 et 720 px (720 px = zoom 200 % sur un écran de 1440 px). Les pannes sont provoquées sur la pile : Mailpit arrêté, PostgreSQL redémarré, compte désactivé et rôle modifié en cours de session. Une case déjà couverte par un test automatisé renvoie à ce test.
-- **Règle (§13.3, the coding conventions §8) :** chaque anomalie devient d’abord un test qui échoue, puis une correction.
+- **Règle (§13.3) :** chaque anomalie devient d’abord un test qui échoue, puis une correction.
 
 ## Synthèse
 
@@ -77,7 +77,7 @@ Les images tierces (postgres, redis, mailpit) devaient être mises à jour et an
 - **Date :** 10 décembre 2026, avant l’étiquette `v1.1.0`.
 - **Périmètre :** la même liste du §13.3, centrée sur le **Lot 2** (dictée T-51, synthèse du dossier T-52, couverture et simulation AMO T-53, recherche globale Ctrl+K T-54, mode sombre T-55, rappels par e-mail T-56), sur le **Lot 3** (prévision des absences EF-74, T-62 et T-63, ajoutée à la demande du porteur du projet) et sur les **parcours croisés** : patient → rendez-vous → arrivée → appel → consultation → ordonnance avec alerte d’allergie → finalisation et facture → simulation AMO → paiement → tableau de bord → journal d’audit.
 - **Méthode :** comptes jetables des 4 rôles et d’un second médecin, créés dans le conteneur `backend` comme dans `e2e/conftest.py`, puis supprimés (`purge_test_accounts`). Sondes API avec chaque rôle ; sondes d’interface dans Playwright (Chromium) à 1440, 768 et 720 px (zoom 200 %), en clair et en sombre, avec relevé des erreurs de console et du débordement horizontal. Pannes provoquées : service IA arrêté, Mailpit arrêté pendant l’envoi des rappels, compte désactivé et rôle modifié en cours de session.
-- **Règle (§13.3, the coding conventions §8) :** chaque anomalie devient d’abord un test qui échoue, puis une correction.
+- **Règle (§13.3) :** chaque anomalie devient d’abord un test qui échoue, puis une correction.
 
 ## Synthèse n° 2
 

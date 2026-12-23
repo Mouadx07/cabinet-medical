@@ -1,4 +1,4 @@
-"""Prescription routes (no trailing slash, the coding conventions §5)."""
+"""Prescription routes (no trailing slash)."""
 
 from rest_framework.routers import SimpleRouter
 
