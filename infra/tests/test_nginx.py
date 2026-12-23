@@ -74,6 +74,14 @@ def test_d28_server_version_hidden() -> None:
         assert "server_tokens off;" in read(NGINX / conf), conf
 
 
+def test_ca12_http2_connection_is_not_recycled_after_1000_requests() -> None:
+    # nginx's default (1000) closes the browser's only connection in the middle of a page load.
+    for conf in ("default.conf", "dev.conf"):
+        value = re.search(r"^keepalive_requests (\d+);", read(NGINX / conf), re.MULTILINE)
+        assert value is not None, conf
+        assert int(value.group(1)) >= 100_000, conf
+
+
 def test_enf29_api_prefix_wins_over_static_file_regex() -> None:
     # A regex location (e.g. `\.js$`) beats a plain prefix: `^~` keeps every /api URL on the API.
     api = read(NGINX / "snippets" / "api.conf")
