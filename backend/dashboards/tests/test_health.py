@@ -3,6 +3,7 @@
 import json
 import os
 import smtplib
+import ssl
 import threading
 import time
 from collections.abc import Iterator
@@ -195,7 +196,7 @@ def test_ia04_probe_ai_down_means_ollama_unknown(answer):
 def test_ia04_probe_ai_uses_the_short_timeout(monkeypatch):
     seen: dict[str, Any] = {}
 
-    def fake_get(url: str, timeout: httpx.Timeout) -> Any:
+    def fake_get(url: str, timeout: httpx.Timeout, **_: Any) -> Any:
         seen.update(url=url, timeout=timeout)
         raise httpx.ConnectTimeout("slow")
 
@@ -215,6 +216,29 @@ def test_d29_ia04_ai_probe_outlasts_the_ai_service_ollama_budget():
     ai_service_ollama_budget = 2.0
 
     assert ai_service_ollama_budget < health.AI_PROBE_TIMEOUT < health.PROBE_WAIT < 3
+
+
+def test_ia04_internal_probes_do_not_load_the_public_certificates(settings, monkeypatch):
+    """Both probes are plain HTTP on the internal network: reading the public CA bundle on
+    each call took about 1 s on a slow machine, enough to push a hung AI service past 3 s."""
+
+    def load_ca_bundle(*_: Any, **__: Any) -> Any:
+        raise AssertionError("the public CA bundle must not be loaded for an http:// probe")
+
+    monkeypatch.setattr(ssl, "create_default_context", load_ca_bundle)
+    with slow_ai_service(0) as url:
+        settings.AI_SERVICE_URL = settings.PROMETHEUS_URL = url
+
+        assert health.probe_ai() == (ServiceStatus.UP, ServiceStatus.DOWN)
+        assert health.probe_prometheus() is True
+
+
+def test_ia04_an_https_probe_keeps_the_certificate_verification():
+    assert health._tls("https://ai.example/health") is True
+    context = health._tls("http://ai-service:8001/health")
+    assert isinstance(context, ssl.SSLContext)
+    assert context.verify_mode is ssl.CERT_REQUIRED
+    assert context.check_hostname is True
 
 
 # A real-socket timing check: run on its own (`make test-backend-slow`, CI), since parallel

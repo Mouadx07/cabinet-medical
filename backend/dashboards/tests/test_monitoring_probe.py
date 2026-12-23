@@ -74,7 +74,7 @@ def test_d66_unreachable_or_not_ready_prometheus_means_off(
 def test_d66_probe_timeout_is_at_most_500_ms(monkeypatch: pytest.MonkeyPatch) -> None:
     seen: dict[str, Any] = {}
 
-    def fake_get(url: str, timeout: httpx.Timeout) -> httpx.Response:
+    def fake_get(url: str, timeout: httpx.Timeout, **_: Any) -> httpx.Response:
         seen["url"], seen["timeout"] = url, timeout
         raise httpx.ReadTimeout("slow")
 

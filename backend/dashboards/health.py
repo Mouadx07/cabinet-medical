@@ -20,6 +20,7 @@ result kept 60 s per process, any error → off), and gives the Grafana address 
 
 import logging
 import smtplib
+import ssl
 import threading
 import time
 from collections.abc import Callable
@@ -73,12 +74,21 @@ def _up(ok: bool) -> ServiceStatus:
     return ServiceStatus.UP if ok else ServiceStatus.DOWN
 
 
+def _tls(url: str) -> ssl.SSLContext | bool:
+    """The `verify` value of a probe. An `http://` address of the internal network needs no
+    certificate, yet httpx reads the whole public CA bundle on each call by default (about 1 s
+    on a slow machine, on top of the probe's timeout: IA-04). It gets an empty context instead,
+    which trusts nobody; an `https://` address keeps the normal verification."""
+    if url.lower().startswith("http://"):
+        return ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    return True
+
+
 def probe_ai() -> tuple[ServiceStatus, ServiceStatus]:
     """(AI service, Ollama) from the AI service's public `/health` (always 200, D-29)."""
+    url = f"{settings.AI_SERVICE_URL}{AI_HEALTH_PATH}"
     try:
-        response = httpx.get(
-            f"{settings.AI_SERVICE_URL}{AI_HEALTH_PATH}", timeout=httpx.Timeout(AI_PROBE_TIMEOUT)
-        )
+        response = httpx.get(url, timeout=httpx.Timeout(AI_PROBE_TIMEOUT), verify=_tls(url))
         body = response.json() if response.status_code == 200 else None
     except (httpx.HTTPError, ValueError):
         logger.warning("Health check: AI service unreachable")
@@ -101,11 +111,9 @@ def probe_mail() -> ServiceStatus:
 
 def probe_prometheus() -> bool:
     """Is Prometheus (compose profile `monitoring`) ready? Never raises, never waits > 0.5 s."""
+    url = f"{settings.PROMETHEUS_URL}{PROMETHEUS_READY_PATH}"
     try:
-        response = httpx.get(
-            f"{settings.PROMETHEUS_URL}{PROMETHEUS_READY_PATH}",
-            timeout=httpx.Timeout(MONITORING_PROBE_TIMEOUT),
-        )
+        response = httpx.get(url, timeout=httpx.Timeout(MONITORING_PROBE_TIMEOUT), verify=_tls(url))
     except Exception:  # refused, unknown host (profile off), timeout: supervision is off
         return False
     return response.status_code == 200
