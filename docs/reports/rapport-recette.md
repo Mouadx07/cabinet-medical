@@ -2,13 +2,13 @@
 
 Bilan des tests automatisés, des critères d’acceptation (cahier §13) et des défauts ouverts, à la livraison `v1.1.0` : Lot 1, Lot 2, et du Lot 3 la prévision des absences (EF-74) et la supervision (ENF-26).
 
-| Élément                | Valeur                                                                                                            |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Version testée         | branche `v2`, commit `b533689` ; le tag `v1.1.0` n’y ajoute que la mise à jour de ce rapport                      |
-| Date                   | 23/12/2026 : porte complète `make check` et CI, bout en bout compris                                              |
-| Poste                  | portable de développement (Windows 11, Docker Desktop, i7-1265U, sans carte graphique)                            |
-| Données                | `make seed` (données fictives, Annexe B), base remise à zéro le 12/12/2026                                        |
-| Matrice de traçabilité | [`tracabilite.md`](tracabilite.md) : **147 exigences sur 159** citées par au moins un test (2 747 tests analysés) |
+| Élément                | Valeur                                                                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Version testée         | branche `main`, commit `829b0a6` ; le tag `v1.1.0` correspond à ce commit, plus des mises à jour de documentation (ce rapport, captures du guide d’utilisation, passage à `main` comme branche de livraison) |
+| Date                   | 23/12/2026 : porte complète `make check` et CI, bout en bout compris                                                                                                                                         |
+| Poste                  | portable de développement (Windows 11, Docker Desktop, i7-1265U, sans carte graphique)                                                                                                                       |
+| Données                | `make seed` (données fictives, Annexe B), base remise à zéro le 12/12/2026                                                                                                                                   |
+| Matrice de traçabilité | [`tracabilite.md`](tracabilite.md) : **147 exigences sur 159** citées par au moins un test (2 747 tests analysés)                                                                                            |
 
 ## 1. Résultats des tests automatisés
 
@@ -24,7 +24,7 @@ Bilan des tests automatisés, des critères d’acceptation (cahier §13) et des
 | Contrat d’API (ENF-29)                       | dérive du client généré                        |     — | **Aucune dérive**                | —                                           |
 | Bundle initial (ENF-15)                      | `check-bundle-size.mjs`                        |     — | **68,0 Ko**                      | ≤ 500 Ko gzip                               |
 
-Backend : 3 040 tests en parallèle (4 processus), plus 4 tests lents (`test-backend-slow`). **Échec trouvé et corrigé** : au premier passage, `test_ia04_ai_probe_over_a_real_socket` dépassait 3 s, car chaque sonde du service IA relisait tous les certificats publics (environ 1 s sur ce poste) alors que l’adresse interne est en HTTP simple. La sonde ne les lit plus, l’assertion est inchangée (commit `b533689`) ; la porte relancée est entièrement verte.
+Backend : 3 040 tests en parallèle (4 processus), plus 4 tests lents (`test-backend-slow`). **Échec trouvé et corrigé** : au premier passage, `test_ia04_ai_probe_over_a_real_socket` dépassait 3 s, car chaque sonde du service IA relisait tous les certificats publics (environ 1 s sur ce poste) alors que l’adresse interne est en HTTP simple. La sonde ne les lit plus, l’assertion est inchangée (commit `829b0a6`) ; la porte relancée est entièrement verte.
 
 ### Bout en bout `make e2e` (pile complète, Chromium)
 
@@ -32,11 +32,11 @@ Backend : 3 040 tests en parallèle (4 processus), plus 4 tests lents (`test-bac
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----: | ------------------------ | ---------- |
 | Playwright (Python) + axe-core : parcours des 4 rôles, agenda, salle d’attente, consultation et IA, ordonnances, facturation, tableaux de bord, audit, sécurité, accessibilité (768 et 1440 px, thèmes clair et sombre), prévision des absences |   193 | **193 réussis, 0 échec** | 5 min 30 s |
 
-Exécution du 23/12/2026 dans la CI ([run 51407761892](https://github.com/Mouadx07/cabinet-medical/actions/runs/51407761892)). Les exécutions des commits `62f0ab5` et `76628ba` avaient chacune un échec d’accessibilité, un fichier JavaScript perdu en cours de chargement : Nginx fermait la connexion HTTP/2 toutes les 1 000 requêtes. La limite est relevée (commit `961f09a`) ; la cause est déduite de l’historique de la CI, elle n’a pas été reproduite en local.
+Exécution du 23/12/2026 dans la CI ([run 51407761892](https://github.com/Mouadx07/cabinet-medical/actions/runs/51407761892)). Les exécutions des commits `3513a89` et `5f30a30` avaient chacune un échec d’accessibilité, un fichier JavaScript perdu en cours de chargement : Nginx fermait la connexion HTTP/2 toutes les 1 000 requêtes. La limite est relevée (commit `6752f04`) ; la cause est déduite de l’historique de la CI, elle n’a pas été reproduite en local.
 
 ### Intégration continue (CA-07)
 
-Chaque push sur `v2` exécute la même porte, plus les analyses de sécurité (gitleaks sur tout l’historique, pip-audit, npm audit, Trivy sur le dépôt et les six images, échec sur toute vulnérabilité haute ou critique), la construction des images Docker et la pile complète avec Playwright. Dernière exécution verte avant ce rapport : [run 51407761892](https://github.com/Mouadx07/cabinet-medical/actions/runs/51407761892) (commit `b533689`), les six jobs réussis, avec les nombres de tests ci-dessus.
+Chaque push sur `main` exécute la même porte, plus les analyses de sécurité (gitleaks sur tout l’historique, pip-audit, npm audit, Trivy sur le dépôt et les six images, échec sur toute vulnérabilité haute ou critique), la construction des images Docker et la pile complète avec Playwright. Dernière exécution verte avant ce rapport : [run 51407761892](https://github.com/Mouadx07/cabinet-medical/actions/runs/51407761892) (commit `829b0a6`), les six jobs réussis, avec les nombres de tests ci-dessus.
 
 ## 2. Critères d’acceptation (cahier §13.1)
 

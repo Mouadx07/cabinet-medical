@@ -114,7 +114,7 @@ ollama pull ministral-3:3b
 make eval-ai MODEL=ministral-3:3b
 ```
 
-Sans Ollama natif, le conteneur optionnel (`docker compose --profile ollama up -d`) utilise `ollama/ollama:0.40.21`, la version de cette évaluation (`ministral-3` demande Ollama 0.13.1 ou plus). Les autres modèles : `make eval-ai MODEL=qwen3.5:4b`, `MODEL=llama3.2:3b`, etc. Les rapports `soap_v1` ont été produits au commit `dc64c09`, avant le passage à `soap_v2`.
+Sans Ollama natif, le conteneur optionnel (`docker compose --profile ollama up -d`) utilise `ollama/ollama:0.40.21`, la version de cette évaluation (`ministral-3` demande Ollama 0.13.1 ou plus). Les autres modèles : `make eval-ai MODEL=qwen3.5:4b`, `MODEL=llama3.2:3b`, etc. Les rapports `soap_v1` ont été produits au commit `1ac9e89`, avant le passage à `soap_v2`.
 
 ## 8. Fichiers
 

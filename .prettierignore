@@ -1,7 +1,6 @@
 # Source-of-truth documents: never reformatted (whitespace-only diffs would hide real changes).
 docs/cahier-des-charges.md
 docs/DECISIONS.md
-the handoff notes
 docs/mockups/
 
 # Generated or vendored.
