@@ -1,3 +1,5 @@
+import socket
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -51,6 +53,19 @@ def _clear_cache() -> None:
     from django.core.cache import cache
 
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def _offline_proxy_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The trusted proxy « nginx » (D-22) exists only inside Docker. Elsewhere its DNS lookup
+    fails, after 2 to 4 s on some hosts, once a minute in whichever test comes first: it broke
+    the < 3 s assertions of the system health (IA-04). It now fails at once, same result."""
+    from common import request_context
+
+    def unknown_host(host: str, port: object) -> None:
+        raise socket.gaierror(f"tests are offline: {host}")
+
+    monkeypatch.setattr(request_context, "socket", SimpleNamespace(getaddrinfo=unknown_host))
 
 
 @pytest.fixture(autouse=True)
