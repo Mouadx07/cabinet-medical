@@ -163,7 +163,7 @@ def seed_staff(password: str, report: SeedReport) -> dict[str, User]:
             values={
                 "first_name": first_name,
                 "last_name": last_name,
-                "role": role,
+                "roles": [role],
                 "phone": phone,
                 "is_active": True,
                 "must_change_password": False,

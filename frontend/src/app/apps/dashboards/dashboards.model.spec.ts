@@ -9,6 +9,7 @@ import {
   breakdownRows,
   customPeriodValidator,
   dashboardOf,
+  dashboardsOf,
   exportFileName,
   filtersFromUrl,
   filtersToUrl,
@@ -27,11 +28,20 @@ import {
 
 describe('dashboards model (EF-52 → EF-56)', () => {
   it('test_us12_one_dashboard_per_role_and_none_for_the_admin', () => {
-    expect(dashboardOf('SECRETAIRE')).toBe('secretary');
-    expect(dashboardOf('MEDECIN')).toBe('doctor');
-    expect(dashboardOf('RESPONSABLE')).toBe('manager');
-    expect(dashboardOf('ADMIN')).toBeNull();
+    expect(dashboardOf(['SECRETAIRE'])).toBe('secretary');
+    expect(dashboardOf(['MEDECIN'])).toBe('doctor');
+    expect(dashboardOf(['RESPONSABLE'])).toBe('manager');
+    expect(dashboardOf(['ADMIN'])).toBeNull();
     expect(dashboardOf(undefined)).toBeNull();
+  });
+
+  it('test_d69_several_roles_choose_between_their_dashboards_first_role_by_default', () => {
+    expect(dashboardsOf(['MEDECIN', 'RESPONSABLE'])).toEqual(['doctor', 'manager']);
+    expect(dashboardOf(['MEDECIN', 'RESPONSABLE'])).toBe('doctor');
+    expect(dashboardOf(['MEDECIN', 'RESPONSABLE'], 'manager')).toBe('manager');
+    // Hand-edited URL: a dashboard the account does not have is ignored.
+    expect(dashboardOf(['MEDECIN', 'RESPONSABLE'], 'secretary')).toBe('doctor');
+    expect(dashboardOf(['MEDECIN'], 'manager')).toBe('doctor');
   });
 
   it('test_ef54_filters_read_from_the_url_drop_malformed_values', () => {

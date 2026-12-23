@@ -340,7 +340,7 @@ export class AgendaPage implements HasUnsavedChanges {
   );
   /** Its own signal, so a change of view or day alone does not reload twice. */
   private readonly doctor = computed(() => this.view().doctor);
-  protected readonly forecastAllowed = computed(() => canSeeForecast(this.user()?.role));
+  protected readonly forecastAllowed = computed(() => canSeeForecast(this.user()?.roles));
   /** EF-74, D-68: ignored in a shared URL when the role has no forecast (the API refuses it). */
   protected readonly risk = computed<RiskFilter>(() =>
     this.forecastAllowed() ? this.view().risk : '',

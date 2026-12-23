@@ -35,11 +35,11 @@ def test_d14_last_active_admin_role_cannot_change():
     last_admin = UserFactory.create(role=Role.ADMIN)
 
     with pytest.raises(BusinessRuleError) as raised:
-        services.change_role(actor, last_admin, 1, Role.MEDECIN)
+        services.change_roles(actor, last_admin, 1, [Role.MEDECIN])
 
     assert raised.value.get_codes() == "last_active_admin"
     last_admin.refresh_from_db()
-    assert last_admin.role == Role.ADMIN
+    assert last_admin.roles == [Role.ADMIN]
 
 
 def test_d14_inactive_admins_do_not_count_as_remaining_admins():
@@ -73,6 +73,6 @@ def test_ef10_same_role_records_no_change_event():
     actor = UserFactory.create(role=Role.ADMIN)
     doctor = UserFactory.create(role=Role.MEDECIN)
 
-    services.change_role(actor, doctor, 1, Role.MEDECIN)
+    services.change_roles(actor, doctor, 1, [Role.MEDECIN])
 
     assert not AuditEvent.objects.filter(action=AuditAction.USER_ROLE_CHANGE).exists()

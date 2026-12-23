@@ -21,8 +21,8 @@ from django.db import transaction
 from django.db.models import ForeignObjectRel, Q
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 
-from accounts.models import PasswordHistory, Role, User, normalize_email_address
-from accounts.services import revoke_tokens
+from accounts.models import PasswordHistory, User, normalize_email_address
+from accounts.services import PROTECTED_ROLES, revoke_tokens
 from audit.models import AuditAction
 from common.locking import update_with_version
 
@@ -37,7 +37,7 @@ ACCOUNT_OWNED: tuple[type, ...] = (PasswordHistory, OutstandingToken)
 class PurgeReport:
     deleted: list[str] = field(default_factory=list)
     deactivated: list[str] = field(default_factory=list)
-    #: The last active administrators: deactivating them would leave nobody to administer.
+    #: The last active administrator or Responsable (D-14, D-69): the clinic keeps one of each.
     kept: list[str] = field(default_factory=list)
 
     @property
@@ -73,11 +73,14 @@ def is_referenced(user: User) -> bool:
     return False
 
 
-def _last_active_admin(user: User) -> bool:
-    if user.role != Role.ADMIN:
-        return False
-    others = User.objects.filter(role=Role.ADMIN, is_active=True).exclude(pk=user.pk)
-    return not others.exclude(matching_test_accounts()).exists()
+def _last_active_holder(user: User) -> bool:
+    """Is `user` the last active account, test accounts aside, with a protected role?"""
+    others = User.objects.filter(is_active=True).exclude(pk=user.pk)
+    others = others.exclude(matching_test_accounts())
+    return any(
+        user.has_role(role) and not others.filter(roles__contains=[role]).exists()
+        for role in PROTECTED_ROLES
+    )
 
 
 def purge_test_accounts(emails: Iterable[str] | None = None) -> PurgeReport:
@@ -95,7 +98,7 @@ def purge_test_accounts(emails: Iterable[str] | None = None) -> PurgeReport:
                 report.deleted.append(user.email)
             elif not user.is_active:
                 continue
-            elif _last_active_admin(user):
+            elif _last_active_holder(user):
                 report.kept.append(user.email)
             else:
                 update_with_version(

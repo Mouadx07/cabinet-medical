@@ -34,7 +34,7 @@ export function appGuard(appId: AppId): CanMatchFn {
     if (redirect) {
       return redirect;
     }
-    return canOpenApp(auth.user()?.role, appId) || router.parseUrl('/403');
+    return canOpenApp(auth.user()?.roles, appId) || router.parseUrl('/403');
   };
 }
 

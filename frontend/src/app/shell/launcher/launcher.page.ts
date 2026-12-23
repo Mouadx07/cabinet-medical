@@ -160,8 +160,8 @@ export class LauncherPage {
   protected readonly text = fr.pages.launcher;
   protected readonly query = signal('');
 
-  /** Only the apps the role may open (cahier §9.3, matrix §3.2). */
-  protected readonly apps = computed<readonly AppEntry[]>(() => appsFor(this.auth.user()?.role));
+  /** Only the apps one of the user's roles may open (cahier §9.3, matrix §3.2). */
+  protected readonly apps = computed<readonly AppEntry[]>(() => appsFor(this.auth.user()?.roles));
   protected readonly visibleApps = computed(() => {
     const query = normalize(this.query());
     return query ? this.apps().filter((app) => normalize(app.label).includes(query)) : this.apps();

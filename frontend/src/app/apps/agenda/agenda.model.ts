@@ -6,6 +6,7 @@ import { AppointmentStatusEnum } from '../../core/api/models/appointment-status-
 import { AvailabilityDay } from '../../core/api/models/availability-day';
 import { Me } from '../../core/api/models/me';
 import { SlotSuggestion } from '../../core/api/models/slot-suggestion';
+import { hasRole } from '../../core/auth/roles';
 import { ApiError } from '../../core/http/api-error';
 import { fr } from '../../i18n/fr';
 import {
@@ -97,15 +98,11 @@ export interface AgendaRights {
   readonly ownDoctorId: string | null;
 }
 
-export function agendaRights(user: Pick<Me, 'id' | 'role'> | null): AgendaRights {
-  switch (user?.role) {
-    case 'SECRETAIRE':
-      return { manage: true, ownDoctorId: null };
-    case 'MEDECIN':
-      return { manage: true, ownDoctorId: user.id };
-    default:
-      return { manage: false, ownDoctorId: null };
-  }
+/** Several roles (D-69): the widest right of any of them. */
+export function agendaRights(user: Pick<Me, 'id' | 'roles'> | null): AgendaRights {
+  if (hasRole(user?.roles, 'SECRETAIRE')) return { manage: true, ownDoctorId: null };
+  if (user && hasRole(user.roles, 'MEDECIN')) return { manage: true, ownDoctorId: user.id };
+  return { manage: false, ownDoctorId: null };
 }
 
 /** D-08: a doctor manages their own agenda only. */

@@ -32,11 +32,14 @@ export function shellProviders(): (Provider | EnvironmentProviders)[] {
   ];
 }
 
-/** Opens a session for `role` through the real login call. */
-export async function signIn(role: RoleEnum, user: Partial<Me> = {}): Promise<AuthService> {
+/** Opens a session for `role` (or several, D-69) through the real login call. */
+export async function signIn(
+  role: RoleEnum | readonly RoleEnum[],
+  user: Partial<Me> = {},
+): Promise<AuthService> {
   const auth = TestBed.inject(AuthService);
   const backend = TestBed.inject(HttpTestingController);
-  const done = auth.login(`${role.toLowerCase()}@medicab.test`, 'motdepasse-de-test');
+  const done = auth.login('compte@medicab.test', 'motdepasse-de-test');
   backend.expectOne('/api/auth/login').flush(sessionFor(role, user));
   await done;
   return auth;

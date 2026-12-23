@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 
 import { RoleEnum } from '../../core/api/models/role-enum';
 import { fr } from '../../i18n/fr';
-import { query } from '../../testing/dom';
+import { buttonByText, query } from '../../testing/dom';
 import { CHART_FACTORY } from '../../ui/charts/chart-engine';
 import { FakeChart, fakeChartFactory } from '../../ui/charts/testing/fake-chart';
 import { SKELETON_DELAY_MS } from '../../ui/states/loading';
@@ -33,7 +33,10 @@ describe('ActivityDashboardPage (EF-52 → EF-55, US-12)', () => {
     vi.unstubAllGlobals();
   });
 
-  async function open(role: RoleEnum, inputs: Record<string, unknown> = {}): Promise<void> {
+  async function open(
+    role: RoleEnum | readonly RoleEnum[],
+    inputs: Record<string, unknown> = {},
+  ): Promise<void> {
     charts = [];
     TestBed.configureTestingModule({
       providers: [{ provide: CHART_FACTORY, useValue: fakeChartFactory(charts) }],
@@ -109,6 +112,51 @@ describe('ActivityDashboardPage (EF-52 → EF-55, US-12)', () => {
     expect(page.root.querySelector('mc-graph-view')).toBeNull();
     // The doctor's own dashboard names nobody.
     expect(page.text('[data-testid="dashboard-scope"]')).not.toContain('Bennani');
+  });
+
+  it('test_d69_one_role_has_no_dashboard_choice', async () => {
+    await open('MEDECIN', { dashboard: 'manager' });
+    const request = page.backend.expectOne((r) => r.url === ACTIVITY_URL);
+    expect(request.request.params.has('dashboard')).toBe(false);
+    request.flush(aDoctorBoard());
+    await page.done();
+    expect(page.root.querySelector('[data-testid="dashboard-kinds"]')).toBeNull();
+  });
+
+  it('test_d69_several_roles_choose_their_dashboard_first_role_by_default', async () => {
+    await open(['MEDECIN', 'RESPONSABLE']);
+    const request = page.backend.expectOne((r) => r.url === ACTIVITY_URL);
+    expect(request.request.params.get('dashboard')).toBe('doctor');
+    request.flush(aDoctorBoard());
+    await page.done();
+    expect(page.text('[data-testid="dashboard-title"]')).toBe(text.titles.doctor);
+
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const chips = query(page.root, '[data-testid="dashboard-kinds"]');
+    buttonByText(chips, text.titles.manager).click();
+    expect(navigate).toHaveBeenLastCalledWith(['/apps/dashboards'], {
+      queryParams: { period: null, start: null, end: null, doctor: null, dashboard: 'manager' },
+    });
+  });
+
+  it('test_d69_dashboard_of_the_url_is_asked_to_the_api', async () => {
+    await open(['MEDECIN', 'RESPONSABLE'], { dashboard: 'manager', period: 'month' });
+    const request = page.backend.expectOne((r) => r.url === ACTIVITY_URL);
+    expect(request.request.params.get('dashboard')).toBe('manager');
+    expect(request.request.params.get('period')).toBe('month');
+    flushDoctors();
+    request.flush(aManagerBoard());
+    await page.done();
+    expect(page.text('[data-testid="dashboard-title"]')).toBe(text.titles.manager);
+    expect(page.root.querySelector('[data-testid="dashboard-export"]')).not.toBeNull();
+
+    // Back to the default dashboard: its name is not written in the URL.
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const chips = query(page.root, '[data-testid="dashboard-kinds"]');
+    buttonByText(chips, text.titles.doctor).click();
+    expect(navigate).toHaveBeenLastCalledWith(['/apps/dashboards'], {
+      queryParams: { period: 'month', start: null, end: null, doctor: null },
+    });
   });
 
   it('test_ef53_period_filter_goes_to_the_url', async () => {

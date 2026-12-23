@@ -3,7 +3,7 @@
 
 
 /**
- * Administrative fields only. The role and the status have their own actions.
+ * Administrative fields only. The roles and the status have their own actions.
  */
 export interface PatchedUserUpdateRequest {
   email?: string;

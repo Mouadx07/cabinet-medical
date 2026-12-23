@@ -9,7 +9,7 @@ export function aUser(overrides: Partial<User> = {}): User {
     last_name: 'Tazi',
     full_name: 'Karim Tazi',
     phone: '0612345678',
-    role: 'MEDECIN',
+    roles: ['MEDECIN'],
     status: 'active',
     is_active: true,
     locked_until: null,

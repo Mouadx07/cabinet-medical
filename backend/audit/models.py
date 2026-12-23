@@ -73,7 +73,8 @@ class AuditEvent(models.Model):
         related_name="+",
         verbose_name="acteur",
     )
-    actor_role = models.CharField("rôle", max_length=11, blank=True)
+    # Every role the actor held, joined with « + » (D-69): « MEDECIN+RESPONSABLE ».
+    actor_role = models.CharField("rôle", max_length=64, blank=True)
     action = models.CharField("action", max_length=32, choices=AuditAction.choices)
     resource_type = models.CharField("type de ressource", max_length=64, blank=True)
     resource_id = models.CharField("identifiant de ressource", max_length=64, blank=True)

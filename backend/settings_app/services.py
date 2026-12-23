@@ -133,7 +133,7 @@ def update_week(actor: User, days: list[dict[str, Any]]) -> list[OpeningHours]:
 
 
 def _check_doctor(doctor: User | None) -> None:
-    if doctor is not None and doctor.role != Role.MEDECIN:
+    if doctor is not None and not doctor.has_role(Role.MEDECIN):
         raise BusinessRuleError("not_a_doctor", NOT_A_DOCTOR, fields={"doctor": [NOT_A_DOCTOR]})
 
 
@@ -228,7 +228,7 @@ def update_rule(
 
 def doctors() -> Any:
     return (
-        User.objects.filter(role=Role.MEDECIN)
+        User.objects.filter(roles__contains=[Role.MEDECIN])
         .select_related("doctor_profile")
         .order_by("last_name", "first_name", "email")
     )

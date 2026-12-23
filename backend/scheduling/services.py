@@ -192,7 +192,7 @@ def _slot_refused(
 
 
 def _check_doctor(doctor: User) -> None:
-    if doctor.role != Role.MEDECIN or not doctor.is_active:
+    if not doctor.has_role(Role.MEDECIN) or not doctor.is_active:
         raise BusinessRuleError("invalid_doctor", BAD_DOCTOR, fields={"doctor": [BAD_DOCTOR]})
 
 

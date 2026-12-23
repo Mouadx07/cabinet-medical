@@ -141,6 +141,26 @@ def test_d10_whitelist_does_not_apply_to_other_roles(role):
     assert set(data) == {"id", "first_name", "last_name", "file_number", "phone"}
 
 
+@pytest.mark.django_db
+@pytest.mark.parametrize("other", [Role.MEDECIN, Role.SECRETAIRE])
+def test_d69_d10_whitelist_is_lifted_by_a_second_role_outside_it(other):
+    manager = UserFactory.create(roles=[other, Role.RESPONSABLE])
+
+    data = EmbeddedPersonSerializer(PersonFactory.create(), context=_context(manager)).data
+
+    assert set(data) == {"id", "first_name", "last_name", "file_number", "phone"}
+
+
+@pytest.mark.django_db
+def test_d69_rg30_clinical_fields_follow_the_doctor_role_only():
+    memo = MemoFactory.create()
+    doctor = UserFactory.create(roles=[Role.MEDECIN, Role.RESPONSABLE])
+    secretary = UserFactory.create(roles=[Role.SECRETAIRE, Role.RESPONSABLE])
+
+    assert "diagnosis" in MemoSerializer(memo, context=_context(doctor)).data
+    assert "diagnosis" not in MemoSerializer(memo, context=_context(secretary)).data
+
+
 # --- Registry guards (D-11) -------------------------------------------------------------------
 
 

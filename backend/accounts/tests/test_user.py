@@ -26,11 +26,13 @@ def test_d32_user_inherits_base_model_fields():
 
 @pytest.mark.django_db
 def test_d32_email_is_normalized_and_unique_case_insensitive():
-    user = User.objects.create_user(" Karim.Alaoui@Medicab.TEST ", TEST_PASSWORD, role=Role.MEDECIN)
+    user = User.objects.create_user(
+        " Karim.Alaoui@Medicab.TEST ", TEST_PASSWORD, roles=[Role.MEDECIN]
+    )
 
     assert user.email == "karim.alaoui@medicab.test"
     with pytest.raises(IntegrityError), transaction.atomic():
-        User.objects.create_user("KARIM.ALAOUI@medicab.test", TEST_PASSWORD, role=Role.MEDECIN)
+        User.objects.create_user("KARIM.ALAOUI@medicab.test", TEST_PASSWORD, roles=[Role.MEDECIN])
 
 
 @pytest.mark.django_db

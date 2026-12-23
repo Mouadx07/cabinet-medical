@@ -611,19 +611,19 @@ export class InvoiceFormPage implements HasUnsavedChanges {
   protected readonly pdf = signal<PdfRequest | null>(null);
   private readonly newPatientName = signal<string | null>(null);
 
-  private readonly role = computed(() => this.auth.user()?.role);
+  private readonly roles = computed(() => this.auth.user()?.roles);
   protected readonly isNew = computed(() => this.id() === 'nouvelle');
   protected readonly isDraft = computed(() => {
     const invoice = this.invoice();
     return this.isNew() || (invoice?.status === 'draft' && !invoice.is_archived);
   });
-  protected readonly canOpenPatients = computed(() => canOpenApp(this.role(), 'patients'));
-  protected readonly editable = computed(() => canManageBilling(this.role()) && this.isDraft());
+  protected readonly canOpenPatients = computed(() => canOpenApp(this.roles(), 'patients'));
+  protected readonly editable = computed(() => canManageBilling(this.roles()) && this.isDraft());
   protected readonly canIssue = computed(() => !this.isNew() && this.editable());
   protected readonly canPay = computed(() => {
     const invoice = this.invoice();
     return (
-      canManageBilling(this.role()) &&
+      canManageBilling(this.roles()) &&
       !!invoice?.number &&
       invoice.status !== 'cancelled' &&
       (toCents(invoice.remaining) ?? 0) > 0
@@ -632,7 +632,7 @@ export class InvoiceFormPage implements HasUnsavedChanges {
   protected readonly canCredit = computed(() => {
     const invoice = this.invoice();
     return (
-      canIssueCreditNote(this.role()) &&
+      canIssueCreditNote(this.roles()) &&
       !!invoice?.number &&
       (toCents(creditable(invoice)) ?? 0) > 0
     );
@@ -641,7 +641,10 @@ export class InvoiceFormPage implements HasUnsavedChanges {
   protected readonly canSimulate = computed(() => {
     const invoice = this.invoice();
     return (
-      canManageBilling(this.role()) && !!invoice && !invoice.is_archived && invoice.lines.length > 0
+      canManageBilling(this.roles()) &&
+      !!invoice &&
+      !invoice.is_archived &&
+      invoice.lines.length > 0
     );
   });
   protected readonly steps = computed(() => statusSteps(this.invoice()?.status ?? 'draft'));
@@ -655,7 +658,7 @@ export class InvoiceFormPage implements HasUnsavedChanges {
     const invoice = this.invoice();
     if (invoice?.is_archived) return text.form.archivedBanner;
     if (invoice?.number) return text.form.readOnly;
-    if (!canManageBilling(this.role()) && !this.isNew()) return text.form.readOnlyRole;
+    if (!canManageBilling(this.roles()) && !this.isNew()) return text.form.readOnlyRole;
     return null;
   });
 

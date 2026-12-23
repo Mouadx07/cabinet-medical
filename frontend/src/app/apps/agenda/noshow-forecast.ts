@@ -4,7 +4,7 @@ import { LucideRotateCw } from '@lucide/angular';
 import { Api, PredictionsNoshow$Params, predictionsNoshow } from '../../core/api';
 import { Appointment } from '../../core/api/models/appointment';
 import { NoShowForecastItem } from '../../core/api/models/no-show-forecast-item';
-import { RoleEnum } from '../../core/api/models/role-enum';
+import { HeldRoles, hasRole } from '../../core/auth/roles';
 import { asApiError } from '../../core/http/api-error';
 import { silentErrors } from '../../core/http/http-context';
 import { fr } from '../../i18n/fr';
@@ -20,8 +20,8 @@ export type ForecastState = 'idle' | 'loading' | 'unavailable' | 'error' | 'read
 export type AppointmentRisk = RiskForecast | 'pending';
 
 /** EF-74, D-65 (6): the Médecin and the Secrétaire see the forecast per appointment. */
-export function canSeeForecast(role: RoleEnum | null | undefined): boolean {
-  return role === 'MEDECIN' || role === 'SECRETAIRE';
+export function canSeeForecast(roles: HeldRoles): boolean {
+  return hasRole(roles, 'MEDECIN', 'SECRETAIRE');
 }
 
 /** Only Planifié and Confirmé appointments get a forecast (the API's own rule). */

@@ -86,12 +86,12 @@ def appointments_today_card(user: User) -> CardValue:
     today = Appointment.objects.filter(start__gte=start, start__lt=end).exclude(
         status=AppointmentStatus.CANCELLED
     )
-    if user.role == Role.MEDECIN:
+    if user.has_role(Role.MEDECIN):
         today = today.filter(doctor=user)
     count = today.count()
     if not count:
         return CardValue("0", "Aucun rendez-vous aujourd’hui")
-    if user.role != Role.MEDECIN:
+    if not user.has_role(Role.MEDECIN):
         to_confirm = today.filter(status=AppointmentStatus.SCHEDULED).count()
         detail = f"{to_confirm} encore à confirmer" if to_confirm else "Tous confirmés"
         return CardValue(str(count), detail)
@@ -133,7 +133,7 @@ def _waiting_today(user: User) -> Any:
     waiting = Appointment.objects.filter(
         start__gte=start, start__lt=end, status=AppointmentStatus.ARRIVED
     )
-    if user.role == Role.MEDECIN:
+    if user.has_role(Role.MEDECIN):
         waiting = waiting.filter(doctor=user)
     return waiting
 
@@ -321,7 +321,8 @@ CARDS: dict[str, Card] = {
     )
 }
 
-# The 3 cards of each role, in display order (docs/ui-identity.md §4, cahier §9.3).
+# The 3 cards of each role, in display order (docs/ui-identity.md §4, cahier §9.3). An account
+# with several roles sees those of its first one (`User.main_role`, D-69).
 HOME_CARDS: dict[str, tuple[str, ...]] = {
     Role.MEDECIN: ("appointments_today", "waiting_room", "drafts_to_finalize"),
     Role.SECRETAIRE: ("appointments_today", "waiting_room", "to_invoice"),
@@ -362,7 +363,7 @@ def _allowed(user: User, action: str) -> bool:
 
 def home_cards(user: User) -> list[dict[str, Any]]:
     cards = []
-    for key in HOME_CARDS.get(user.role, ()):
+    for key in HOME_CARDS[user.main_role]:
         card = CARDS[key]
         if not _allowed(user, card.action):
             continue
@@ -381,7 +382,7 @@ def home_cards(user: User) -> list[dict[str, Any]]:
 def notifications(user: User) -> dict[str, Any]:
     items = []
     for notice in NOTICES:
-        if user.role not in notice.roles or not _allowed(user, notice.action):
+        if notice.roles.isdisjoint(user.roles) or not _allowed(user, notice.action):
             continue
         count = notice.count(user)
         if count:
@@ -400,6 +401,7 @@ class DashboardQuery:
     start: date | None = None
     end: date | None = None
     doctor: UUID | None = None  # read by the manager's dashboard only
+    dashboard: str | None = None  # one of `DASHBOARD_ROLES`; None: the one of the main role
 
 
 DOCTOR_UNKNOWN = "Ce médecin est introuvable."
@@ -415,7 +417,7 @@ def _chosen_doctor(query: DashboardQuery) -> User | None:
     """The doctor of the manager's filter (EF-54); 400 when the id is not a doctor's."""
     if query.doctor is None:
         return None
-    doctor = User.objects.filter(pk=query.doctor, role=Role.MEDECIN).first()
+    doctor = User.objects.filter(pk=query.doctor, roles__contains=[Role.MEDECIN]).first()
     if doctor is None:
         raise ValidationError({"doctor": [DOCTOR_UNKNOWN]})
     return doctor
@@ -554,9 +556,18 @@ ACTIVITY_DASHBOARDS: dict[str, Callable[[User, DashboardQuery], dict[str, Any]]]
 }
 
 
+# The `dashboard` parameter: an account with several roles has one dashboard per role (D-69).
+DASHBOARD_ROLES: dict[str, Role] = {
+    "secretary": Role.SECRETAIRE,
+    "doctor": Role.MEDECIN,
+    "manager": Role.RESPONSABLE,
+}
+
+
 def activity_dashboard(user: User, query: DashboardQuery) -> dict[str, Any]:
-    build = ACTIVITY_DASHBOARDS.get(user.role)
-    if build is None:
+    role = DASHBOARD_ROLES[query.dashboard] if query.dashboard else user.main_role
+    build = ACTIVITY_DASHBOARDS.get(role)
+    if build is None or not user.has_role(role):
         raise PermissionDenied()
     return build(user, query)
 

@@ -141,8 +141,12 @@ export const AUDIT_RESULT_STATUSES: Readonly<Record<AuditResultEnum, StatusOptio
   rejected: { label: text.results.rejected, tone: 'warning' },
 };
 
-export const roleLabel = (role: string): string =>
-  role in fr.shell.roles ? fr.shell.roles[role as RoleEnum] : role;
+/** « MEDECIN+RESPONSABLE », every role the actor held (D-69), in French. */
+export const actorRoleLabel = (actorRole: string): string =>
+  actorRole
+    .split('+')
+    .map((role) => (role in fr.shell.roles ? fr.shell.roles[role as RoleEnum] : role))
+    .join(' + ');
 
 /** « Patient · 3f2a… » with the label of the resource type when the API gave one. */
 export function resourceText(
@@ -179,7 +183,7 @@ export function auditColumns(
       key: 'actor_role',
       label: text.columns.role,
       muted: true,
-      value: (event) => (event.actor_role ? roleLabel(event.actor_role) : ''),
+      value: (event) => actorRoleLabel(event.actor_role ?? ''),
     },
     { key: 'action', label: text.columns.action, value: (event) => event.action_label },
     {

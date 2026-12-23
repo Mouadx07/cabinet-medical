@@ -44,6 +44,7 @@ import { PatientCreateRequest } from '../../core/api/models/patient-create-reque
 import { SexEnum } from '../../core/api/models/sex-enum';
 import { VersionRequest } from '../../core/api/models/version-request';
 import { AuthService } from '../../core/auth/auth.service';
+import { hasRole } from '../../core/auth/roles';
 import { asApiError } from '../../core/http/api-error';
 import { silentErrors } from '../../core/http/http-context';
 import { NotificationService } from '../../core/notifications/notification.service';
@@ -797,10 +798,10 @@ export class PatientFormPage implements HasUnsavedChanges {
   });
   protected readonly avatar = computed(() => initials(this.recordName()));
   /** Clinical tabs, allergies and export are the doctor's (RG-30, D-11, D-15). */
-  protected readonly isDoctor = computed(() => this.auth.user()?.role === 'MEDECIN');
+  protected readonly isDoctor = computed(() => hasRole(this.auth.user()?.roles, 'MEDECIN'));
   /** « Factures » tab: roles that see invoices (billing.view, D-50, D-54). */
   protected readonly seesInvoices = computed(() => typeof this.record()?.balance_due === 'string');
-  protected readonly canInvoice = computed(() => canManageBilling(this.auth.user()?.role));
+  protected readonly canInvoice = computed(() => canManageBilling(this.auth.user()?.roles));
   protected readonly coverageChips = computed(() => {
     const patient = this.record();
     if (!patient) return [];

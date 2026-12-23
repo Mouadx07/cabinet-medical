@@ -22,6 +22,7 @@ import {
 import { AgendaDoctor } from '../../core/api/models/agenda-doctor';
 import { Appointment } from '../../core/api/models/appointment';
 import { AuthService } from '../../core/auth/auth.service';
+import { hasRole } from '../../core/auth/roles';
 import { canManageBilling } from '../billing/billing.model';
 import { ApiError, asApiError } from '../../core/http/api-error';
 import { silentErrors } from '../../core/http/http-context';
@@ -272,9 +273,9 @@ export class WaitingRoomPage {
   protected readonly cardId = (appointment: Appointment): string => appointment.id;
   protected readonly cardLabel = patientName;
 
-  protected readonly isDoctor = computed(() => this.auth.user()?.role === 'MEDECIN');
+  protected readonly isDoctor = computed(() => hasRole(this.auth.user()?.roles, 'MEDECIN'));
   /** « Créer une facture » (billing.manage, §3.2): the « Terminé » card's action. */
-  private readonly canInvoice = computed(() => canManageBilling(this.auth.user()?.role));
+  private readonly canInvoice = computed(() => canManageBilling(this.auth.user()?.roles));
   private readonly params = toSignal(this.route.queryParamMap, {
     initialValue: this.route.snapshot.queryParamMap,
   });
@@ -425,7 +426,7 @@ export class WaitingRoomPage {
   }
 
   private loadForecasts(): void {
-    if (!canSeeForecast(this.auth.user()?.role) || !this.appointments().some(isForecastable)) {
+    if (!canSeeForecast(this.auth.user()?.roles) || !this.appointments().some(isForecastable)) {
       this.forecasts.clear();
       return;
     }

@@ -82,7 +82,7 @@ Solutions marocaines à étudier pour le benchmark (livrable L-02) : KABINET, Do
 
 ## 3. Acteurs et droits d’accès
 
-Quatre rôles utilisent l’application, chaque compte a exactement un rôle, et seul le médecin voit les données cliniques. Chaque case de la matrice ci-dessous est vérifiée côté serveur et couverte par un test API (positif ou négatif).
+Quatre rôles utilisent l’application, chaque compte a un rôle ou une combinaison autorisée (§3.2), et seul le médecin voit les données cliniques. Chaque case de la matrice ci-dessous est vérifiée côté serveur et couverte par un test API (positif ou négatif).
 
 ### 3.1 Acteurs
 
@@ -90,7 +90,7 @@ Quatre rôles utilisent l’application, chaque compte a exactement un rôle, et
 | --- | --- | --- |
 | Médecin | Praticien du cabinet | Dossier clinique, consultations, ordonnances, certificats, assistant IA, son agenda, encaissement |
 | Secrétaire | Personnel d’accueil | Patients (partie administrative), agenda de tous les médecins, salle d’attente, factures et paiements |
-| Responsable du cabinet | Gérant (souvent le médecin titulaire avec un second compte) | Indicateurs, rapports financiers, tarifs, horaires, avoirs, lecture du journal d’audit |
+| Responsable du cabinet | Gérant (souvent le médecin titulaire, qui peut cumuler les deux rôles sur le même compte) | Indicateurs, rapports financiers, tarifs, horaires, avoirs, lecture du journal d’audit |
 | Administrateur technique | Informaticien | Comptes utilisateurs, paramètres techniques, santé du système, journal d’audit ; aucun accès aux données patients |
 
 ### 3.2 Matrice des permissions
@@ -122,6 +122,8 @@ Quatre rôles utilisent l’application, chaque compte a exactement un rôle, et
 | Lire le journal d’audit | Non | Non | Lecture | Lecture |
 | Exporter le dossier d’un patient (droit d’accès, loi 09-08) | Oui | Non | Non | Non |
 
+**Rôles cumulés (D-69) :** un compte peut être à la fois Médecin et Responsable, ou Secrétaire et Responsable ; aucun autre cumul n’est possible, et l’Administrateur technique est toujours seul. Une action est autorisée dès qu’un des rôles du compte l’autorise ; « Auteur » et « son agenda » restent vérifiés sur l’élément lui-même.
+
 ### 3.3 Principes
 
 - Moindre privilège : un rôle n’a que les droits listés ci-dessus.
@@ -131,7 +133,8 @@ Quatre rôles utilisent l’application, chaque compte a exactement un rôle, et
 - Le motif d’un rendez-vous est administratif (« Contrôle », « Suivi tension ») et visible de ceux qui voient l’agenda ; aucun détail médical n’y est saisi.
 - Le profil médecin (INPE, signature, cachet) est géré par le Responsable ; l’administrateur gère uniquement les comptes.
 - Un compte désactivé perd l’accès immédiatement : ses jetons sont révoqués.
-- Un administrateur ne peut ni désactiver son propre compte, ni désactiver le dernier administrateur actif, ni changer son rôle.
+- Un administrateur ne peut ni désactiver son propre compte, ni désactiver le dernier administrateur actif, ni changer ses propres rôles.
+- Le cabinet garde toujours au moins un Responsable et un administrateur actifs : le dernier ne peut être ni désactivé ni privé de ce rôle.
 
 ## 4. Périmètre fonctionnel priorisé
 
@@ -210,7 +213,7 @@ Chaque exigence a un critère de validation qu’une autre équipe peut vérifie
 | --- | --- | --- |
 | EF-08 | Création de compte par l’administrateur | E-mail unique ; mot de passe provisoire à changer obligatoirement à la première connexion |
 | EF-09 | Désactivation | Effet immédiat, y compris sur une session ouverte (RG-02) |
-| EF-10 | Changement de rôle | Appliqué dès la requête suivante ; audité avec l’ancien et le nouveau rôle |
+| EF-10 | Changement des rôles | Appliqué dès la requête suivante ; sessions de l’utilisateur révoquées ; audité avec les anciens et les nouveaux rôles |
 | EF-11 | Liste des comptes | Recherche par nom ou e-mail, filtres rôle et statut |
 
 ### 5.3 Patients (M-03)
@@ -353,7 +356,7 @@ Ces 30 règles décident de ce que le système accepte ou refuse ; chacune est a
 | RG-01 | 5 échecs de connexion consécutifs en 15 min verrouillent le compte 15 min ; l’administrateur peut le déverrouiller. |
 | RG-02 | Un compte désactivé ne peut plus se connecter et tous ses jetons sont révoqués ; son historique est conservé. |
 | RG-03 | Mot de passe : 12 caractères minimum, absent de la liste des mots de passe courants, différent des 3 précédents ; haché avec Argon2. |
-| RG-04 | Un administrateur ne peut ni se désactiver lui-même ni désactiver le dernier administrateur actif. |
+| RG-04 | Un administrateur ne peut ni se désactiver lui-même ni désactiver le dernier administrateur actif ou le dernier Responsable actif, ni leur retirer ce rôle. |
 
 ### 6.2 Patients
 
@@ -719,7 +722,7 @@ Champs communs à toutes les entités métier : `id` (UUID), `created_at`, `upda
 
 | Entité | Attributs principaux | Contraintes |
 | --- | --- | --- |
-| Utilisateur | e-mail, nom, prénom, téléphone, rôle, actif, mot de passe à changer, secret TOTP chiffré (Lot 3), échecs de connexion, verrouillé jusqu’à | E-mail unique ; rôle parmi 4 valeurs |
+| Utilisateur | e-mail, nom, prénom, téléphone, rôles, actif, mot de passe à changer, secret TOTP chiffré (Lot 3), échecs de connexion, verrouillé jusqu’à | E-mail unique ; un ou deux rôles parmi 4, combinaisons autorisées seulement (§3.2) |
 | Profil médecin | utilisateur (médecin), INPE, signature, cachet | Un par médecin ; géré par le Responsable (EF-62) |
 | Historique des mots de passe | utilisateur, empreinte, date | 3 dernières conservées (RG-03) |
 | Note interne | auteur, ressource (type, id), texte, date | Notes administratives du chatter ; ajout seul |

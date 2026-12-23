@@ -4,7 +4,7 @@ GET  /api/users                     list, search, filters (EF-11)
 POST /api/users                     create with a temporary password (EF-08, D-39)
 GET  /api/users/<id>                one account
 PATCH /api/users/<id>               e-mail, names, phone (version-checked)
-POST /api/users/<id>/role           change the role (EF-10)
+POST /api/users/<id>/roles          change the roles (EF-10, D-69)
 POST /api/users/<id>/deactivate     deactivate and revoke tokens (EF-09, RG-02)
 POST /api/users/<id>/reactivate     undo a deactivation (D-40)
 POST /api/users/<id>/unlock         end a lockout (RG-01)
@@ -23,7 +23,7 @@ from accounts import services
 from accounts.filters import UserFilter
 from accounts.models import User
 from accounts.serializers import (
-    RoleChangeSerializer,
+    RolesChangeSerializer,
     UserCreateSerializer,
     UserSerializer,
     UserUpdateSerializer,
@@ -67,7 +67,7 @@ class UserViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
         "retrieve": MANAGE,
         "create": MANAGE,
         "partial_update": MANAGE,
-        "change_role": MANAGE,
+        "change_roles": MANAGE,
         "deactivate": MANAGE,
         "reactivate": MANAGE,
         "unlock": MANAGE,
@@ -112,23 +112,24 @@ class UserViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Gen
         return self._respond(services.update_user(request.user, user, version, **data))  # type: ignore[arg-type]
 
     @_status_action(
-        "Changer le rôle (EF-10)",
-        "Appliqué dès la requête suivante, audité avec l’ancien et le nouveau rôle. "
-        "Refusé pour son propre compte et pour le dernier administrateur actif (D-14).",
-        RoleChangeSerializer,
+        "Changer les rôles (EF-10)",
+        "Appliqué dès la requête suivante, audité avec les anciens et les nouveaux rôles ; les "
+        "jetons de rafraîchissement sont révoqués (D-69). Refusé pour son propre compte, et si "
+        "le cabinet perdait son dernier administrateur ou Responsable actif (D-14, D-69).",
+        RolesChangeSerializer,
     )
-    @action(detail=True, methods=["post"], url_path="role")
-    def change_role(self, request: Request, pk: Any = None) -> Response:
+    @action(detail=True, methods=["post"], url_path="roles")
+    def change_roles(self, request: Request, pk: Any = None) -> Response:
         user = self.get_object()
-        data = self._payload(RoleChangeSerializer)
+        data = self._payload(RolesChangeSerializer)
         return self._respond(
-            services.change_role(request.user, user, data["version"], data["role"])  # type: ignore[arg-type]
+            services.change_roles(request.user, user, data["version"], data["roles"])  # type: ignore[arg-type]
         )
 
     @_status_action(
         "Désactiver un compte (EF-09)",
         "Effet immédiat : les jetons sont révoqués (RG-02). Refusé pour son propre compte et "
-        "pour le dernier administrateur actif (RG-04, D-14).",
+        "pour le dernier administrateur ou Responsable actif (RG-04, D-14, D-69).",
     )
     @action(detail=True, methods=["post"])
     def deactivate(self, request: Request, pk: Any = None) -> Response:

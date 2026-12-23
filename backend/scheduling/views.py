@@ -401,6 +401,6 @@ class AgendaDoctorListView(generics.ListAPIView[User]):
     filterset_class = None
 
     def get_queryset(self) -> QuerySet[User]:
-        return User.objects.filter(role=Role.MEDECIN, is_active=True).order_by(
+        return User.objects.filter(roles__contains=[Role.MEDECIN], is_active=True).order_by(
             "last_name", "first_name", "email"
         )

@@ -24,6 +24,7 @@ from common.renderers import CSVRenderer
 from common.schemas import ErrorSerializer
 from dashboards import search_services, services
 from dashboards.serializers import (
+    ActivityQuerySerializer,
     DashboardQuerySerializer,
     DashboardSerializer,
     HomeSerializer,
@@ -95,8 +96,10 @@ class SearchView(APIView):
         return Response(SearchResultsSerializer(results).data)
 
 
-def _query(request: Request) -> services.DashboardQuery:
-    serializer = DashboardQuerySerializer(data=request.query_params)
+def _query(
+    request: Request, serializer_class: type[DashboardQuerySerializer]
+) -> services.DashboardQuery:
+    serializer = serializer_class(data=request.query_params)
     serializer.is_valid(raise_exception=True)
     data: dict[str, Any] = dict(serializer.validated_data)
     return services.DashboardQuery(**data)
@@ -110,16 +113,20 @@ class ActivityDashboardView(APIView):
         tags=DASHBOARD_TAG,
         summary="Tableau de bord de son activité (EF-52, EF-53, EF-54)",
         description=(
-            "Le tableau du rôle de l’utilisateur : secrétaire (EF-52, aujourd’hui), médecin "
+            "Le tableau du rôle de l’utilisateur (`dashboard` choisit parmi ceux d’un compte à "
+            "plusieurs rôles, D-69) : secrétaire (EF-52, aujourd’hui), médecin "
             "(EF-53, ses consultations sur la période) ou responsable (EF-54, indicateurs du "
             "§5.9 sur la période, filtre par médecin, évolution sur 12 mois). Chaque indicateur "
             "porte sa formule (EF-55). L’administrateur consulte la santé du système (D-02)."
         ),
-        parameters=[DashboardQuerySerializer],
+        parameters=[ActivityQuerySerializer],
         responses={200: DashboardSerializer, **QUERY_ERRORS},
     )
     def get(self, request: Request) -> Response:
-        board = services.activity_dashboard(request.user, _query(request))  # type: ignore[arg-type]
+        board = services.activity_dashboard(
+            request.user,  # type: ignore[arg-type]
+            _query(request, ActivityQuerySerializer),
+        )
         return Response(DashboardSerializer(board).data)
 
 
@@ -139,7 +146,10 @@ class ActivityExportView(APIView):
         responses={(200, "text/csv"): OpenApiTypes.BINARY, **QUERY_ERRORS},
     )
     def get(self, request: Request) -> HttpResponse:
-        content, period = services.kpis_csv(request.user, _query(request))  # type: ignore[arg-type]
+        content, period = services.kpis_csv(
+            request.user,  # type: ignore[arg-type]
+            _query(request, DashboardQuerySerializer),
+        )
         response = HttpResponse(content, content_type="text/csv; charset=utf-8")
         name = f"indicateurs-{period.start.isoformat()}-{period.end.isoformat()}.csv"
         response["Content-Disposition"] = f'attachment; filename="{name}"'

@@ -1,11 +1,39 @@
+import { RoleEnum } from '../../core/api/models/role-enum';
+import { ROLE_ENUM } from '../../core/api/models/role-enum-array';
 import { fr } from '../../i18n/fr';
 import { withExclusiveFilters } from '../../ui/control-panel/control-panel.state';
 import { aUser } from './testing/users-fixtures';
-import { USER_FILTERS, actionFor, allowedStatuses, usersListParams } from './users.model';
+import {
+  USER_FILTERS,
+  actionFor,
+  allowedStatuses,
+  blockedRole,
+  sameRoles,
+  usersListParams,
+} from './users.model';
 
 const text = fr.pages.users;
 
 describe('users model', () => {
+  it('test_d69_only_the_allowed_role_sets_can_be_ticked', () => {
+    const { adminAlone, careAndDesk } = text.roleBlocked;
+    const blocked = (chosen: RoleEnum[]) => ROLE_ENUM.map((role) => blockedRole(role, chosen));
+
+    // In the order MEDECIN, SECRETAIRE, RESPONSABLE, ADMIN.
+    expect(blocked([])).toEqual([null, null, null, null]);
+    expect(blocked(['MEDECIN'])).toEqual([null, careAndDesk, null, adminAlone]);
+    expect(blocked(['SECRETAIRE'])).toEqual([careAndDesk, null, null, adminAlone]);
+    expect(blocked(['RESPONSABLE'])).toEqual([null, null, null, adminAlone]);
+    expect(blocked(['ADMIN'])).toEqual([adminAlone, adminAlone, adminAlone, null]);
+    expect(blockedRole('SECRETAIRE', ['MEDECIN', 'RESPONSABLE'])).toBe(careAndDesk);
+  });
+
+  it('test_d69_same_roles_whatever_their_order', () => {
+    expect(sameRoles(['MEDECIN', 'RESPONSABLE'], ['RESPONSABLE', 'MEDECIN'])).toBe(true);
+    expect(sameRoles(['MEDECIN'], ['MEDECIN', 'RESPONSABLE'])).toBe(false);
+    expect(sameRoles(['MEDECIN'], ['SECRETAIRE'])).toBe(false);
+  });
+
   it('test_ef11_maps_facets_to_api_params', () => {
     expect(usersListParams({ search: [], filters: [], page: 1 })).toEqual({ page: 1 });
     expect(

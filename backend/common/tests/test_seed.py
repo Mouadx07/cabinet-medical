@@ -107,8 +107,8 @@ def test_annexe_b_seed_creates_staff_settings_and_200_patients(demo_password: st
     seed()
 
     staff = User.objects.filter(email__in=DEMO_EMAILS)
-    assert sorted(staff.values_list("role", flat=True)) == sorted(
-        [Role.MEDECIN, Role.MEDECIN, Role.SECRETAIRE, Role.RESPONSABLE, Role.ADMIN]
+    assert sorted(staff.values_list("roles", flat=True)) == sorted(
+        [[Role.MEDECIN], [Role.MEDECIN], [Role.SECRETAIRE], [Role.RESPONSABLE], [Role.ADMIN]]
     )
     assert all(user.is_active and not user.must_change_password for user in staff)
     assert Patient.objects.filter(file_number__startswith="P-2025-").count() == PATIENT_COUNT

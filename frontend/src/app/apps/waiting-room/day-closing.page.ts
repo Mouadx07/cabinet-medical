@@ -13,6 +13,7 @@ import { interval } from 'rxjs';
 import { Api, appointmentsDayClosing, appointmentsDayClosingList } from '../../core/api';
 import { Appointment } from '../../core/api/models/appointment';
 import { AuthService } from '../../core/auth/auth.service';
+import { hasRole } from '../../core/auth/roles';
 import { asApiError } from '../../core/http/api-error';
 import { silentErrors } from '../../core/http/http-context';
 import { NotificationService } from '../../core/notifications/notification.service';
@@ -159,7 +160,7 @@ export class DayClosingPage {
     const value = this.params().get('doctor');
     if (value === null) {
       const user = this.auth.user();
-      return user?.role === 'MEDECIN' ? user.id : '';
+      return user && hasRole(user.roles, 'MEDECIN') ? user.id : '';
     }
     return UUID_PATTERN.test(value) ? value : '';
   });

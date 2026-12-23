@@ -60,7 +60,10 @@ describe('LauncherPage', () => {
     backend.verify();
   });
 
-  async function render(role: RoleEnum = 'MEDECIN', home: Home | 'error' = NO_CARDS) {
+  async function render(
+    role: RoleEnum | readonly RoleEnum[] = 'MEDECIN',
+    home: Home | 'error' = NO_CARDS,
+  ) {
     await signIn(role);
     const fixture = TestBed.createComponent(LauncherPage);
     fixture.detectChanges();
@@ -106,6 +109,12 @@ describe('LauncherPage', () => {
       expect(tileIds()).toEqual(expected);
     },
   );
+
+  it('test_d69_a_combined_account_sees_the_union_of_its_roles_apps', async () => {
+    const { tileIds } = await render(['MEDECIN', 'RESPONSABLE']);
+
+    expect(tileIds()).toEqual([...EXPECTED_TILES.MEDECIN, 'audit', 'settings']);
+  });
 
   it.each(Object.keys(EXPECTED_TILES))('test_d03_no_assistant_ia_tile_for_%s', async (role) => {
     const { page } = await render(role as RoleEnum);

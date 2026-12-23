@@ -297,7 +297,7 @@ export type { UsersDeactivateCreate$Params as UsersDeactivateCreate$Params } fro
 export { usersDeactivateCreate as usersDeactivateCreate } from './fn/users/users-deactivate-create';
 export type { UsersReactivateCreate$Params as UsersReactivateCreate$Params } from './fn/users/users-reactivate-create';
 export { usersReactivateCreate as usersReactivateCreate } from './fn/users/users-reactivate-create';
-export type { UsersRoleCreate$Params as UsersRoleCreate$Params } from './fn/users/users-role-create';
-export { usersRoleCreate as usersRoleCreate } from './fn/users/users-role-create';
+export type { UsersRolesCreate$Params as UsersRolesCreate$Params } from './fn/users/users-roles-create';
+export { usersRolesCreate as usersRolesCreate } from './fn/users/users-roles-create';
 export type { UsersUnlockCreate$Params as UsersUnlockCreate$Params } from './fn/users/users-unlock-create';
 export { usersUnlockCreate as usersUnlockCreate } from './fn/users/users-unlock-create';

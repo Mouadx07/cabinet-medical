@@ -8,7 +8,8 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from accounts.models import Role, User
+from accounts.models import Role, User, ordered_roles
+from accounts.services import role_set_error
 from common.validators import validate_moroccan_phone
 
 
@@ -33,7 +34,9 @@ class UserSerializer(serializers.ModelSerializer):
     """An account as the administrator sees it. No password hash, no lockout counter."""
 
     full_name = serializers.CharField(source="get_full_name", read_only=True)
-    role = serializers.ChoiceField(choices=Role.choices, read_only=True)
+    roles = serializers.ListField(
+        child=serializers.ChoiceField(choices=Role.choices), read_only=True
+    )
     status = serializers.SerializerMethodField(help_text="active, locked ou inactive (EF-11)")
 
     class Meta:
@@ -45,7 +48,7 @@ class UserSerializer(serializers.ModelSerializer):
             "last_name",
             "full_name",
             "phone",
-            "role",
+            "roles",
             "is_active",
             "status",
             "locked_until",
@@ -70,10 +73,27 @@ class _IdentityFields(serializers.Serializer):
     )
 
 
+class RolesField(serializers.ListField):
+    """One or more roles; the allowed sets are checked here, before any write (D-69)."""
+
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault(
+            "help_text",
+            "Un rôle, ou Responsable cumulé avec Médecin ou avec Secrétaire (D-69).",
+        )
+        super().__init__(child=serializers.ChoiceField(choices=Role.choices), **kwargs)
+
+    def to_internal_value(self, data: Any) -> list[str]:
+        roles: list[str] = super().to_internal_value(data)
+        if error := role_set_error(roles):
+            raise serializers.ValidationError(error)
+        return ordered_roles(roles)
+
+
 class UserCreateSerializer(_IdentityFields):
     """EF-08: the temporary password is typed by the administrator (D-39), RG-03 applies."""
 
-    role = serializers.ChoiceField(choices=Role.choices)
+    roles = RolesField()
     password = serializers.CharField(
         write_only=True,
         trim_whitespace=False,
@@ -84,7 +104,7 @@ class UserCreateSerializer(_IdentityFields):
 
 
 class UserUpdateSerializer(_IdentityFields):
-    """Administrative fields only. The role and the status have their own actions."""
+    """Administrative fields only. The roles and the status have their own actions."""
 
     version = serializers.IntegerField(min_value=1)
 
@@ -101,5 +121,5 @@ class VersionSerializer(serializers.Serializer):
     version = serializers.IntegerField(min_value=1)
 
 
-class RoleChangeSerializer(VersionSerializer):
-    role = serializers.ChoiceField(choices=Role.choices)
+class RolesChangeSerializer(VersionSerializer):
+    roles = RolesField()

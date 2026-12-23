@@ -1,7 +1,8 @@
 import { Params } from '@angular/router';
 
 import { AppId, fr } from '../../i18n/fr';
-import { RoleEnum, SearchPatientRef, SearchResults } from '../../core/api/models';
+import { SearchPatientRef, SearchResults } from '../../core/api/models';
+import { HeldRoles } from '../../core/auth/roles';
 import { appsFor, canOpenApp } from '../../core/apps/app-registry';
 import { formatDate, formatMoney, formatTime } from '../../ui/format/format';
 import { normalize } from '../launcher/launcher.page';
@@ -50,16 +51,16 @@ export interface PaletteGroup {
   readonly items: readonly PaletteItem[];
 }
 
-/** May this role search patients, appointments or invoices at all? (No: the administrator.) */
-export function canSearchData(role: RoleEnum | null | undefined): boolean {
-  return Object.values(DATA_APPS).some((app) => canOpenApp(role, app));
+/** May this account search patients, appointments or invoices at all? (No: the administrator.) */
+export function canSearchData(roles: HeldRoles): boolean {
+  return Object.values(DATA_APPS).some((app) => canOpenApp(roles, app));
 }
 
-/** The app screens and menus the role may open whose name matches `query` (all if empty). */
-export function screenItems(role: RoleEnum | null | undefined, query: string): PaletteItem[] {
+/** The app screens and menus the account may open whose name matches `query` (all if empty). */
+export function screenItems(roles: HeldRoles, query: string): PaletteItem[] {
   const wanted = normalize(query);
   const items: PaletteItem[] = [];
-  for (const app of appsFor(role)) {
+  for (const app of appsFor(roles)) {
     items.push({
       key: `screen-${app.id}`,
       section: 'screens',

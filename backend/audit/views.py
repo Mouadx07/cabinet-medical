@@ -115,7 +115,7 @@ def resource_label(value: str) -> str:
 class AuditFacetsView(APIView):
     """EF-59: the choices of the « Utilisateur » and « Ressource » filters. The Responsable
     cannot list the accounts (`accounts.manage`), so the log offers them here, without
-    anything but the name and the role."""
+    anything but the name and the roles."""
 
     permission_classes = [HasAction("audit.view")]
 
@@ -129,7 +129,7 @@ class AuditFacetsView(APIView):
             {
                 "id": user.pk,
                 "name": user.get_full_name() or user.email,
-                "role": user.role,
+                "roles": user.roles,
                 "is_active": user.is_active,
             }
             for user in User.objects.order_by("last_name", "first_name", "email")

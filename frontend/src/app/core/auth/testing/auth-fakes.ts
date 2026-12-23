@@ -57,23 +57,25 @@ export class FakeTabSync implements AuthSync {
 let tokenCounter = 0;
 
 export function sessionFor(
-  role: RoleEnum = 'MEDECIN',
+  role: RoleEnum | readonly RoleEnum[] = 'MEDECIN',
   user: Partial<Session['user']> = {},
   accessTtlMs = 15 * 60_000,
 ): Session {
   tokenCounter += 1;
+  const roles = typeof role === 'string' ? [role] : [...role];
+  const slug = roles.join('-').toLowerCase();
   const now = Date.now();
   return {
     access: `access-${tokenCounter}`,
     access_expires_at: new Date(now + accessTtlMs).toISOString(),
     session_expires_at: new Date(now + 12 * 3_600_000).toISOString(),
     user: {
-      id: `user-${role.toLowerCase()}`,
-      email: `${role.toLowerCase()}@medicab.test`,
+      id: `user-${slug}`,
+      email: `${slug}@medicab.test`,
       first_name: 'Salma',
       last_name: 'Bennani',
       full_name: 'Salma Bennani',
-      role,
+      roles,
       must_change_password: false,
       theme: 'light',
       ...user,

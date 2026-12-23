@@ -1528,7 +1528,7 @@ paths:
       description: |-
         EF-59: the choices of the « Utilisateur » and « Ressource » filters. The Responsable
         cannot list the accounts (`accounts.manage`), so the log offers them here, without
-        anything but the name and the role.
+        anything but the name and the roles.
       summary: Choix des filtres du journal d’audit
       tags:
       - audit
@@ -2879,13 +2879,29 @@ paths:
   /api/dashboards/activity:
     get:
       operationId: dashboards_activity
-      description: 'Le tableau du rôle de l’utilisateur : secrétaire (EF-52, aujourd’hui),
+      description: 'Le tableau du rôle de l’utilisateur (`dashboard` choisit parmi
+        ceux d’un compte à plusieurs rôles, D-69) : secrétaire (EF-52, aujourd’hui),
         médecin (EF-53, ses consultations sur la période) ou responsable (EF-54, indicateurs
         du §5.9 sur la période, filtre par médecin, évolution sur 12 mois). Chaque
         indicateur porte sa formule (EF-55). L’administrateur consulte la santé du
         système (D-02).'
       summary: Tableau de bord de son activité (EF-52, EF-53, EF-54)
       parameters:
+      - in: query
+        name: dashboard
+        schema:
+          enum:
+          - secretary
+          - doctor
+          - manager
+          type: string
+          minLength: 1
+        description: |-
+          Tableau demandé, pour un compte à plusieurs rôles (D-69). Par défaut : celui du premier rôle dans l’ordre Médecin, Secrétaire, Responsable. 403 si le compte n’a pas ce rôle.
+
+          * `secretary` - Tableau secrétaire
+          * `doctor` - Tableau médecin
+          * `manager` - Tableau responsable
       - in: query
         name: doctor
         schema:
@@ -7807,7 +7823,6 @@ paths:
         name: role
         schema:
           type: string
-          title: Rôle
           enum:
           - ADMIN
           - MEDECIN
@@ -8001,7 +8016,8 @@ paths:
     post:
       operationId: users_deactivate_create
       description: 'Effet immédiat : les jetons sont révoqués (RG-02). Refusé pour
-        son propre compte et pour le dernier administrateur actif (RG-04, D-14).'
+        son propre compte et pour le dernier administrateur ou Responsable actif (RG-04,
+        D-14, D-69).'
       summary: Désactiver un compte (EF-09)
       parameters:
       - in: path
@@ -8118,13 +8134,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/StaleVersionError'
           description: ''
-  /api/users/{id}/role:
+  /api/users/{id}/roles:
     post:
-      operationId: users_role_create
-      description: Appliqué dès la requête suivante, audité avec l’ancien et le nouveau
-        rôle. Refusé pour son propre compte et pour le dernier administrateur actif
-        (D-14).
-      summary: Changer le rôle (EF-10)
+      operationId: users_roles_create
+      description: Appliqué dès la requête suivante, audité avec les anciens et les
+        nouveaux rôles ; les jetons de rafraîchissement sont révoqués (D-69). Refusé
+        pour son propre compte, et si le cabinet perdait son dernier administrateur
+        ou Responsable actif (D-14, D-69).
+      summary: Changer les rôles (EF-10)
       parameters:
       - in: path
         name: id
@@ -8139,7 +8156,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RoleChangeRequest'
+              $ref: '#/components/schemas/RolesChangeRequest'
         required: true
       security:
       - jwtAuth: []
@@ -9377,15 +9394,17 @@ components:
           format: uuid
         name:
           type: string
-        role:
-          $ref: '#/components/schemas/RoleEnum'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleEnum'
         is_active:
           type: boolean
       required:
       - id
       - is_active
       - name
-      - role
+      - roles
     AuditFacetResource:
       type: object
       properties:
@@ -11432,7 +11451,7 @@ components:
         * `class` - class
     Me:
       type: object
-      description: The connected user, as the frontend needs it (launcher by role,
+      description: The connected user, as the frontend needs it (launcher by roles,
         forced change).
       properties:
         id:
@@ -11455,10 +11474,13 @@ components:
         full_name:
           type: string
           readOnly: true
-        role:
-          allOf:
-          - $ref: '#/components/schemas/RoleEnum'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleEnum'
           readOnly: true
+          description: Un ou plusieurs rôles (D-69), dans l’ordre Médecin, Secrétaire,
+            Responsable
         must_change_password:
           type: boolean
           readOnly: true
@@ -11475,7 +11497,7 @@ components:
       - id
       - last_name
       - must_change_password
-      - role
+      - roles
       - theme
     MedicalRecord:
       type: object
@@ -12951,7 +12973,7 @@ components:
           minItems: 1
     PatchedUserUpdateRequest:
       type: object
-      description: Administrative fields only. The role and the status have their
+      description: Administrative fields only. The roles and the status have their
         own actions.
       properties:
         email:
@@ -13967,18 +13989,6 @@ components:
           nullable: true
           description: 'Consultation de la nouvelle ordonnance (par défaut : celle
             de l’originale).'
-    RoleChangeRequest:
-      type: object
-      description: 'Body of the status actions: the version the client read (RG-26).'
-      properties:
-        version:
-          type: integer
-          minimum: 1
-        role:
-          $ref: '#/components/schemas/RoleEnum'
-      required:
-      - role
-      - version
     RoleEnum:
       enum:
       - MEDECIN
@@ -13991,6 +14001,22 @@ components:
         * `SECRETAIRE` - Secrétaire
         * `RESPONSABLE` - Responsable du cabinet
         * `ADMIN` - Administrateur technique
+    RolesChangeRequest:
+      type: object
+      description: 'Body of the status actions: the version the client read (RG-26).'
+      properties:
+        version:
+          type: integer
+          minimum: 1
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleEnum'
+          description: Un rôle, ou Responsable cumulé avec Médecin ou avec Secrétaire
+            (D-69).
+      required:
+      - roles
+      - version
     SearchAppointment:
       type: object
       properties:
@@ -14584,9 +14610,10 @@ components:
           type: string
           readOnly: true
           title: Téléphone
-        role:
-          allOf:
-          - $ref: '#/components/schemas/RoleEnum'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleEnum'
           readOnly: true
         is_active:
           type: boolean
@@ -14629,7 +14656,7 @@ components:
       - locked_until
       - must_change_password
       - phone
-      - role
+      - roles
       - status
       - updated_at
       - version
@@ -14658,8 +14685,12 @@ components:
             maxLength: 13
           - type: string
             maxLength: 0
-        role:
-          $ref: '#/components/schemas/RoleEnum'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleEnum'
+          description: Un rôle, ou Responsable cumulé avec Médecin ou avec Secrétaire
+            (D-69).
         password:
           type: string
           writeOnly: true
@@ -14672,7 +14703,7 @@ components:
       - first_name
       - last_name
       - password
-      - role
+      - roles
     UserStatusEnum:
       enum:
       - active

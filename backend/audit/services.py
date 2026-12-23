@@ -22,6 +22,8 @@ from audit.models import AuditAction, AuditEvent, AuditResult
 from common.clinical import CLINICAL_FIELDS, clinical_fields_for
 from common.request_context import current_client_ip, current_request_id
 
+ROLE_SEPARATOR = "+"  # `actor_role` of an account with several roles (D-69)
+
 
 class ClinicalContentError(ValueError):
     """Raised when a caller tries to put clinical content in an audit event."""
@@ -66,7 +68,7 @@ def log(
         resource_id = resource_id or resource.pk
     return AuditEvent.objects.create(
         actor=user,
-        actor_role=getattr(user, "role", "") or "",
+        actor_role=ROLE_SEPARATOR.join(user.roles) if user else "",
         action=str(action),
         resource_type=resource_type,
         resource_id="" if resource_id in (None, "") else str(resource_id),

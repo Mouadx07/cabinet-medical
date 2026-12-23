@@ -13,6 +13,7 @@ Views stay thin: every rule lives here.
 """
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -226,6 +227,16 @@ def refresh(raw: str | None) -> Session:
         raise SessionExpired()
 
     with transaction.atomic():
+        # The user first, like a change of roles or a deactivation: whichever comes second
+        # waits, then sees the other's tokens. Otherwise the new token could outlive the
+        # revocation, or the two could deadlock (D-69).
+        user = (
+            User.objects.select_for_update()
+            .filter(pk=token.get(jwt_settings.USER_ID_CLAIM))
+            .first()
+        )
+        if user is None or not user.is_active:  # RG-02
+            raise SessionExpired()
         outstanding = OutstandingToken.objects.select_for_update().filter(jti=jti).first()
         if outstanding is None:
             raise SessionExpired()
@@ -239,10 +250,24 @@ def refresh(raw: str | None) -> Session:
             BlacklistedToken.objects.create(token=outstanding)
             cache.set(_rotated_key(jti), 1, settings.AUTH_ROTATION_GRACE.total_seconds())
 
-        user = User.objects.filter(pk=token.get(jwt_settings.USER_ID_CLAIM)).first()
-        if user is None or not user.is_active:  # RG-02
-            raise SessionExpired()
         return _issue(user, sid, session_start)
+
+
+def _cancel_grace(sid: str) -> None:
+    grace = settings.AUTH_ROTATION_GRACE.total_seconds()
+    cache.set(_logged_out_key(sid), 1, grace + 5)
+
+
+def cancel_rotation_grace(tokens: Iterable[str]) -> None:
+    """The sessions of these refresh tokens are over: a token they rotated less than 10 s ago
+    is no longer accepted either (D-17, D-69)."""
+    for raw in tokens:
+        try:
+            sid = str(_SessionRefreshToken(raw).get("sid", ""))  # type: ignore[arg-type]
+        except TokenError:  # expired: nothing left to replay
+            continue
+        if sid:
+            _cancel_grace(sid)
 
 
 def logout(raw: str | None) -> None:
@@ -255,8 +280,7 @@ def logout(raw: str | None) -> None:
         return
     sid = str(token.get("sid", ""))
     if sid:
-        grace = settings.AUTH_ROTATION_GRACE.total_seconds()
-        cache.set(_logged_out_key(sid), 1, grace + 5)
+        _cancel_grace(sid)
     outstanding = OutstandingToken.objects.filter(jti=token[jwt_settings.JTI_CLAIM]).first()
     if outstanding is not None:
         BlacklistedToken.objects.get_or_create(token=outstanding)

@@ -19,7 +19,7 @@ from rest_framework.permissions import (
 )
 from rest_framework.request import Request
 
-from common.permissions_matrix import Perm, check_action, is_owner, permission_for
+from common.permissions_matrix import allows_method, allows_object, check_action
 
 FORCED_CHANGE_MESSAGE = "Vous devez changer votre mot de passe avant de continuer."
 CSRF_FAILED = "Requête refusée : elle ne provient pas de l’application MediCAB."
@@ -69,30 +69,22 @@ class MatrixPermission(BasePermission):
         key = getattr(view, "action", None) or (request.method or "").lower()
         return mapping.get(key)
 
-    def _perm(self, request: Request, view: Any) -> Perm:
-        action = self.action_for(request, view)
-        if action is None:
-            return Perm.NO
-        return permission_for(request.user, action)
-
     def has_permission(self, request: Request, view: Any) -> bool:
         if not getattr(request.user, "is_authenticated", False):
             return False  # DRF answers 401 when no credentials were accepted
         if getattr(request.user, "must_change_password", False):
             # D-19: nothing but auth/me, auth/change-password and auth/logout until then.
             raise PermissionDenied(detail=FORCED_CHANGE_MESSAGE, code="password_change_required")
-        perm = self._perm(request, view)
-        if perm == Perm.NO:
-            return False
-        if perm == Perm.READ:
-            return request.method in SAFE_METHODS
-        return True
+        action = self.action_for(request, view)
+        return action is not None and allows_method(
+            request.user, action, safe=request.method in SAFE_METHODS
+        )
 
     def has_object_permission(self, request: Request, view: Any, obj: Any) -> bool:
-        perm = self._perm(request, view)
-        if perm in (Perm.AUTHOR, Perm.OWN):
-            return is_owner(request.user, obj)
-        return perm != Perm.NO
+        action = self.action_for(request, view)
+        return action is not None and allows_object(
+            request.user, action, obj, safe=request.method in SAFE_METHODS
+        )
 
 
 def HasAction(action: str) -> type[MatrixPermission]:

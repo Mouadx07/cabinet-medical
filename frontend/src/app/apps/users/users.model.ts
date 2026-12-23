@@ -4,9 +4,11 @@ import { RoleEnum } from '../../core/api/models/role-enum';
 import { User } from '../../core/api/models/user';
 import { USER_STATUS_ENUM } from '../../core/api/models/user-status-enum-array';
 import { UserStatusEnum } from '../../core/api/models/user-status-enum';
+import { rolesLabel } from '../../core/auth/roles';
 import { fr } from '../../i18n/fr';
 import { ControlPanelState, FilterOption } from '../../ui/control-panel/control-panel.state';
 import { StatusOption as ControlStatusOption } from '../../ui/form-view/status-control';
+import { CheckboxOption } from '../../ui/forms/checkbox-group';
 import { ListColumn, StatusOption } from '../../ui/list-view/list-view.model';
 
 const text = fr.pages.users;
@@ -20,6 +22,32 @@ export function userUrl(user: Pick<User, 'id'>): string {
 
 export function roleLabel(role: RoleEnum): string {
   return fr.shell.roles[role];
+}
+
+/** The role sets an account may hold (D-69; backend `accounts.models.ALLOWED_ROLE_SETS`). */
+export const ALLOWED_ROLE_SETS: readonly (readonly RoleEnum[])[] = [
+  ['MEDECIN'],
+  ['SECRETAIRE'],
+  ['RESPONSABLE'],
+  ['ADMIN'],
+  ['MEDECIN', 'RESPONSABLE'],
+  ['SECRETAIRE', 'RESPONSABLE'],
+];
+
+/** Why `role` cannot join the roles already chosen; null when it can (D-69). */
+export function blockedRole(role: RoleEnum, chosen: readonly RoleEnum[]): string | null {
+  const wanted = [...chosen, role];
+  if (ALLOWED_ROLE_SETS.some((set) => wanted.every((one) => set.includes(one)))) return null;
+  return wanted.includes('ADMIN') ? text.roleBlocked.adminAlone : text.roleBlocked.careAndDesk;
+}
+
+export const ROLE_OPTIONS: readonly CheckboxOption<RoleEnum>[] = ROLE_ENUM.map((role) => ({
+  value: role,
+  label: roleLabel(role),
+}));
+
+export function sameRoles(a: readonly RoleEnum[], b: readonly RoleEnum[]): boolean {
+  return a.length === b.length && a.every((role) => b.includes(role));
 }
 
 /** Status of an account (EF-11) with its colour: the label carries the meaning (WCAG 1.4.1). */
@@ -108,6 +136,6 @@ export const USER_COLUMNS: readonly ListColumn<User>[] = [
   { key: 'full_name', label: text.columns.name, avatar: true },
   { key: 'email', label: text.columns.email },
   { key: 'phone', label: text.columns.phone, muted: true },
-  { key: 'role', label: text.columns.role, value: (user) => roleLabel(user.role) },
+  { key: 'role', label: text.columns.role, value: (user) => rolesLabel(user.roles) },
   { key: 'status', label: text.columns.status, type: 'status', statuses: USER_STATUSES },
 ];

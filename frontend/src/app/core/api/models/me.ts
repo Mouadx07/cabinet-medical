@@ -5,7 +5,7 @@ import { RoleEnum } from '../models/role-enum';
 import { ThemeEnum } from '../models/theme-enum';
 
 /**
- * The connected user, as the frontend needs it (launcher by role, forced change).
+ * The connected user, as the frontend needs it (launcher by roles, forced change).
  */
 export interface Me {
   email: string;
@@ -14,7 +14,11 @@ export interface Me {
   id: string;
   last_name: string;
   must_change_password: boolean;
-  role: RoleEnum;
+
+  /**
+   * Un ou plusieurs rôles (D-69), dans l’ordre Médecin, Secrétaire, Responsable
+   */
+  roles: Array<RoleEnum>;
 
   /**
    * Thème choisi par l’utilisateur (EF-72)

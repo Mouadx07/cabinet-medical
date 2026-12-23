@@ -12,6 +12,7 @@ import { Api, homeRetrieve } from '../../core/api';
 import { HomeCard, HomeCardKeyEnum } from '../../core/api/models';
 import { AppTone, appById } from '../../core/apps/app-registry';
 import { AuthService } from '../../core/auth/auth.service';
+import { hasRole } from '../../core/auth/roles';
 import { silentErrors } from '../../core/http/http-context';
 import { fr } from '../../i18n/fr';
 import { SKELETON_DELAY_MS } from '../../ui/states/loading';
@@ -145,8 +146,9 @@ export class TodayStrip {
     if (!user) {
       return '';
     }
-    const name =
-      user.role === 'MEDECIN' ? fr.pages.launcher.doctor(user.last_name) : user.first_name;
+    const name = hasRole(user.roles, 'MEDECIN')
+      ? fr.pages.launcher.doctor(user.last_name)
+      : user.first_name;
     return fr.pages.launcher.greeting(name);
   });
 

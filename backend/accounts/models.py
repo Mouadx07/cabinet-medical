@@ -1,11 +1,13 @@
-"""User accounts (D-32, T-08): e-mail login, role, lockout state and password history.
+"""User accounts (D-32, T-08): e-mail login, roles, lockout state and password history.
 
 INPE, signature and stamp are not here: they live on `DoctorProfile` (D-09, T-24).
 """
 
+from collections.abc import Iterable
 from typing import Any, ClassVar
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.contrib.postgres.fields import ArrayField
 from django.db import models, transaction
 from django.db.models.functions import Lower
 from django.utils import timezone
@@ -29,6 +31,25 @@ class Role(models.TextChoices):
     ADMIN = "ADMIN", "Administrateur technique"
 
 
+# D-69: the role sets an account may hold, each in the order of `Role`. The technical
+# administrator is always alone (no access to patient data, cahier §3.1).
+ALLOWED_ROLE_SETS: tuple[tuple[Role, ...], ...] = (
+    (Role.MEDECIN,),
+    (Role.SECRETAIRE,),
+    (Role.RESPONSABLE,),
+    (Role.ADMIN,),
+    (Role.MEDECIN, Role.RESPONSABLE),
+    (Role.SECRETAIRE, Role.RESPONSABLE),
+)
+
+
+def ordered_roles(roles: Iterable[str]) -> list[str]:
+    """`roles` in the order of `Role` (the stored order); duplicates and unknown values are
+    kept, so that the database constraint refuses them."""
+    rank = {role: index for index, role in enumerate(Role.values)}
+    return sorted((str(role) for role in roles), key=lambda role: rank.get(role, len(rank)))
+
+
 class UserManager(BaseUserManager["User"]):
     use_in_migrations = True
 
@@ -42,7 +63,7 @@ class UserManager(BaseUserManager["User"]):
 
     def create_superuser(self, email: str, password: str | None = None, **extra: Any) -> "User":
         """Bootstrap account (`createsuperuser`): an active technical administrator."""
-        extra.setdefault("role", Role.ADMIN)
+        extra.setdefault("roles", [Role.ADMIN])
         extra.setdefault("is_active", True)
         return self.create_user(email, password, **extra)
 
@@ -57,7 +78,7 @@ class User(BaseModel, AbstractBaseUser):
     phone = models.CharField(
         "téléphone", max_length=13, blank=True, validators=[validate_moroccan_phone]
     )
-    role = models.CharField("rôle", max_length=11, choices=Role.choices)
+    roles = ArrayField(models.CharField(max_length=11, choices=Role.choices), verbose_name="rôles")
     is_active = models.BooleanField("actif", default=True)
     must_change_password = models.BooleanField("mot de passe à changer", default=False)
     failed_login_attempts = models.PositiveSmallIntegerField("échecs de connexion", default=0)
@@ -76,8 +97,11 @@ class User(BaseModel, AbstractBaseUser):
         verbose_name_plural = "utilisateurs"
         constraints: ClassVar[list[models.BaseConstraint]] = [
             models.UniqueConstraint(Lower("email"), name="accounts_user_email_ci_unique"),
+            # At least one role, no duplicate, allowed sets only (D-69): the stored arrays are
+            # exactly these ones.
             models.CheckConstraint(
-                condition=models.Q(role__in=Role.values), name="accounts_user_role_valid"
+                condition=models.Q(roles__in=[list(roles) for roles in ALLOWED_ROLE_SETS]),
+                name="accounts_user_roles_valid",
             ),
         ]
 
@@ -86,6 +110,7 @@ class User(BaseModel, AbstractBaseUser):
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.email = normalize_email_address(self.email)
+        self.roles = ordered_roles(self.roles or [])
         # AbstractBaseUser keeps the raw password in `_password` until the next save. Record the
         # new hash only when this save really writes the password column (RG-03, D-34).
         update_fields = kwargs.get("update_fields")
@@ -95,6 +120,17 @@ class User(BaseModel, AbstractBaseUser):
             super().save(*args, **kwargs)
             if password_changed and self.has_usable_password():
                 PasswordHistory.record(self)
+
+    def has_role(self, role: str) -> bool:
+        """For data (« is this account a doctor? »). A right is never decided here: that is
+        `common.permissions_matrix`."""
+        return role in self.roles
+
+    @property
+    def main_role(self) -> str:
+        """The first role in the order Médecin, Secrétaire, Responsable, Admin (D-69): the
+        launcher's « Aujourd’hui » cards and the default dashboard."""
+        return ordered_roles(self.roles)[0]
 
     @property
     def is_locked(self) -> bool:

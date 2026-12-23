@@ -386,6 +386,33 @@ def test_ef56_admin_has_no_activity_dashboard(reference: Reference):
     assert response.json()["code"] == "permission_denied"
 
 
+def test_d69_doctor_and_responsable_has_both_dashboards(reference: Reference):
+    user = reference.doctor_a
+    user.roles = [Role.MEDECIN, Role.RESPONSABLE]
+    user.save()
+
+    assert _get(user).json()["dashboard"] == "doctor"  # the first role's by default
+    assert _get(user, dashboard="doctor").json()["dashboard"] == "doctor"
+    manager = _get(user, dashboard="manager")
+    assert manager.json()["dashboard"] == "manager"
+    assert manager.json()["doctor"] is None  # the whole clinic, not only their own activity
+    assert _get(user, dashboard="secretary").status_code == 403
+    assert _get(user, EXPORT).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("who", "dashboard"),
+    [
+        ("doctor_a", "manager"),
+        ("secretary", "manager"),
+        ("secretary", "doctor"),
+        ("admin", "doctor"),
+    ],
+)
+def test_d69_another_roles_dashboard_is_refused(reference: Reference, who, dashboard):
+    assert _get(getattr(reference, who), dashboard=dashboard).status_code == 403
+
+
 def test_ef54_manager_dashboard_needs_the_financial_right(reference: Reference, monkeypatch):
     """The Responsable's dashboard is the §5.9 one: refused if the matrix ever withdrew
     `dashboard.financial` (single source of truth for roles)."""

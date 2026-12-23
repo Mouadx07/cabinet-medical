@@ -248,7 +248,7 @@ def test_ef59_facets_list_every_account_and_the_logged_resource_types(role):
     assert actors[str(gone.pk)] == {
         "id": str(gone.pk),
         "name": "Zineb Amrani",
-        "role": "SECRETAIRE",
+        "roles": ["SECRETAIRE"],
         "is_active": False,
     }
     assert body["resource_types"] == [

@@ -1,5 +1,6 @@
 import { FormControl } from '@angular/forms';
 
+import { RoleEnum } from '../../core/api/models/role-enum';
 import { fr } from '../../i18n/fr';
 import { formatMoney } from '../../ui/format/format';
 import {
@@ -171,14 +172,17 @@ describe('billing.model', () => {
   it('test_s3_2_billing_buttons_follow_the_matrix', () => {
     expect(
       ['MEDECIN', 'SECRETAIRE', 'RESPONSABLE', 'ADMIN'].map((role) =>
-        canManageBilling(role as never),
+        canManageBilling([role as RoleEnum]),
       ),
     ).toEqual([true, true, false, false]);
     expect(
       ['MEDECIN', 'SECRETAIRE', 'RESPONSABLE', 'ADMIN'].map((role) =>
-        canIssueCreditNote(role as never),
+        canIssueCreditNote([role as RoleEnum]),
       ),
     ).toEqual([true, false, true, false]);
+    // D-69: the union of the roles held.
+    expect(canIssueCreditNote(['SECRETAIRE', 'RESPONSABLE'])).toBe(true);
+    expect(canManageBilling(['SECRETAIRE', 'RESPONSABLE'])).toBe(true);
   });
 
   it('names a draft by its patient and an issued invoice by its number', () => {

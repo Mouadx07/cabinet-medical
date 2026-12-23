@@ -51,7 +51,7 @@ class AuditEventSerializer(serializers.ModelSerializer):
 class AuditFacetActorSerializer(serializers.Serializer):
     id = serializers.UUIDField()
     name = serializers.CharField()
-    role = serializers.ChoiceField(choices=Role.choices)
+    roles = serializers.ListField(child=serializers.ChoiceField(choices=Role.choices))
     is_active = serializers.BooleanField()
 
 

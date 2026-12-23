@@ -6,7 +6,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 
 from common.clinical import clinical_fields_for
-from common.permissions_matrix import Perm, permission_for
+from common.permissions_matrix import Perm, permission_for, restricted_fields
 
 CLINICAL_ACTION = "records.view_clinical"
 
@@ -29,10 +29,6 @@ class RoleFilteredFieldsMixin(serializers.Serializer):
     def _user(self) -> Any:
         return getattr(self.context.get("request"), "user", None)
 
-    def _role(self) -> str | None:
-        user = self._user()
-        return getattr(user, "role", None) if getattr(user, "is_authenticated", False) else None
-
     def _sees_clinical(self) -> bool:
         if getattr(self, "schema_full_view", False):
             return True  # OpenAPI export only (common.schema_extensions), never a request
@@ -46,14 +42,13 @@ class RoleFilteredFieldsMixin(serializers.Serializer):
 
     def get_fields(self) -> dict[str, serializers.Field]:
         fields = super().get_fields()
-        role = self._role()
         if not self._sees_clinical():
             for name in self._clinical_fields():
                 fields.pop(name, None)
         meta = getattr(self, "Meta", None)
         whitelist = getattr(meta, "role_field_whitelist", self.role_field_whitelist)
-        if role in whitelist:
-            allowed = set(whitelist[role])
+        allowed = restricted_fields(self._user(), whitelist)
+        if allowed is not None:
             fields = {name: field for name, field in fields.items() if name in allowed}
         return fields
 

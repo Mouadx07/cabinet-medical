@@ -79,7 +79,7 @@ describe('UsersListPage (EF-11)', () => {
           id: 'u-2',
           full_name: 'Salma Bennani',
           email: 's.bennani@medicab.test',
-          role: 'SECRETAIRE',
+          roles: ['SECRETAIRE', 'RESPONSABLE'],
           status: 'locked',
         }),
       ]),
@@ -91,7 +91,7 @@ describe('UsersListPage (EF-11)', () => {
     expect(rows[0]).toContain('Karim Tazi');
     expect(rows[0]).toContain('Médecin');
     expect(rows[0]).toContain('Actif');
-    expect(rows[1]).toContain('Secrétaire');
+    expect(rows[1]).toContain('Secrétaire + Responsable du cabinet');
     expect(rows[1]).toContain('Verrouillé');
     expect(query<HTMLAnchorElement>(root, 'tbody a').getAttribute('href')).toBe('/apps/users/u-1');
     backend.verify();

@@ -19,11 +19,11 @@ const FACETS_URL = '/api/audit/facets';
 
 const FACETS: AuditFacets = {
   actors: [
-    { id: ACTOR, name: 'Nadia Ouazzani', role: 'SECRETAIRE', is_active: true },
+    { id: ACTOR, name: 'Nadia Ouazzani', roles: ['SECRETAIRE'], is_active: true },
     {
       id: '99999999-2222-3333-4444-555555555555',
       name: 'Ancien Compte',
-      role: 'MEDECIN',
+      roles: ['MEDECIN', 'RESPONSABLE'],
       is_active: false,
     },
   ],

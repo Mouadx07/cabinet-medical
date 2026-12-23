@@ -50,7 +50,7 @@ def test_ef01_valid_login_returns_access_token_and_user(client: APIClient, docto
         "first_name": doctor.first_name,
         "last_name": doctor.last_name,
         "full_name": doctor.get_full_name(),
-        "role": Role.MEDECIN,
+        "roles": [Role.MEDECIN],
         "must_change_password": False,
         "theme": "light",  # EF-72: until the user chooses
     }

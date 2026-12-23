@@ -153,6 +153,10 @@ export const fr = {
       emailLabel: 'Adresse e-mail',
       passwordLabel: 'Mot de passe',
       imageLabel: 'Image (logo, signature, cachet)',
+      checkboxGroupLabel: 'Choix multiple',
+      checkboxGroupHint: 'Une option incompatible est désactivée et dit pourquoi.',
+      checkboxGroupOptions: { morning: 'Matin', afternoon: 'Après-midi', closed: 'Fermé' },
+      checkboxGroupBlocked: '« Fermé » ne va avec aucune autre option.',
       taggedLabel: 'Champ étiqueté (origine de la valeur)',
       taggedTag: 'Issu d’un brouillon IA',
       taggedValue: 'Céphalées matinales depuis une semaine.',
@@ -402,11 +406,10 @@ export const fr = {
         first_name: 'Prénom',
         email: 'Adresse e-mail',
         phone: 'Téléphone',
-        role: 'Rôle',
+        roles: 'Rôles',
         password: 'Mot de passe provisoire',
       },
       phoneHint: 'Facultatif, par exemple 0612345678.',
-      chooseRole: 'Choisir un rôle',
       breadcrumb: 'Fil d’Ariane',
       createIntro:
         'Le compte est créé avec ce mot de passe provisoire ; son titulaire devra le changer à sa première connexion.',
@@ -418,17 +421,23 @@ export const fr = {
         `Compte de ${name} créé. Le mot de passe provisoire devra être changé à la première connexion.`,
       saved: (name: string) => `Compte de ${name} enregistré.`,
       statusLabel: 'Statut du compte',
-      roleLine: (role: string) => `Rôle : ${role}`,
+      roleLine: (roles: string, count: number) => `${count > 1 ? 'Rôles' : 'Rôle'} : ${roles}`,
       mustChangePassword: 'mot de passe provisoire à changer',
       selfHint:
-        'C’est votre compte : vous ne pouvez ni le désactiver ni changer votre propre rôle.',
-      changeRole: 'Changer le rôle',
-      roleHeading: (name: string) => `Changer le rôle de ${name}`,
-      roleBody:
-        'Le nouveau rôle s’applique dès la prochaine action de l’utilisateur. Le changement est journalisé.',
-      newRole: 'Nouveau rôle',
-      roleChanged: (name: string, from: string, to: string) =>
-        `Rôle de ${name} changé : ${from} → ${to}.`,
+        'C’est votre compte : vous ne pouvez ni le désactiver ni changer vos propres rôles.',
+      changeRoles: 'Changer les rôles',
+      rolesHeading: (name: string) => `Changer les rôles de ${name}`,
+      rolesBody:
+        'Les nouveaux rôles s’appliquent dès la prochaine action de l’utilisateur, qui devra ensuite se reconnecter. Le changement est journalisé.',
+      newRoles: 'Nouveaux rôles',
+      rolesHint: 'Le Responsable du cabinet peut aussi être Médecin ou Secrétaire.',
+      rolesChanged: (name: string, from: string, to: string) =>
+        `Rôles de ${name} changés : ${from} → ${to}.`,
+      /** Why a role cannot be added to the ones already ticked (D-69). */
+      roleBlocked: {
+        adminAlone: 'L’administrateur technique ne peut avoir aucun autre rôle.',
+        careAndDesk: 'Médecin et Secrétaire ne se cumulent pas sur un même compte.',
+      },
       cancel: 'Annuler',
       pending: 'Envoi…',
       actions: {
@@ -1718,6 +1727,7 @@ export const fr = {
         doctor: 'Mon activité',
         manager: 'Pilotage du cabinet',
       },
+      kinds: 'Tableau de bord',
       intro: {
         secretary: 'Rendez-vous, salle d’attente, encaissements et impayés d’aujourd’hui.',
         doctor: 'Vos consultations finalisées, vos patients vus et vos brouillons en cours.',

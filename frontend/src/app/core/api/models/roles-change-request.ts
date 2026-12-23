@@ -6,7 +6,11 @@ import { RoleEnum } from '../models/role-enum';
 /**
  * Body of the status actions: the version the client read (RG-26).
  */
-export interface RoleChangeRequest {
-  role: RoleEnum;
+export interface RolesChangeRequest {
+
+  /**
+   * Un rôle, ou Responsable cumulé avec Médecin ou avec Secrétaire (D-69).
+   */
+  roles: Array<RoleEnum>;
   version: number;
 }

@@ -52,9 +52,9 @@ describe('agenda.model (EF-25 → EF-29, RG-12, RG-13, D-08, D-10)', () => {
   });
 
   it('test_d08_rights_mirror_the_matrix', () => {
-    const secretary = agendaRights({ id: 'u-1', role: 'SECRETAIRE' });
-    const doctor = agendaRights({ id: DOCTOR_ID, role: 'MEDECIN' });
-    const manager = agendaRights({ id: 'u-3', role: 'RESPONSABLE' });
+    const secretary = agendaRights({ id: 'u-1', roles: ['SECRETAIRE'] });
+    const doctor = agendaRights({ id: DOCTOR_ID, roles: ['MEDECIN'] });
+    const manager = agendaRights({ id: 'u-3', roles: ['RESPONSABLE'] });
     const mine = anAppointment();
     const other = anAppointment({ doctor: OTHER_DOCTOR_ID });
 
@@ -67,10 +67,22 @@ describe('agenda.model (EF-25 → EF-29, RG-12, RG-13, D-08, D-10)', () => {
     expect(canManageAppointment(secretary, anAppointment({ status: 'done' }))).toBe(false);
   });
 
+  it('test_d69_a_combined_account_has_the_widest_agenda_right_of_its_roles', () => {
+    expect(agendaRights({ id: DOCTOR_ID, roles: ['MEDECIN', 'RESPONSABLE'] })).toEqual({
+      manage: true,
+      ownDoctorId: DOCTOR_ID,
+    });
+    expect(agendaRights({ id: 'u-1', roles: ['SECRETAIRE', 'RESPONSABLE'] })).toEqual({
+      manage: true,
+      ownDoctorId: null,
+    });
+    expect(agendaRights(null)).toEqual({ manage: false, ownDoctorId: null });
+  });
+
   it('test_d10_calendar_item_shows_name_type_and_doctor_only', () => {
     const item = toCalendarItem(
       anAppointment({ status: 'confirmed' }),
-      agendaRights({ id: 'u-1', role: 'SECRETAIRE' }),
+      agendaRights({ id: 'u-1', roles: ['SECRETAIRE'] }),
       true,
     );
     expect(item).toEqual({
@@ -86,7 +98,7 @@ describe('agenda.model (EF-25 → EF-29, RG-12, RG-13, D-08, D-10)', () => {
     });
     const own = toCalendarItem(
       anAppointment(),
-      agendaRights({ id: 'u-1', role: 'SECRETAIRE' }),
+      agendaRights({ id: 'u-1', roles: ['SECRETAIRE'] }),
       false,
     );
     expect(own.detail).toBe('Consultation');

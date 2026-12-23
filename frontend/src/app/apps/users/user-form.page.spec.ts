@@ -85,7 +85,7 @@ describe('UserFormPage (EF-08 → EF-10, RG-02, RG-04)', () => {
     vi.restoreAllMocks();
   });
 
-  it('test_ef08_create_sends_typed_temporary_password_and_role', async () => {
+  it('test_ef08_create_sends_typed_temporary_password_and_roles', async () => {
     await setup();
     await render();
     expect(root.textContent).toContain(text.createIntro);
@@ -94,7 +94,8 @@ describe('UserFormPage (EF-08 → EF-10, RG-02, RG-04)', () => {
     type('#user-last_name', 'Bennani');
     type('#user-first_name', 'Salma');
     type('#user-email', 's.bennani@medicab.test');
-    type('#user-role', 'MEDECIN');
+    await click('#user-roles-RESPONSABLE');
+    await click('#user-roles-MEDECIN');
     type('#user-password', PROVISIONAL);
     await click('[data-testid="form-save"]');
 
@@ -104,7 +105,7 @@ describe('UserFormPage (EF-08 → EF-10, RG-02, RG-04)', () => {
       first_name: 'Salma',
       email: 's.bennani@medicab.test',
       phone: '',
-      role: 'MEDECIN',
+      roles: ['MEDECIN', 'RESPONSABLE'],
       password: PROVISIONAL,
     });
     request.flush(aUser({ id: 'u-9', full_name: 'Salma Bennani', must_change_password: true }), {
@@ -135,7 +136,7 @@ describe('UserFormPage (EF-08 → EF-10, RG-02, RG-04)', () => {
     type('#user-last_name', 'Tazi');
     type('#user-first_name', 'Karim');
     type('#user-email', 'k.tazi@medicab.test');
-    type('#user-role', 'SECRETAIRE');
+    await click('#user-roles-SECRETAIRE');
     type('#user-password', PROVISIONAL);
     await click('[data-testid="form-save"]');
 
@@ -251,36 +252,93 @@ describe('UserFormPage (EF-08 → EF-10, RG-02, RG-04)', () => {
     expect(testIds()).not.toContain('action-unlock');
   });
 
-  it('test_ef10_role_change_dialog_sends_new_role_and_version', async () => {
+  it('test_ef10_d69_roles_dialog_sends_new_roles_and_version', async () => {
     await openAccount();
 
-    await click('[data-testid="change-role"]');
-    expect(query(root, '[role="dialog"]').textContent).toContain(text.roleHeading('Karim Tazi'));
-    expect(query<HTMLButtonElement>(root, '[data-testid="role-confirm"]').disabled).toBe(true);
+    await click('[data-testid="change-roles"]');
+    const dialog = query(root, '[role="dialog"]');
+    expect(dialog.textContent).toContain(text.rolesHeading('Karim Tazi'));
+    // The user is signed out by the change: said before it is confirmed.
+    expect(dialog.textContent).toContain('devra ensuite se reconnecter');
+    const confirm = query<HTMLButtonElement>(root, '[data-testid="roles-confirm"]');
+    expect(query<HTMLInputElement>(root, '#user-new-roles-MEDECIN').checked).toBe(true);
+    expect(confirm.disabled).toBe(true); // same roles
 
-    type('#user-new-role', 'RESPONSABLE');
-    await done();
-    await click('[data-testid="role-confirm"]');
-    const request = backend.expectOne({ method: 'POST', url: '/api/users/u-1/role' });
-    expect(request.request.body).toEqual({ role: 'RESPONSABLE', version: 3 });
-    request.flush(aUser({ role: 'RESPONSABLE', version: 4 }));
+    await click('#user-new-roles-MEDECIN');
+    expect(confirm.disabled).toBe(true); // no role left
+    await click('#user-new-roles-MEDECIN');
+    await click('#user-new-roles-RESPONSABLE');
+    await click('[data-testid="roles-confirm"]');
+    const request = backend.expectOne({ method: 'POST', url: '/api/users/u-1/roles' });
+    expect(request.request.body).toEqual({ roles: ['MEDECIN', 'RESPONSABLE'], version: 3 });
+    request.flush(aUser({ roles: ['MEDECIN', 'RESPONSABLE'], version: 4 }));
     await done();
 
     expect(success).toHaveBeenCalledWith(
-      text.roleChanged('Karim Tazi', 'Médecin', 'Responsable du cabinet'),
+      text.rolesChanged('Karim Tazi', 'Médecin', 'Médecin + Responsable du cabinet'),
     );
-    expect(query(root, '[data-testid="user-role"]').textContent).toContain(
-      'Responsable du cabinet',
+    expect(query(root, '[data-testid="user-role"]').textContent?.trim()).toBe(
+      'Rôles : Médecin + Responsable du cabinet',
     );
   });
 
-  it('test_rg04_own_account_offers_neither_deactivation_nor_role_change', async () => {
-    await openAccount(aUser({ id: 'admin-1', role: 'ADMIN' }), 'admin-1');
+  it('test_d69_forbidden_combinations_are_disabled_with_their_reason', async () => {
+    await setup();
+    await render();
+    await click('#user-roles-MEDECIN');
+
+    const secretary = query<HTMLInputElement>(root, '#user-roles-SECRETAIRE');
+    expect(secretary.getAttribute('aria-disabled')).toBe('true');
+    expect(query(root, '#user-roles-SECRETAIRE-blocked').textContent?.trim()).toBe(
+      text.roleBlocked.careAndDesk,
+    );
+    expect(query(root, '#user-roles-ADMIN-blocked').textContent?.trim()).toBe(
+      text.roleBlocked.adminAlone,
+    );
+    expect(query(root, '#user-roles-RESPONSABLE').hasAttribute('aria-disabled')).toBe(false);
+
+    await click('#user-roles-SECRETAIRE');
+    expect(secretary.checked).toBe(false);
+  });
+
+  it('test_d69_a_role_is_required_and_focus_goes_to_the_first_one', async () => {
+    await setup();
+    await render();
+    type('#user-last_name', 'Tazi');
+    type('#user-first_name', 'Karim');
+    type('#user-email', 'k.tazi@medicab.test');
+    type('#user-password', PROVISIONAL);
+    await click('[data-testid="form-save"]');
+
+    expect(query(root, '#user-roles-error').textContent).toContain(fr.validation.required);
+    expect(document.activeElement?.id).toBe('user-roles-MEDECIN');
+  });
+
+  it('test_d69_last_active_responsable_refusal_is_shown', async () => {
+    await openAccount(aUser({ roles: ['MEDECIN', 'RESPONSABLE'] }));
+    await click('[data-testid="change-roles"]');
+    await click('#user-new-roles-RESPONSABLE');
+    await click('[data-testid="roles-confirm"]');
+    const message = 'Le cabinet doit garder un Responsable du cabinet actif.';
+    backend
+      .expectOne({ method: 'POST', url: '/api/users/u-1/roles' })
+      .flush(
+        { code: 'last_active_manager', message, fields: {} },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await done();
+
+    expect(failure).toHaveBeenCalledWith(message);
+    expect(query(root, '[data-testid="user-role"]').textContent).toContain('Médecin + Responsable');
+  });
+
+  it('test_rg04_own_account_offers_neither_deactivation_nor_roles_change', async () => {
+    await openAccount(aUser({ id: 'admin-1', roles: ['ADMIN'] }), 'admin-1');
 
     const ids = testIds();
     expect(ids).toContain('self-hint');
     expect(ids).not.toContain('action-deactivate');
-    expect(ids).not.toContain('change-role');
+    expect(ids).not.toContain('change-roles');
     expect(
       query<HTMLButtonElement>(root, '[data-testid="status-option"][data-value="inactive"]')
         .disabled,
@@ -288,7 +346,7 @@ describe('UserFormPage (EF-08 → EF-10, RG-02, RG-04)', () => {
   });
 
   it('test_rg04_last_active_admin_refusal_is_shown', async () => {
-    await openAccount(aUser({ role: 'ADMIN' }));
+    await openAccount(aUser({ roles: ['ADMIN'] }));
 
     await click('[data-testid="action-deactivate"]');
     await click('[data-testid="action-confirm"]');

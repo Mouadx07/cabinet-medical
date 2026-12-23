@@ -1,5 +1,6 @@
 import { RoleEnum } from '../api/models';
 import { AppId, fr } from '../../i18n/fr';
+import { HeldRoles, hasRole } from '../auth/roles';
 
 /**
  * The 10 applications of the launcher (cahier §9.3, D-03: no "Assistant IA" tile).
@@ -122,17 +123,17 @@ export const APPS: readonly AppEntry[] = APP_IDS.map((id) => ({
   menus: APP_MENUS[id],
 }));
 
-/** The apps a role may open, in launcher order. */
-export function appsFor(role: RoleEnum | null | undefined): AppEntry[] {
-  return APPS.filter((app) => canOpenApp(role, app.id));
+/** The apps an account may open, in launcher order: the union of its roles' apps (D-69). */
+export function appsFor(roles: HeldRoles): AppEntry[] {
+  return APPS.filter((app) => canOpenApp(roles, app.id));
 }
 
 export function appById(id: string | null | undefined): AppEntry | undefined {
   return APPS.find((app) => app.id === id);
 }
 
-export function canOpenApp(role: RoleEnum | null | undefined, id: AppId): boolean {
-  return role != null && APP_ROLES[id].includes(role);
+export function canOpenApp(roles: HeldRoles, id: AppId): boolean {
+  return hasRole(roles, ...APP_ROLES[id]);
 }
 
 export function appLabel(id: AppId): string {

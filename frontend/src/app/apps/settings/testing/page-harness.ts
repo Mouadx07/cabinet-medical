@@ -25,7 +25,7 @@ export class PageHarness<C> {
 
   constructor(
     private readonly component: Type<C>,
-    private readonly role: RoleEnum = 'RESPONSABLE',
+    private readonly role: RoleEnum | readonly RoleEnum[] = 'RESPONSABLE',
   ) {}
 
   async render(inputs: Record<string, unknown> = {}): Promise<void> {

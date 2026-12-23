@@ -12,8 +12,13 @@ Values (D-08):
     read    safe methods only (GET, HEAD, OPTIONS)
     author  only the doctor who owns the record (model's `permission_owner_field`)
     own     scope limited to the user's own resources (e.g. a doctor's own agenda)
+
+An account may hold several roles (D-69): it is allowed what ANY of its roles allows. The
+values of its roles are never merged into a new right: `author` and `own` are still checked on
+the object, `read` still covers safe methods only.
 """
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -111,12 +116,48 @@ def check_action(action: str) -> str:
     return action
 
 
-def permission_for(user: Any, action: str) -> Perm:
-    """The user's permission for `action`. Anonymous, inactive or role-less users get `no`."""
+def permissions_for(user: Any, action: str) -> frozenset[Perm]:
+    """What each of the user's roles gives for `action`, without `no`. Empty: refused.
+    Anonymous, inactive or role-less users get nothing."""
     if not getattr(user, "is_authenticated", False) or not getattr(user, "is_active", False):
-        return Perm.NO
-    role: Any = getattr(user, "role", None)
-    return MATRIX[check_action(action)].perms.get(role, Perm.NO)
+        return frozenset()
+    perms = MATRIX[check_action(action)].perms
+    roles: Any = getattr(user, "roles", None) or ()
+    return frozenset(perms.get(role, Perm.NO) for role in roles) - {Perm.NO}
+
+
+# From the widest to the narrowest.
+_WIDEST_FIRST = (Perm.YES, Perm.OWN, Perm.AUTHOR, Perm.READ)
+
+
+def permission_for(user: Any, action: str) -> Perm:
+    """The widest permission any of the user's roles gives for `action`; `no` if none does."""
+    granted = permissions_for(user, action)
+    return next((perm for perm in _WIDEST_FIRST if perm in granted), Perm.NO)
+
+
+def allows_method(user: Any, action: str, *, safe: bool) -> bool:
+    """Is a request (safe: GET, HEAD, OPTIONS) allowed by any role, before its object is known?"""
+    granted = permissions_for(user, action)
+    return bool(granted - {Perm.READ}) or (safe and Perm.READ in granted)
+
+
+def allows_object(user: Any, action: str, obj: Any, *, safe: bool) -> bool:
+    """Same question once the object is known: `author` and `own` need its owner."""
+    granted = permissions_for(user, action)
+    if Perm.YES in granted or (safe and Perm.READ in granted):
+        return True
+    return bool(granted & {Perm.AUTHOR, Perm.OWN}) and is_owner(user, obj)
+
+
+def restricted_fields(user: Any, whitelist: Mapping[str, Iterable[str]]) -> set[str] | None:
+    """The fields a per-role whitelist (`Meta.role_field_whitelist`, D-10) leaves to the user,
+    or None when nothing is restricted: one role outside the whitelist sees every field, and
+    several listed roles see the union of their fields."""
+    roles: Any = getattr(user, "roles", None) if getattr(user, "is_authenticated", False) else None
+    if not roles or any(role not in whitelist for role in roles):
+        return None
+    return {name for role in roles for name in whitelist[role]}
 
 
 def owner_id(obj: Any) -> Any:
@@ -141,8 +182,8 @@ def is_owner(user: Any, obj: Any) -> bool:
 def require_own(user: Any, action: str, resource_owner_id: Any) -> None:
     """For writes without an object yet (e.g. creating an appointment on a doctor's agenda):
     a user whose permission is `own` may only act on their own resources."""
-    perm = permission_for(user, action)
-    if perm == Perm.YES or (perm == Perm.OWN and resource_owner_id == user.id):
+    granted = permissions_for(user, action)
+    if Perm.YES in granted or (Perm.OWN in granted and resource_owner_id == user.id):
         return
     raise PermissionDenied()
 
@@ -150,7 +191,7 @@ def require_own(user: Any, action: str, resource_owner_id: Any) -> None:
 def require_author(user: Any, action: str, resource_owner_id: Any) -> None:
     """For writes that create an object under another one (e.g. a prescription in a
     consultation): a user whose permission is `author` may only act under their own."""
-    perm = permission_for(user, action)
-    if perm == Perm.YES or (perm == Perm.AUTHOR and resource_owner_id == user.id):
+    granted = permissions_for(user, action)
+    if Perm.YES in granted or (Perm.AUTHOR in granted and resource_owner_id == user.id):
         return
     raise PermissionDenied()

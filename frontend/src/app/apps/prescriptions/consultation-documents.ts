@@ -24,6 +24,7 @@ import { DocumentIssueTypeEnum } from '../../core/api/models/document-issue-type
 import { GeneratedDocument } from '../../core/api/models/generated-document';
 import { Prescription } from '../../core/api/models/prescription';
 import { AuthService } from '../../core/auth/auth.service';
+import { hasRole } from '../../core/auth/roles';
 import { asApiError } from '../../core/http/api-error';
 import { silentErrors } from '../../core/http/http-context';
 import { NotificationService } from '../../core/notifications/notification.service';
@@ -381,7 +382,7 @@ export class ConsultationDocuments {
   private readonly injector = inject(Injector);
 
   /** Clinical documents are the doctor's only (RG-30, EF-43). */
-  protected readonly isDoctor = computed(() => this.auth.user()?.role === 'MEDECIN');
+  protected readonly isDoctor = computed(() => hasRole(this.auth.user()?.roles, 'MEDECIN'));
   protected readonly prescriptions = new PagedList<Prescription>((page) =>
     this.api.invoke(
       prescriptionsList,

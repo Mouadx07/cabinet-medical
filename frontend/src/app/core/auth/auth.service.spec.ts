@@ -162,7 +162,7 @@ describe('AuthService', () => {
     await ready;
 
     expect(tab.auth.status()).toBe('authenticated');
-    expect(tab.auth.user()?.role).toBe('SECRETAIRE');
+    expect(tab.auth.user()?.roles).toEqual(['SECRETAIRE']);
     await tab.auth.whenReady();
     backend.expectNone(REFRESH);
   });

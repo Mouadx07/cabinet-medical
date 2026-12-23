@@ -115,6 +115,11 @@ describe('audit.model (EF-59)', () => {
       columns.find((column) => column.key === key)?.value?.(event);
     expect(value('actor', anEvent({ actor: null }))).toBe('Système');
     expect(value('actor_role', anEvent())).toBe('Secrétaire');
+    expect(value('actor_role', anEvent({ actor_role: '' }))).toBe('');
+    // D-69: every role the actor held, joined by the server.
+    expect(value('actor_role', anEvent({ actor_role: 'MEDECIN+RESPONSABLE' }))).toBe(
+      'Médecin + Responsable du cabinet',
+    );
     expect(value('ip', anEvent({ ip: null }))).toBe('');
     expect(columns.some((column) => column.sortable)).toBe(false);
   });

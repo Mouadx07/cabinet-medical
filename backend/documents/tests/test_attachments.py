@@ -356,8 +356,8 @@ def test_ef24_link_refused_when_signer_lost_access(
 ) -> None:
     document = AttachmentFactory.create(patient=patient)
     url = _link(client_for(doctor), document.pk).data["url"]
-    doctor.role = Role.SECRETAIRE
-    doctor.save(update_fields=["role"])
+    doctor.roles = [Role.SECRETAIRE]
+    doctor.save(update_fields=["roles"])
 
     response = client_for(doctor).get(url)
 

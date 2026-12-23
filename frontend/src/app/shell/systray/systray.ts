@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { appById } from '../../core/apps/app-registry';
 import { AuthService } from '../../core/auth/auth.service';
+import { rolesLabel } from '../../core/auth/roles';
 import { ThemeService } from '../../core/theme/theme.service';
 import { fr } from '../../i18n/fr';
 import { NotificationsService } from './notifications.service';
@@ -155,10 +156,7 @@ export class Systray {
   protected readonly buttonLabel = computed(() =>
     fr.shell.userButton(this.initials(), this.user()?.full_name ?? ''),
   );
-  protected readonly roleLabel = computed(() => {
-    const role = this.user()?.role;
-    return role ? fr.shell.roles[role] : '';
-  });
+  protected readonly roleLabel = computed(() => rolesLabel(this.user()?.roles));
 
   protected appPath(app: string): string {
     return appById(app)?.path ?? '/';

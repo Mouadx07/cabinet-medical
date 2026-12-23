@@ -12,6 +12,15 @@ import { Dashboard } from '../../models/dashboard';
 export interface DashboardsActivity$Params {
 
 /**
+ * Tableau demandé, pour un compte à plusieurs rôles (D-69). Par défaut : celui du premier rôle dans l’ordre Médecin, Secrétaire, Responsable. 403 si le compte n’a pas ce rôle.
+ *
+ * * `secretary` - Tableau secrétaire
+ * * `doctor` - Tableau médecin
+ * * `manager` - Tableau responsable
+ */
+  dashboard?: 'secretary' | 'doctor' | 'manager';
+
+/**
  * Filtre par médecin (tableau responsable seulement ; ignoré sinon). Un identifiant qui n’est pas celui d’un médecin est refusé (400).
  */
   doctor?: string;
@@ -42,6 +51,7 @@ export interface DashboardsActivity$Params {
 export function dashboardsActivity(http: HttpClient, rootUrl: string, params?: DashboardsActivity$Params, context?: HttpContext): Observable<StrictHttpResponse<Dashboard>> {
   const rb = new RequestBuilder(rootUrl, dashboardsActivity.PATH, 'get');
   if (params) {
+    rb.query('dashboard', params.dashboard, {});
     rb.query('doctor', params.doctor, {});
     rb.query('end', params.end, {});
     rb.query('period', params.period, {});

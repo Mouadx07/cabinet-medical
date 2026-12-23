@@ -186,12 +186,15 @@ class PrescriptionPage:
 class UsersPage:
     page: Page
 
-    def create(self, *, last_name: str, first_name: str, email: str, role: str, password: str):
+    def create(
+        self, *, last_name: str, first_name: str, email: str, roles: list[str], password: str
+    ):
         self.page.get_by_role("link", name="Nouvel utilisateur").first.click()
         self.page.get_by_label("Nom", exact=True).fill(last_name)
         self.page.get_by_label("Prénom").fill(first_name)
         self.page.get_by_label("Adresse e-mail").fill(email)
-        self.page.get_by_label("Rôle").select_option(role)
+        for role in roles:
+            self.page.get_by_role("checkbox", name=role).check()
         self.page.get_by_label("Mot de passe provisoire").fill(password)
         self.page.get_by_role("button", name="Créer le compte").click()
         expect(self.page.get_by_text(f"Compte de {first_name} {last_name} créé.")).to_be_visible()

@@ -18,7 +18,7 @@ export interface User {
   locked_until: string | null;
   must_change_password: boolean;
   phone: string;
-  role: RoleEnum;
+  roles: Array<RoleEnum>;
 
   /**
    * active, locked ou inactive (EF-11)

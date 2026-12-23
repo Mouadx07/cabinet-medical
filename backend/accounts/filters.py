@@ -13,12 +13,16 @@ class UserFilter(django_filters.FilterSet):
     search = django_filters.CharFilter(
         method="filter_search", max_length=150, label="Nom, prénom ou e-mail"
     )
-    role = django_filters.ChoiceFilter(choices=Role.choices)
+    # The accounts holding this role, alone or with another one (D-69).
+    role = django_filters.ChoiceFilter(choices=Role.choices, method="filter_role")
     status = django_filters.ChoiceFilter(choices=UserStatus.CHOICES, method="filter_status")
 
     class Meta:
         model = User
         fields = ["search", "role", "status"]
+
+    def filter_role(self, queryset: QuerySet[User], name: str, value: str) -> QuerySet[User]:
+        return queryset.filter(roles__contains=[value])
 
     def filter_search(self, queryset: QuerySet[User], name: str, value: str) -> QuerySet[User]:
         """Case- and accent-insensitive: "elhaddad" finds "El Haddad", "é" finds "e"."""

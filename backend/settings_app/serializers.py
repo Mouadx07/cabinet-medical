@@ -125,7 +125,7 @@ class OpeningWeekWriteSerializer(serializers.Serializer):
 
 
 def _doctors() -> Any:
-    return User.objects.filter(role=Role.MEDECIN)
+    return User.objects.filter(roles__contains=[Role.MEDECIN])
 
 
 class ClosureSerializer(serializers.ModelSerializer):

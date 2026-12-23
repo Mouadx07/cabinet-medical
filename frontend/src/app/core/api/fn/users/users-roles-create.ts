@@ -7,20 +7,20 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { RoleChangeRequest } from '../../models/role-change-request';
+import { RolesChangeRequest } from '../../models/roles-change-request';
 import { User } from '../../models/user';
 
-export interface UsersRoleCreate$Params {
+export interface UsersRolesCreate$Params {
 
 /**
  * Un(une) Chaîne UUID identifiant ce(cette) utilisateur.
  */
   id: string;
-      body: RoleChangeRequest
+      body: RolesChangeRequest
 }
 
-export function usersRoleCreate(http: HttpClient, rootUrl: string, params: UsersRoleCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<User>> {
-  const rb = new RequestBuilder(rootUrl, usersRoleCreate.PATH, 'post');
+export function usersRolesCreate(http: HttpClient, rootUrl: string, params: UsersRolesCreate$Params, context?: HttpContext): Observable<StrictHttpResponse<User>> {
+  const rb = new RequestBuilder(rootUrl, usersRolesCreate.PATH, 'post');
   if (params) {
     rb.path('id', params.id, {});
     rb.body(params.body, 'application/json');
@@ -36,4 +36,4 @@ export function usersRoleCreate(http: HttpClient, rootUrl: string, params: Users
   );
 }
 
-usersRoleCreate.PATH = '/api/users/{id}/role';
+usersRolesCreate.PATH = '/api/users/{id}/roles';

@@ -21,8 +21,11 @@ class UserFactory(DjangoModelFactory[User]):
         model = User
         skip_postgeneration_save = True
 
+    class Params:
+        role = Role.MEDECIN  # shortcut for a single role; `roles=[…]` for several (D-69)
+
     email = factory.Sequence(lambda n: f"utilisateur{n}@medicab.test")
     first_name = factory.Faker("first_name", locale="fr_FR")
     last_name = factory.Faker("last_name", locale="fr_FR")
-    role = Role.MEDECIN
+    roles = factory.LazyAttribute(lambda account: [account.role])
     password = factory.Transformer(TEST_PASSWORD, transform=_hashed)

@@ -15,7 +15,7 @@ from django.urls.resolvers import URLPattern, URLResolver
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.test import APIClient
 
-from accounts.models import Role
+from accounts.models import ALLOWED_ROLE_SETS, Role
 from accounts.tests.factories import UserFactory
 from common.errors import MESSAGES
 from common.permissions_matrix import MATRIX, Perm
@@ -112,16 +112,17 @@ def _call(client: APIClient, case: EndpointCase, url: str, caller):
     return getattr(client, case.method)(url, payload, format=case.format)
 
 
-@pytest.mark.parametrize("role", Role.values)
+@pytest.mark.parametrize("roles", ALLOWED_ROLE_SETS, ids="+".join)
 @pytest.mark.parametrize("case", ENDPOINT_CASES, ids=lambda case: case.id)
-def test_ca02_matrix_generated(case: EndpointCase, role: str):
-    user = UserFactory.create(role=role)
+def test_ca02_matrix_generated(case: EndpointCase, roles: tuple[Role, ...]):
+    """Every endpoint x every role, alone or combined (D-69: allowed if any role is)."""
+    user = UserFactory.create(roles=list(roles))
     client = APIClient()
     client.force_authenticate(user)
 
     response = _call(client, case, _url(case, user), user)
 
-    if case.allowed_for(role):
+    if any(case.allowed_for(role) for role in roles):
         assert 200 <= response.status_code < 300, response.content
     else:
         assert response.status_code == 403, response.content

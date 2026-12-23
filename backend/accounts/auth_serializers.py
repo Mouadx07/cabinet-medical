@@ -24,10 +24,14 @@ class LoginSerializer(serializers.Serializer):
 
 
 class MeSerializer(serializers.ModelSerializer):
-    """The connected user, as the frontend needs it (launcher by role, forced change)."""
+    """The connected user, as the frontend needs it (launcher by roles, forced change)."""
 
     full_name = serializers.CharField(source="get_full_name", read_only=True)
-    role = serializers.ChoiceField(choices=Role.choices, read_only=True)
+    roles = serializers.ListField(
+        child=serializers.ChoiceField(choices=Role.choices),
+        read_only=True,
+        help_text="Un ou plusieurs rôles (D-69), dans l’ordre Médecin, Secrétaire, Responsable",
+    )
     theme = serializers.SerializerMethodField(help_text="Thème choisi par l’utilisateur (EF-72)")
 
     class Meta:
@@ -38,7 +42,7 @@ class MeSerializer(serializers.ModelSerializer):
             "first_name",
             "last_name",
             "full_name",
-            "role",
+            "roles",
             "must_change_password",
             "theme",
         ]

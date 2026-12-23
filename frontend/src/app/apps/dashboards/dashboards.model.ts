@@ -22,6 +22,7 @@ import { DashboardKindEnum } from '../../core/api/models/dashboard-kind-enum';
 import { PeriodKeyEnum } from '../../core/api/models/period-key-enum';
 import { RoleEnum } from '../../core/api/models/role-enum';
 import { TrendPoint } from '../../core/api/models/trend-point';
+import { HeldRoles } from '../../core/auth/roles';
 import { fr } from '../../i18n/fr';
 import { GraphMeasure } from '../../ui/charts/graph-view.model';
 import { KpiTone } from '../../ui/kpi-card/kpi-card.model';
@@ -52,8 +53,15 @@ export const DASHBOARD_OF_ROLE: Readonly<Partial<Record<RoleEnum, DashboardKindE
   RESPONSABLE: 'manager',
 };
 
-export function dashboardOf(role: RoleEnum | undefined): DashboardKindEnum | null {
-  return role ? (DASHBOARD_OF_ROLE[role] ?? null) : null;
+/** One dashboard per role held (D-69), in the order of the roles; none for the administrator. */
+export function dashboardsOf(roles: HeldRoles): DashboardKindEnum[] {
+  return (roles ?? []).flatMap((role) => DASHBOARD_OF_ROLE[role] ?? []);
+}
+
+/** The dashboard of the URL when the account has it, else the one of its first role. */
+export function dashboardOf(roles: HeldRoles, wanted?: string): DashboardKindEnum | null {
+  const kinds = dashboardsOf(roles);
+  return kinds.find((kind) => kind === wanted) ?? kinds.at(0) ?? null;
 }
 
 /** The secretary's dashboard is always today (EF-52); the others take a period. */

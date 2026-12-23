@@ -6,5 +6,5 @@ export interface AuditFacetActor {
   id: string;
   is_active: boolean;
   name: string;
-  role: RoleEnum;
+  roles: Array<RoleEnum>;
 }

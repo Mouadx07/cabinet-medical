@@ -8,16 +8,21 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from rest_framework.exceptions import PermissionDenied
 
-from accounts.models import Role
+from accounts.models import ALLOWED_ROLE_SETS, Role
 from accounts.tests.factories import UserFactory
 from common.permissions import HasAction
 from common.permissions_matrix import (
     MATRIX,
+    Action,
     Perm,
+    allows_method,
+    allows_object,
     check_action,
     is_owner,
     owner_id,
     permission_for,
+    permissions_for,
+    require_author,
     require_own,
 )
 from tests_support.factories import GadgetFactory, MemoFactory
@@ -128,7 +133,7 @@ def test_t10_permission_for_anonymous_inactive_or_roleless_user_is_no():
     assert permission_for(SimpleNamespace(is_authenticated=False), "patients.view") == Perm.NO
     inactive = UserFactory.create(role=Role.MEDECIN, is_active=False)
     assert permission_for(inactive, "patients.view") == Perm.NO
-    roleless = SimpleNamespace(is_authenticated=True, is_active=True, role="")
+    roleless = SimpleNamespace(is_authenticated=True, is_active=True, roles=[])
     assert permission_for(roleless, "patients.view") == Perm.NO
     assert permission_for(UserFactory.create(role=Role.MEDECIN), "patients.view") == Perm.YES
 
@@ -189,3 +194,70 @@ def test_ef74_d65_noshow_forecast_per_appointment_and_aggregates():
         Role.RESPONSABLE: Perm.YES,
         Role.ADMIN: Perm.NO,
     }
+
+
+# --- Several roles on one account (D-69) ------------------------------------------------------
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("roles", ALLOWED_ROLE_SETS, ids="+".join)
+def test_d69_rights_of_a_role_set_are_the_union_of_its_roles(roles):
+    """For every action, method kind and owner: allowed if and only if one role alone is."""
+    combined = UserFactory.create(roles=list(roles))
+    singles = [UserFactory.create(role=role) for role in roles]
+    other = UserFactory.create()
+    foreign = MemoFactory.create(doctor=other)
+
+    def own_or_foreign(user, own):
+        return MemoFactory.create(doctor=user) if own else foreign
+
+    def refused(check, user, action, owner):
+        try:
+            check(user, action, owner.id)
+        except PermissionDenied:
+            return True
+        return False
+
+    for action in MATRIX:
+        assert permissions_for(combined, action) == frozenset().union(
+            *(permissions_for(single, action) for single in singles)
+        ), action
+        assert (permission_for(combined, action) != Perm.NO) == any(
+            permission_for(single, action) != Perm.NO for single in singles
+        ), action
+        for safe in (True, False):
+            assert allows_method(combined, action, safe=safe) == any(
+                allows_method(single, action, safe=safe) for single in singles
+            ), (action, safe)
+            for own in (True, False):
+                assert allows_object(
+                    combined, action, own_or_foreign(combined, own), safe=safe
+                ) == any(
+                    allows_object(single, action, own_or_foreign(single, own), safe=safe)
+                    for single in singles
+                ), (action, safe, own)
+        for check in (require_own, require_author):
+            for own in (True, False):
+                assert refused(check, combined, action, combined if own else other) == all(
+                    refused(check, single, action, single if own else other) for single in singles
+                ), (action, check.__name__, own)
+
+
+def test_d69_read_and_own_are_combined_without_loss(monkeypatch):
+    """No allowed set mixes them today; if the matrix ever does, neither right is lost nor
+    widened: everything is readable, only one's own record is writable."""
+    row = MATRIX["agenda.view"]
+    monkeypatch.setitem(MATRIX, "agenda.view", Action(None, {**row.perms, Role.MEDECIN: Perm.OWN}))
+    user = SimpleNamespace(
+        id=1, is_authenticated=True, is_active=True, roles=[Role.MEDECIN, Role.RESPONSABLE]
+    )
+
+    class Record:
+        permission_owner_field = "owner"
+
+        def __init__(self, owner: int) -> None:
+            self.owner = owner
+
+    assert allows_object(user, "agenda.view", Record(2), safe=True)
+    assert not allows_object(user, "agenda.view", Record(2), safe=False)
+    assert allows_object(user, "agenda.view", Record(1), safe=False)

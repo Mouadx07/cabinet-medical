@@ -49,7 +49,7 @@ def new_account(**overrides: object) -> dict[str, object]:
         "first_name": "Salma",
         "last_name": "Bennani",
         "phone": "0612345678",
-        "role": Role.SECRETAIRE,
+        "roles": [Role.SECRETAIRE],
         "password": TEMPORARY_PASSWORD,
         **overrides,
     }
@@ -64,7 +64,7 @@ def test_ef08_admin_creates_account_with_temporary_password_to_change(client: AP
     assert response.status_code == 201, response.content
     body = response.json()
     assert body["email"] == "salma.bennani@medicab.test"
-    assert body["role"] == Role.SECRETAIRE
+    assert body["roles"] == [Role.SECRETAIRE]
     assert body["must_change_password"] is True
     assert body["is_active"] is True
     assert body["status"] == "active"
@@ -113,10 +113,12 @@ def test_rg03_ef08_short_or_common_temporary_password_is_rejected(client: APICli
 
 
 def test_ef08_missing_fields_and_unknown_role_are_rejected(client: APIClient):
-    response = client.post("/api/users", {"email": "pas-un-email", "role": "CHEF"}, format="json")
+    response = client.post(
+        "/api/users", {"email": "pas-un-email", "roles": ["CHEF"]}, format="json"
+    )
 
     assert response.status_code == 400
-    assert {"email", "first_name", "last_name", "role", "password"} <= set(
+    assert {"email", "first_name", "last_name", "roles", "password"} <= set(
         response.json()["fields"]
     )
 
@@ -134,7 +136,7 @@ def test_ef08_creation_is_audited(client: APIClient, admin: User):
     event = AuditEvent.objects.get(action=AuditAction.USER_CREATE)
     assert event.actor == admin
     assert event.resource_id == response.json()["id"]
-    assert event.details == {"role": Role.SECRETAIRE}
+    assert event.details == {"roles": [Role.SECRETAIRE]}
 
 
 # --- Update ------------------------------------------------------------------------------
@@ -192,12 +194,12 @@ def test_ef10_patch_cannot_change_role_or_status(client: APIClient):
 
     client.patch(
         f"/api/users/{user.pk}",
-        {"role": Role.ADMIN, "is_active": False, "version": 1},
+        {"roles": [Role.ADMIN], "is_active": False, "version": 1},
         format="json",
     )
 
     user.refresh_from_db()
-    assert user.role == Role.MEDECIN
+    assert user.roles == [Role.MEDECIN]
     assert user.is_active is True
 
 
@@ -292,7 +294,7 @@ def test_rg04_d14_admin_cannot_deactivate_self(client: APIClient, admin: User):
     assert response.json() == {
         "code": "own_account_forbidden",
         "message": (
-            "Vous ne pouvez ni désactiver votre propre compte ni modifier votre propre rôle."
+            "Vous ne pouvez ni désactiver votre propre compte ni modifier vos propres rôles."
         ),
         "fields": {},
     }
@@ -304,13 +306,13 @@ def test_d14_admin_cannot_change_own_role(client: APIClient, admin: User):
     UserFactory.create(role=Role.ADMIN)
 
     response = client.post(
-        f"/api/users/{admin.pk}/role", {"role": Role.MEDECIN, "version": 1}, format="json"
+        f"/api/users/{admin.pk}/roles", {"roles": [Role.MEDECIN], "version": 1}, format="json"
     )
 
     assert response.status_code == 400
     assert response.json()["code"] == "own_account_forbidden"
     admin.refresh_from_db()
-    assert admin.role == Role.ADMIN
+    assert admin.roles == [Role.ADMIN]
     assert not AuditEvent.objects.filter(action=AuditAction.USER_ROLE_CHANGE).exists()
 
 
@@ -331,7 +333,7 @@ def test_ef10_role_change_applies_on_next_request(client: APIClient):
     assert session.get("/api/users").status_code == 403
 
     client.post(
-        f"/api/users/{secretary.pk}/role", {"role": Role.ADMIN, "version": 1}, format="json"
+        f"/api/users/{secretary.pk}/roles", {"roles": [Role.ADMIN], "version": 1}, format="json"
     )
 
     assert session.get("/api/users").status_code == 200
@@ -341,16 +343,16 @@ def test_ef10_role_change_audited_with_old_and_new_role(client: APIClient, admin
     doctor = UserFactory.create(role=Role.MEDECIN)
 
     response = client.post(
-        f"/api/users/{doctor.pk}/role", {"role": Role.RESPONSABLE, "version": 1}, format="json"
+        f"/api/users/{doctor.pk}/roles", {"roles": [Role.RESPONSABLE], "version": 1}, format="json"
     )
 
     assert response.status_code == 200
-    assert response.json()["role"] == Role.RESPONSABLE
+    assert response.json()["roles"] == [Role.RESPONSABLE]
     event = AuditEvent.objects.get(action=AuditAction.USER_ROLE_CHANGE)
     assert event.actor == admin
     assert event.resource_id == str(doctor.pk)
     assert event.details == {
-        "changes": [{"field": "role", "old": Role.MEDECIN, "new": Role.RESPONSABLE}]
+        "changes": [{"field": "roles", "old": [Role.MEDECIN], "new": [Role.RESPONSABLE]}]
     }
 
 
@@ -358,11 +360,11 @@ def test_ef10_unknown_role_is_rejected(client: APIClient):
     doctor = UserFactory.create(role=Role.MEDECIN)
 
     response = client.post(
-        f"/api/users/{doctor.pk}/role", {"role": "CHEF", "version": 1}, format="json"
+        f"/api/users/{doctor.pk}/roles", {"roles": ["CHEF"], "version": 1}, format="json"
     )
 
     assert response.status_code == 400
-    assert "role" in response.json()["fields"]
+    assert "roles" in response.json()["fields"]
 
 
 # --- D-40: reactivation ----------------------------------------------------------------------

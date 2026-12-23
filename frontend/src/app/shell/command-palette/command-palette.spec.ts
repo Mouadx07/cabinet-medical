@@ -375,21 +375,21 @@ describe('CommandPalette (EF-69)', () => {
 
 describe('command palette model (EF-69)', () => {
   it('test_ef69_only_roles_with_patients_agenda_or_billing_search_data', () => {
-    expect(canSearchData('MEDECIN')).toBe(true);
-    expect(canSearchData('SECRETAIRE')).toBe(true);
-    expect(canSearchData('RESPONSABLE')).toBe(true);
-    expect(canSearchData('ADMIN')).toBe(false);
+    expect(canSearchData(['MEDECIN'])).toBe(true);
+    expect(canSearchData(['SECRETAIRE'])).toBe(true);
+    expect(canSearchData(['RESPONSABLE'])).toBe(true);
+    expect(canSearchData(['ADMIN'])).toBe(false);
     expect(canSearchData(null)).toBe(false);
   });
 
   it('test_ef69_screens_match_without_accents_and_include_menus', () => {
-    const labels = screenItems('SECRETAIRE', 'cloture').map((item) => item.label);
+    const labels = screenItems(['SECRETAIRE'], 'cloture').map((item) => item.label);
 
     expect(labels).toEqual([
       'Salle d’attente › Clôture de journée',
       'Facturation › Clôture de caisse',
     ]);
-    expect(screenItems('RESPONSABLE', 'patients')).toEqual([]);
+    expect(screenItems(['RESPONSABLE'], 'patients')).toEqual([]);
   });
 
   it('test_ef69_draft_invoice_is_named_as_a_draft', () => {

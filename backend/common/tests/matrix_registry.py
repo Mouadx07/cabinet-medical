@@ -1,8 +1,9 @@
 """Endpoints exercised by the generated permission tests (CA-02, ENF-06).
 
 Every task that adds an endpoint appends its cases here: one `EndpointCase` per (endpoint,
-method). `test_ca02_matrix_generated` then runs each case for the four roles and asserts
-allowed → 2xx, forbidden → 403 in the standard error format, anonymous → 401.
+method). `test_ca02_matrix_generated` then runs each case for the four roles, alone and
+combined (D-69: allowed if any role is), and asserts allowed → 2xx, forbidden → 403 in the
+standard error format, anonymous → 401.
 
 For `author` / `own` actions, give `make_object(owner)` and add the case twice, with
 `scope="self"` (the record belongs to the caller) and `scope="other"` (it belongs to another
@@ -113,7 +114,7 @@ NEW_ACCOUNT = {
     "email": "nouveau.compte@medicab.test",
     "first_name": "Salma",
     "last_name": "Bennani",
-    "role": "SECRETAIRE",
+    "roles": ["SECRETAIRE"],
     "password": "Cabinet-Provisoire-2026",
 }
 
@@ -164,7 +165,7 @@ def _agenda_doctor(owner: User) -> User:
     from accounts.models import Role
     from accounts.tests.factories import UserFactory
 
-    return owner if owner.role == Role.MEDECIN else UserFactory.create(role=Role.MEDECIN)
+    return owner if owner.has_role(Role.MEDECIN) else UserFactory.create(role=Role.MEDECIN)
 
 
 def _appointment_with(owner: User, status: str = "scheduled", past: bool = False) -> Any:
@@ -511,8 +512,8 @@ ENDPOINT_CASES: list[EndpointCase] = [
     EndpointCase(
         "accounts.manage",
         "post",
-        "/api/users/{obj}/role",
-        {"role": "SECRETAIRE", "version": 1},
+        "/api/users/{obj}/roles",
+        {"roles": ["SECRETAIRE"], "version": 1},
         make_object=_account,
     ),
     EndpointCase(

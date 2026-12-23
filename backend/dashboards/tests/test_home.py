@@ -317,3 +317,30 @@ def test_d04_notifications_are_empty_until_their_sources_exist():
     for role in Role.values:
         body = _get(UserFactory.create(role=role), "/api/notifications").json()
         assert body == {"items": [], "total": 0}
+
+
+# --- Several roles on one account (D-69) ------------------------------------------------------
+
+
+@pytest.mark.parametrize("first", [Role.MEDECIN, Role.SECRETAIRE])
+def test_d69_home_cards_are_those_of_the_first_role(first):
+    user = UserFactory.create(roles=[Role.RESPONSABLE, first])
+
+    body = _get(user, "/api/home").json()
+
+    assert [card["key"] for card in body["cards"]] == EXPECTED_CARDS[first]
+
+
+def test_d69_d04_notifications_of_a_doctor_who_is_also_responsable(monkeypatch):
+    def three(_user):
+        return 3
+
+    notices = tuple(
+        services.Notice(n.key, n.app, n.roles, n.action, three) for n in services.NOTICES
+    )
+    monkeypatch.setattr(services, "NOTICES", notices)
+    user = UserFactory.create(roles=[Role.MEDECIN, Role.RESPONSABLE])
+
+    body = _get(user, "/api/notifications").json()
+
+    assert [item["key"] for item in body["items"]] == ["arrived_patients", "stale_drafts"]

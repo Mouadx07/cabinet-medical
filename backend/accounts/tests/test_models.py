@@ -46,7 +46,7 @@ def test_t08_new_user_defaults_active_not_locked_no_forced_change():
 def test_t08_create_superuser_is_an_active_admin():
     admin = User.objects.create_superuser("admin@medicab.test", TEST_PASSWORD)
 
-    assert admin.role == Role.ADMIN
+    assert admin.roles == [Role.ADMIN]
     assert admin.is_active is True
 
 
@@ -132,14 +132,14 @@ def test_rg03_history_validator_ignores_a_user_not_yet_saved():
 
 
 def test_d34_first_password_set_at_creation_enters_history():
-    user = User.objects.create_user("nouveau@medicab.test", PASSWORDS[0], role=Role.SECRETAIRE)
+    user = User.objects.create_user("nouveau@medicab.test", PASSWORDS[0], roles=[Role.SECRETAIRE])
 
     assert PasswordHistory.objects.filter(user=user).count() == 1
     assert PasswordHistory.recent_hashes(user) == [user.password]
 
 
 def test_d34_history_keeps_only_the_last_3_hashes_newest_first():
-    user = User.objects.create_user("nouveau@medicab.test", PASSWORDS[0], role=Role.SECRETAIRE)
+    user = User.objects.create_user("nouveau@medicab.test", PASSWORDS[0], roles=[Role.SECRETAIRE])
     hashes = [user.password]
     for raw in PASSWORDS[1:]:
         _set_password(user, raw)

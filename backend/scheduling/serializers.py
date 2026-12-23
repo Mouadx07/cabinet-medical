@@ -153,7 +153,7 @@ class AppointmentDetailSerializer(AppointmentSerializer):
 
 
 def _doctors() -> Any:
-    return User.objects.filter(role=Role.MEDECIN)
+    return User.objects.filter(roles__contains=[Role.MEDECIN])
 
 
 class _Duration(serializers.IntegerField):

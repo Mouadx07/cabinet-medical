@@ -36,9 +36,9 @@ const open = (day: Partial<Parameters<typeof dayErrors>[0]> = {}) => ({
 
 describe('settings model (EF-45, EF-60, EF-61, D-02)', () => {
   it('test_d02_settings_routes_refused_to_other_roles', () => {
-    expect(canOpenApp('RESPONSABLE', 'settings')).toBe(true);
+    expect(canOpenApp(['RESPONSABLE'], 'settings')).toBe(true);
     for (const role of ['MEDECIN', 'SECRETAIRE', 'ADMIN'] as const) {
-      expect(canOpenApp(role, 'settings')).toBe(false);
+      expect(canOpenApp([role], 'settings')).toBe(false);
     }
   });
 

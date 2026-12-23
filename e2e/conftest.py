@@ -116,7 +116,7 @@ _CREATE_STAFF = (
     "import os\n"
     "from accounts.models import User\n"
     "User.objects.create_user(\n"
-    "    os.environ['E2E_EMAIL'], os.environ['E2E_PASSWORD'], role=os.environ['E2E_ROLE'],\n"
+    "    os.environ['E2E_EMAIL'], os.environ['E2E_PASSWORD'], roles=[os.environ['E2E_ROLE']],\n"
     "    first_name=os.environ['E2E_FIRST_NAME'], last_name=os.environ['E2E_LAST_NAME'],\n"
     ")\n"
 )

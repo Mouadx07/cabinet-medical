@@ -15,7 +15,8 @@ import { FACTORS, aForecastItem } from './testing/noshow-fixtures';
 describe('No-show forecast helpers (EF-74, D-65 (6), §9.4)', () => {
   it('test_d65_only_medecin_and_secretaire_see_the_forecast_per_appointment', () => {
     const roles: RoleEnum[] = ['MEDECIN', 'SECRETAIRE', 'RESPONSABLE', 'ADMIN'];
-    expect(roles.map((role) => canSeeForecast(role))).toEqual([true, true, false, false]);
+    expect(roles.map((role) => canSeeForecast([role]))).toEqual([true, true, false, false]);
+    expect(canSeeForecast(['MEDECIN', 'RESPONSABLE'])).toBe(true);
     expect(canSeeForecast(null)).toBe(false);
   });
 

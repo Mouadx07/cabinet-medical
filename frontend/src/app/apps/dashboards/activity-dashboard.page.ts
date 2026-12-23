@@ -22,6 +22,7 @@ import {
 } from '../../core/api';
 import { AgendaDoctor } from '../../core/api/models/agenda-doctor';
 import { Dashboard } from '../../core/api/models/dashboard';
+import { DashboardKindEnum } from '../../core/api/models/dashboard-kind-enum';
 import { PeriodKeyEnum } from '../../core/api/models/period-key-enum';
 import { AuthService } from '../../core/auth/auth.service';
 import { applyServerErrors } from '../../core/forms/apply-server-errors';
@@ -35,6 +36,7 @@ import {
   SPINNER_CLASS,
 } from '../../ui/buttons/button-classes';
 import { GraphView } from '../../ui/charts/graph-view';
+import { FilterChip, FilterChips } from '../../ui/filter-chips/filter-chips';
 import { formatDate } from '../../ui/format/format';
 import {
   FormField,
@@ -58,6 +60,7 @@ import {
   breakdownRows,
   customPeriodValidator,
   dashboardOf,
+  dashboardsOf,
   exportFileName,
   filtersFromUrl,
   filtersToUrl,
@@ -76,12 +79,14 @@ const SKELETON_CARDS = [0, 1, 2, 3];
  * The activity dashboard of the signed-in user's role (§3.2, US-12): the secretary's day
  * (EF-52), the doctor's own consultations over a period (EF-53), or the Responsable's
  * indicators with the period and doctor filters, the 12-month trend and the CSV export
- * (EF-54). Every indicator shows its formula on hover (EF-55). Filters live in the URL
- * (`?period=…&start=…&end=…&doctor=…`), never in browser storage.
+ * (EF-54). An account with several roles chooses between theirs (`?dashboard=`, D-69), its
+ * first role's by default. Every indicator shows its formula on hover (EF-55). Filters live in
+ * the URL (`?period=…&start=…&end=…&doctor=…`), never in browser storage.
  */
 @Component({
   selector: 'mc-activity-dashboard-page',
   imports: [
+    FilterChips,
     FormField,
     GraphView,
     KpiCard,
@@ -108,6 +113,15 @@ const SKELETON_CARDS = [0, 1, 2, 3];
       }
     </section>
     <div class="flex flex-col gap-4 px-5 pb-6">
+      @if (kindChips().length > 0 && kind(); as current) {
+        <mc-filter-chips
+          data-testid="dashboard-kinds"
+          [label]="text.kinds"
+          [chips]="kindChips()"
+          [value]="current"
+          (valueChange)="chooseKind($event)"
+        />
+      }
       @if (showFilters()) {
         <form
           novalidate
@@ -338,6 +352,7 @@ const SKELETON_CARDS = [0, 1, 2, 3];
 })
 export class ActivityDashboardPage {
   /** Query params of the URL (router input binding). */
+  readonly dashboard = input<string | undefined>();
   readonly period = input<string | undefined>();
   readonly start = input<string | undefined>();
   readonly end = input<string | undefined>();
@@ -360,7 +375,14 @@ export class ActivityDashboardPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
-  protected readonly kind = computed(() => dashboardOf(this.auth.user()?.role));
+  private readonly kinds = computed(() => dashboardsOf(this.auth.user()?.roles));
+  protected readonly kind = computed(() => dashboardOf(this.auth.user()?.roles, this.dashboard()));
+  /** The choice between the dashboards of an account with several roles (D-69). */
+  protected readonly kindChips = computed<readonly FilterChip<DashboardKindEnum>[]>(() =>
+    this.kinds().length > 1
+      ? this.kinds().map((value) => ({ value, label: text.titles[value] }))
+      : [],
+  );
   protected readonly showFilters = computed(() => hasPeriodFilter(this.kind()));
   protected readonly manager = computed(() => isManager(this.kind()));
   private readonly filters = computed<DashboardFilters>(() =>
@@ -456,7 +478,10 @@ export class ActivityDashboardPage {
   constructor() {
     effect(() => {
       const filters = this.filters();
+      const kind = this.kind();
       untracked(() => {
+        // Another dashboard: never show the figures of the previous one under its title.
+        if (this.board()?.dashboard !== kind) this.board.set(null);
         void this.load(filters);
       });
     });
@@ -483,7 +508,11 @@ export class ActivityDashboardPage {
     try {
       const board = await this.api.invoke(
         dashboardsActivity,
-        apiParams(filters, kind),
+        // Several roles: say which dashboard; otherwise the API knows it (D-69).
+        {
+          ...apiParams(filters, kind),
+          ...(kind && this.kinds().length > 1 && { dashboard: kind }),
+        },
         silentErrors(),
       );
       if (id !== this.requestId) return;
@@ -562,7 +591,19 @@ export class ActivityDashboardPage {
       void this.load(next);
       return;
     }
-    void this.router.navigate([DASHBOARDS_URL], { queryParams: filtersToUrl(next) });
+    this.open(this.kind(), next);
+  }
+
+  protected chooseKind(kind: DashboardKindEnum): void {
+    this.open(kind, this.filters());
+  }
+
+  /** The default dashboard stays out of the URL. */
+  private open(kind: DashboardKindEnum | null, filters: DashboardFilters): void {
+    const isDefault = !kind || kind === this.kinds().at(0);
+    void this.router.navigate([DASHBOARDS_URL], {
+      queryParams: { ...filtersToUrl(filters), ...(isDefault ? {} : { dashboard: kind }) },
+    });
   }
 
   protected async export(): Promise<void> {

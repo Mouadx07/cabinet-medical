@@ -20,16 +20,16 @@ import {
   usersPartialUpdate,
   usersReactivateCreate,
   usersRetrieve,
-  usersRoleCreate,
+  usersRolesCreate,
   usersUnlockCreate,
 } from '../../core/api';
 import { ApiFnRequired } from '../../core/api/api';
-import { ROLE_ENUM } from '../../core/api/models/role-enum-array';
 import { RoleEnum } from '../../core/api/models/role-enum';
 import { User } from '../../core/api/models/user';
 import { VersionRequest } from '../../core/api/models/version-request';
 import { UserStatusEnum } from '../../core/api/models/user-status-enum';
 import { AuthService } from '../../core/auth/auth.service';
+import { rolesLabel } from '../../core/auth/roles';
 import { asApiError } from '../../core/http/api-error';
 import { silentErrors } from '../../core/http/http-context';
 import { NotificationService } from '../../core/notifications/notification.service';
@@ -42,6 +42,7 @@ import {
   SPINNER_CLASS,
 } from '../../ui/buttons/button-classes';
 import { ModalDialog } from '../../ui/dialog/modal-dialog';
+import { CheckboxGroup } from '../../ui/forms/checkbox-group';
 import { FormField, INPUT_CLASS, controlError, describedBy } from '../../ui/forms/form-field';
 import { PasswordInput } from '../../ui/forms/password-input';
 import { FORM_COLUMNS_CLASS, FormLatest, FormView } from '../../ui/form-view/form-view';
@@ -50,11 +51,13 @@ import { StatusControl } from '../../ui/form-view/status-control';
 import { HasUnsavedChanges } from '../../ui/form-view/unsaved-changes.guard';
 import {
   AccountAction,
+  ROLE_OPTIONS,
   STATUS_OPTIONS,
   USERS_URL,
   actionFor,
   allowedStatuses,
-  roleLabel,
+  blockedRole,
+  sameRoles,
   userUrl,
 } from './users.model';
 
@@ -62,14 +65,14 @@ import {
 const PASSWORD_MIN_LENGTH = 12;
 
 type IdentityField = 'last_name' | 'first_name' | 'email' | 'phone';
-type FieldName = IdentityField | 'role' | 'password';
+type FieldName = IdentityField | 'roles' | 'password';
 
 interface UserFormValue {
   last_name: string;
   first_name: string;
   email: string;
   phone: string;
-  role: RoleEnum | '';
+  roles: RoleEnum[];
   password: string;
 }
 
@@ -84,14 +87,16 @@ const ACTION_CALLS: Readonly<
 /**
  * Account form of the administrator. `/apps/users/new` creates an account with a temporary
  * password typed by the administrator, to change at first sign-in (EF-08, D-39);
- * `/apps/users/<id>` edits the identity (RG-26 version check), changes the role (EF-10),
+ * `/apps/users/<id>` edits the identity (RG-26 version check), changes the roles (EF-10, D-69),
  * deactivates, reactivates or unlocks the account (EF-09, RG-01, RG-02, D-40), each after
  * a confirmation naming the user. One's own account can be neither deactivated nor given
- * another role (RG-04, D-14); the server also refuses it for the last active administrator.
+ * other roles (RG-04, D-14); the server also refuses it for the last active administrator or
+ * Responsable.
  */
 @Component({
   selector: 'mc-user-form-page',
   imports: [
+    CheckboxGroup,
     FormField,
     FormView,
     ModalDialog,
@@ -140,11 +145,11 @@ const ACTION_CALLS: Readonly<
           @if (!self()) {
             <button
               type="button"
-              data-testid="change-role"
+              data-testid="change-roles"
               [class]="secondaryClass"
-              (click)="openRole()"
+              (click)="openRoles()"
             >
-              {{ text.changeRole }}
+              {{ text.changeRoles }}
             </button>
           }
           @if (user.status === 'locked') {
@@ -196,7 +201,7 @@ const ACTION_CALLS: Readonly<
         </h1>
         @if (record(); as user) {
           <p class="text-13 text-text-muted" data-testid="user-role">
-            {{ text.roleLine(roleName(user.role)) }}
+            {{ text.roleLine(rolesLabel(user.roles), user.roles.length) }}
             @if (user.must_change_password) {
               · {{ text.mustChangePassword }}
             }
@@ -231,20 +236,15 @@ const ACTION_CALLS: Readonly<
           </mc-form-field>
         }
         @if (isNew()) {
-          <mc-form-field fieldId="user-role" [label]="text.fields.role" [error]="error('role')">
-            <select
-              id="user-role"
-              [class]="inputClass"
-              [formControl]="form.controls.role"
-              [attr.aria-invalid]="!!error('role')"
-              [attr.aria-describedby]="describedBy('user-role', false, error('role'))"
-            >
-              <option value="" disabled>{{ text.chooseRole }}</option>
-              @for (role of roles; track role) {
-                <option [value]="role">{{ roleName(role) }}</option>
-              }
-            </select>
-          </mc-form-field>
+          <mc-checkbox-group
+            groupId="user-roles"
+            [label]="text.fields.roles"
+            [hint]="text.rolesHint"
+            [error]="error('roles')"
+            [options]="roleOptions"
+            [blockedReason]="blockedRole"
+            [formControl]="form.controls.roles"
+          />
           <mc-form-field
             fieldId="user-password"
             [label]="text.fields.password"
@@ -299,40 +299,41 @@ const ACTION_CALLS: Readonly<
     </mc-modal-dialog>
 
     <mc-modal-dialog
-      [open]="roleOpen()"
-      [heading]="text.roleHeading(recordName())"
-      [dismissible]="!rolePending()"
-      (dismissed)="closeRole()"
+      [open]="rolesOpen()"
+      [heading]="text.rolesHeading(recordName())"
+      [dismissible]="!rolesPending()"
+      (dismissed)="closeRoles()"
     >
-      <p body>{{ text.roleBody }}</p>
-      <form novalidate class="flex flex-col gap-4" (submit)="confirmRole($event)">
-        <mc-form-field fieldId="user-new-role" [label]="text.newRole">
-          <select id="user-new-role" [class]="inputClass" [formControl]="roleControl">
-            @for (role of roles; track role) {
-              <option [value]="role">{{ roleName(role) }}</option>
-            }
-          </select>
-        </mc-form-field>
+      <p body>{{ text.rolesBody }}</p>
+      <form novalidate class="flex flex-col gap-4" (submit)="confirmRoles($event)">
+        <mc-checkbox-group
+          groupId="user-new-roles"
+          [label]="text.newRoles"
+          [hint]="text.rolesHint"
+          [options]="roleOptions"
+          [blockedReason]="blockedRole"
+          [formControl]="rolesControl"
+        />
         <div class="flex flex-wrap justify-end gap-2">
           <button
             type="button"
-            data-testid="role-cancel"
+            data-testid="roles-cancel"
             [class]="secondaryClass"
-            [disabled]="rolePending()"
-            (click)="closeRole()"
+            [disabled]="rolesPending()"
+            (click)="closeRoles()"
           >
             {{ text.cancel }}
           </button>
           <button
             type="submit"
-            data-testid="role-confirm"
+            data-testid="roles-confirm"
             [class]="primaryClass"
-            [disabled]="rolePending() || roleUnchanged()"
+            [disabled]="rolesPending() || rolesUnchanged()"
           >
-            @if (rolePending()) {
+            @if (rolesPending()) {
               <span [class]="spinnerClass" aria-hidden="true"></span>{{ text.pending }}
             } @else {
-              {{ text.changeRole }}
+              {{ text.changeRoles }}
             }
           </button>
         </div>
@@ -355,10 +356,11 @@ export class UserFormPage implements OnInit, HasUnsavedChanges {
   protected readonly spinnerClass = SPINNER_CLASS;
   protected readonly columnsClass = FORM_COLUMNS_CLASS;
   protected readonly describedBy = describedBy;
-  protected readonly roles = ROLE_ENUM;
+  protected readonly roleOptions = ROLE_OPTIONS;
+  protected readonly blockedRole = blockedRole;
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly passwordHint = fr.validation.passwordPolicy;
-  protected readonly roleName = roleLabel;
+  protected readonly rolesLabel = rolesLabel;
 
   private readonly api = inject(Api);
   private readonly router = inject(Router);
@@ -409,10 +411,10 @@ export class UserFormPage implements OnInit, HasUnsavedChanges {
     first_name: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
     phone: [''],
-    role: ['' as RoleEnum | '', Validators.required],
+    roles: [[] as RoleEnum[], Validators.required],
     password: ['', [Validators.required, Validators.minLength(PASSWORD_MIN_LENGTH)]],
   });
-  protected readonly roleControl = new FormControl<RoleEnum>('MEDECIN', { nonNullable: true });
+  protected readonly rolesControl = new FormControl<RoleEnum[]>([], { nonNullable: true });
 
   protected readonly isNew = computed(() => !this.id());
   protected readonly record = signal<User | null>(null);
@@ -446,16 +448,20 @@ export class UserFormPage implements OnInit, HasUnsavedChanges {
     return action ? this.text.actions[action] : '';
   });
 
-  protected readonly roleOpen = signal(false);
-  protected readonly rolePending = signal(false);
-  private readonly chosenRole = signal<RoleEnum>('MEDECIN');
-  protected readonly roleUnchanged = computed(() => this.chosenRole() === this.record()?.role);
+  protected readonly rolesOpen = signal(false);
+  protected readonly rolesPending = signal(false);
+  private readonly chosenRoles = signal<readonly RoleEnum[]>([]);
+  /** No role left, or the same ones: nothing to send. */
+  protected readonly rolesUnchanged = computed(
+    () =>
+      this.chosenRoles().length === 0 || sameRoles(this.chosenRoles(), this.record()?.roles ?? []),
+  );
 
   /** Answers of older loads (the id changed meanwhile) are ignored. */
   private loadToken = 0;
 
   constructor() {
-    this.roleControl.valueChanges.subscribe((role) => this.chosenRole.set(role));
+    this.rolesControl.valueChanges.subscribe((roles) => this.chosenRoles.set(roles));
     effect(() => {
       const id = this.id();
       if (id) {
@@ -466,8 +472,8 @@ export class UserFormPage implements OnInit, HasUnsavedChanges {
 
   ngOnInit(): void {
     if (!this.isNew()) {
-      // Role and password are set through their own actions once the account exists.
-      this.form.controls.role.disable();
+      // Roles and password are set through their own actions once the account exists.
+      this.form.controls.roles.disable();
       this.form.controls.password.disable();
     }
   }
@@ -519,7 +525,7 @@ export class UserFormPage implements OnInit, HasUnsavedChanges {
         first_name: user.first_name,
         email: user.email,
         phone: user.phone,
-        role: user.role,
+        roles: user.roles,
         password: '',
       });
     }
@@ -536,7 +542,7 @@ export class UserFormPage implements OnInit, HasUnsavedChanges {
     if (!user) {
       return this.api.invoke(
         usersCreate,
-        { body: { ...identity, role: value.role as RoleEnum, password: value.password } },
+        { body: { ...identity, roles: value.roles, password: value.password } },
         silentErrors(),
       );
     }
@@ -613,48 +619,52 @@ export class UserFormPage implements OnInit, HasUnsavedChanges {
     }
   }
 
-  protected openRole(): void {
+  protected openRoles(): void {
     const user = this.record();
     if (user) {
-      this.roleControl.setValue(user.role);
-      this.roleOpen.set(true);
+      this.rolesControl.setValue(user.roles);
+      this.rolesOpen.set(true);
     }
   }
 
-  protected closeRole(): void {
-    if (!this.rolePending()) {
-      this.roleOpen.set(false);
+  protected closeRoles(): void {
+    if (!this.rolesPending()) {
+      this.rolesOpen.set(false);
     }
   }
 
-  protected async confirmRole(event: Event): Promise<void> {
+  protected async confirmRoles(event: Event): Promise<void> {
     event.preventDefault();
     const user = this.record();
-    const role = this.roleControl.value;
-    if (!user || this.rolePending() || role === user.role) {
+    const roles = this.rolesControl.value;
+    if (!user || this.rolesPending() || this.rolesUnchanged()) {
       return;
     }
-    this.rolePending.set(true);
+    this.rolesPending.set(true);
     try {
       const updated = await this.api.invoke(
-        usersRoleCreate,
-        { id: user.id, body: { role, version: user.version } },
+        usersRolesCreate,
+        { id: user.id, body: { roles, version: user.version } },
         silentErrors(),
       );
       this.setRecord(updated, !this.form.dirty);
       this.notifications.success(
-        this.text.roleChanged(this.recordName(), roleLabel(user.role), roleLabel(updated.role)),
+        this.text.rolesChanged(
+          this.recordName(),
+          rolesLabel(user.roles),
+          rolesLabel(updated.roles),
+        ),
       );
     } catch (error: unknown) {
       this.onActionError(error);
     } finally {
-      this.rolePending.set(false);
-      this.roleOpen.set(false);
+      this.rolesPending.set(false);
+      this.rolesOpen.set(false);
     }
   }
 
   /**
-   * Refusals of an action (own account, last active administrator: D-14) and other errors
+   * Refusals of an action (own account, last active administrator or Responsable: D-14, D-69) and other errors
    * in a toast; a stale version (RG-26) also refreshes the account.
    */
   private onActionError(error: unknown): void {

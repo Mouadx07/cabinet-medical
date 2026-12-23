@@ -120,6 +120,18 @@ class DashboardQuerySerializer(serializers.Serializer):
         return attrs
 
 
+class ActivityQuerySerializer(DashboardQuerySerializer):
+    dashboard = serializers.ChoiceField(
+        choices=DASHBOARD_KINDS,
+        required=False,
+        help_text=(
+            "Tableau demandé, pour un compte à plusieurs rôles (D-69). Par défaut : celui du "
+            "premier rôle dans l’ordre Médecin, Secrétaire, Responsable. 403 si le compte n’a "
+            "pas ce rôle."
+        ),
+    )
+
+
 class DashboardPeriodSerializer(serializers.Serializer):
     key = serializers.ChoiceField(choices=PERIOD_KEYS)
     label = serializers.CharField()  # type: ignore[assignment]

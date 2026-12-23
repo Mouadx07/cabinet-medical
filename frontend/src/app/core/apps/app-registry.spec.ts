@@ -22,7 +22,9 @@ const EXPECTED: Record<RoleEnum, string[]> = {
 
 describe('app registry', () => {
   it.each(Object.entries(EXPECTED))('test_enf01_%s_opens_exactly_its_apps', (role, apps) => {
-    const allowed = APPS.filter((app) => canOpenApp(role as RoleEnum, app.id)).map((app) => app.id);
+    const allowed = APPS.filter((app) => canOpenApp([role as RoleEnum], app.id)).map(
+      (app) => app.id,
+    );
 
     expect(allowed).toEqual(apps);
   });
@@ -31,7 +33,18 @@ describe('app registry', () => {
     expect(APP_ROLES.settings).toEqual(['RESPONSABLE']);
   });
 
+  it.each([
+    ['MEDECIN', 'RESPONSABLE'],
+    ['SECRETAIRE', 'RESPONSABLE'],
+  ] as const)('test_d69_%s_and_%s_open_the_union_of_their_apps', (first, second) => {
+    const union = new Set([...EXPECTED[first], ...EXPECTED[second]]);
+    const inOrder = APPS.map((app) => app.id).filter((id) => union.has(id));
+
+    expect(appsFor([first, second]).map((app) => app.id)).toEqual(inOrder);
+  });
+
   it('test_enf01_no_role_opens_nothing', () => {
+    expect(APPS.some((app) => canOpenApp([], app.id))).toBe(false);
     expect(APPS.some((app) => canOpenApp(null, app.id))).toBe(false);
   });
 
@@ -50,7 +63,7 @@ describe('app registry', () => {
   });
 
   it('test_enf01_apps_for_matches_can_open_app', () => {
-    expect(appsFor('ADMIN').map((app) => app.id)).toEqual(EXPECTED.ADMIN);
+    expect(appsFor(['ADMIN']).map((app) => app.id)).toEqual(EXPECTED.ADMIN);
     expect(appsFor(null)).toEqual([]);
   });
 });

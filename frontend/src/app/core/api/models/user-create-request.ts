@@ -16,5 +16,9 @@ export interface UserCreateRequest {
    */
   password: string;
   phone?: (string | string);
-  role: RoleEnum;
+
+  /**
+   * Un rôle, ou Responsable cumulé avec Médecin ou avec Secrétaire (D-69).
+   */
+  roles: Array<RoleEnum>;
 }

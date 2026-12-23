@@ -207,12 +207,12 @@ export class CommandPalette {
   });
   protected readonly isOpen = computed(() => this.palette.isOpen() && this.allowed());
 
-  private readonly role = computed(() => this.auth.user()?.role);
-  private readonly searchesData = computed(() => canSearchData(this.role()));
+  private readonly roles = computed(() => this.auth.user()?.roles);
+  private readonly searchesData = computed(() => canSearchData(this.roles()));
   private readonly trimmed = computed(() => this.query().trim());
 
   protected readonly items = computed<readonly PaletteItem[]>(() => [
-    ...screenItems(this.role(), this.trimmed()),
+    ...screenItems(this.roles(), this.trimmed()),
     ...this.dataResults(),
   ]);
   protected readonly groups = computed(() => groupItems(this.items()));

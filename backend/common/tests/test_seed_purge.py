@@ -134,6 +134,18 @@ def test_ef09_last_active_admin_is_left_active() -> None:
     assert admin.is_active
 
 
+def test_d69_last_active_manager_is_left_active() -> None:
+    manager = UserFactory.create(
+        email="gerant-0a1b2c3d@e2e.medicab.test", roles=[Role.MEDECIN, Role.RESPONSABLE]
+    )
+    log_login_success(manager)
+
+    assert purge_test_accounts().kept == [manager.email]
+
+    UserFactory.create(email="responsable@medicab.test", role=Role.RESPONSABLE)
+    assert purge_test_accounts().deactivated == [manager.email]
+
+
 def test_rg27_purge_limited_to_the_given_addresses() -> None:
     mine = e2e_user("secretaire", Role.SECRETAIRE)
     other = UserFactory.create(email="medecin-ffff0000@e2e.medicab.test")
@@ -182,7 +194,7 @@ def test_t25_seed_reset_leaves_only_the_demo_doctors_active(
 
     call_command("seed", "--reset", stdout=out)
 
-    active_doctors = User.objects.filter(role=Role.MEDECIN, is_active=True)
+    active_doctors = User.objects.filter(roles__contains=[Role.MEDECIN], is_active=True)
     assert sorted(active_doctors.values_list("email", flat=True)) == [
         "dr.benali@medicab.test",
         "dr.elidrissi@medicab.test",

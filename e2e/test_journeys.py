@@ -339,7 +339,7 @@ def test_ca01_admin_creates_an_account_and_checks_the_system(
         last_name="Berrada",
         first_name="Leila",
         email=unique_email("secretaire"),
-        role="SECRETAIRE",
+        roles=["Secrétaire"],
         password=random_password(),
     )
     expect(page.get_by_test_id("user-role")).to_contain_text("Secrétaire")

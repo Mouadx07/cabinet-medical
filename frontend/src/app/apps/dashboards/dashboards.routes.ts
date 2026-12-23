@@ -3,10 +3,11 @@ import { CanMatchFn, Routes } from '@angular/router';
 
 import { appLabel } from '../../core/apps/app-registry';
 import { AuthService } from '../../core/auth/auth.service';
+import { hasRole } from '../../core/auth/roles';
 import { fr } from '../../i18n/fr';
 
 /** The Administrateur's dashboard is the system health (EF-56, D-02). */
-export const isAdmin: CanMatchFn = () => inject(AuthService).user()?.role === 'ADMIN';
+export const isAdmin: CanMatchFn = () => hasRole(inject(AuthService).user()?.roles, 'ADMIN');
 
 /**
  * Routes of the "dashboards" app (T-43), lazy-loaded from /apps/dashboards behind the app

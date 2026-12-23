@@ -1,6 +1,6 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-import { RoleEnum } from '../../core/api/models/role-enum';
+import { HeldRoles, hasRole } from '../../core/auth/roles';
 import { InvoicesList$Params } from '../../core/api/fn/invoices/invoices-list';
 import { DiscountTypeEnum } from '../../core/api/models/discount-type-enum';
 import { Invoice } from '../../core/api/models/invoice';
@@ -24,12 +24,12 @@ export const invoiceUrl = (invoice: Pick<Invoice, 'id'>): string => `${BILLING_U
 // --- Roles (cahier §3.2, the same matrix as the API) -----------------------------------------
 
 /** « Créer une facture, enregistrer un paiement » (billing.manage). */
-export const canManageBilling = (role: RoleEnum | null | undefined): boolean =>
-  role === 'MEDECIN' || role === 'SECRETAIRE';
+export const canManageBilling = (roles: HeldRoles): boolean =>
+  hasRole(roles, 'MEDECIN', 'SECRETAIRE');
 
 /** « Émettre un avoir » (billing.issue_credit_note). */
-export const canIssueCreditNote = (role: RoleEnum | null | undefined): boolean =>
-  role === 'MEDECIN' || role === 'RESPONSABLE';
+export const canIssueCreditNote = (roles: HeldRoles): boolean =>
+  hasRole(roles, 'MEDECIN', 'RESPONSABLE');
 
 // --- Statuses and modes (RG-24, EF-48) -------------------------------------------------------
 

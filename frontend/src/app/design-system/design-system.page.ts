@@ -31,6 +31,7 @@ import {
 import { ModalDialog } from '../ui/dialog/modal-dialog';
 import { FormField, INPUT_CLASS, controlError, describedBy } from '../ui/forms/form-field';
 import { Autocomplete, AutocompleteOption } from '../ui/forms/autocomplete';
+import { CheckboxGroup, CheckboxOption } from '../ui/forms/checkbox-group';
 import { ImageChange, ImageUpload, imageFileValidator } from '../ui/forms/image-upload';
 import { PasswordInput } from '../ui/forms/password-input';
 import { KanbanCard, KanbanStatus, KanbanTag } from '../ui/kanban-view/kanban-card';
@@ -159,6 +160,7 @@ interface ColorToken {
     PasswordInput,
     ImageUpload,
     Autocomplete,
+    CheckboxGroup,
     ModalDialog,
     ControlPanel,
     ListView,
@@ -403,6 +405,15 @@ interface ColorToken {
             [describedBy]="describedBy('ds-autocomplete', true, null)"
           />
         </mc-form-field>
+        <mc-checkbox-group
+          groupId="ds-checkbox-group"
+          data-testid="checkbox-group-demo"
+          [label]="text.checkboxGroupLabel"
+          [hint]="text.checkboxGroupHint"
+          [options]="slotOptions"
+          [blockedReason]="slotBlocked"
+          [formControl]="slots"
+        />
         <mc-form-field
           fieldId="ds-tagged"
           data-testid="tagged-field-demo"
@@ -694,6 +705,14 @@ export class DesignSystemPage implements HasUnsavedChanges {
   );
   protected readonly modalOpen = signal(false);
   protected readonly suggestion = new FormControl('', { nonNullable: true });
+  protected readonly slots = new FormControl<string[]>(['morning'], { nonNullable: true });
+  protected readonly slotOptions: readonly CheckboxOption[] = Object.entries(
+    this.text.checkboxGroupOptions,
+  ).map(([value, label]) => ({ value, label }));
+  protected readonly slotBlocked = (value: string, selected: readonly string[]): string | null =>
+    selected.length > 0 && [...selected, value].includes('closed')
+      ? this.text.checkboxGroupBlocked
+      : null;
   /** Static suggestions of the autocomplete demo (no API on this page). */
   protected readonly searchDemo = (term: string): Promise<readonly AutocompleteOption<string>[]> =>
     Promise.resolve(

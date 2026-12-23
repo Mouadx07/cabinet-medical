@@ -147,7 +147,7 @@ export class InvoicesListPage {
   protected readonly filtered = signal(false);
   protected readonly balance = signal<PatientBalance | null>(null);
 
-  protected readonly canManage = computed(() => canManageBilling(this.auth.user()?.role));
+  protected readonly canManage = computed(() => canManageBilling(this.auth.user()?.roles));
   protected readonly patientId = computed(() => {
     const id = this.params().get('patient');
     return id && UUID.test(id) ? id : null;
