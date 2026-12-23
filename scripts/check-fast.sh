@@ -1,5 +1,5 @@
 #!/bin/sh
-# `make check-fast`: quick feedback on what changed since origin/v2 (commits + working tree +
+# `make check-fast`: quick feedback on what changed since origin/main (commits + working tree +
 # new files). Not a substitute for `make check`: no coverage gates, no bundle size, no API
 # drift check, no `slow` timing tests, no stamp.
 # Usage: sh scripts/check-fast.sh <venv python> <pre-commit command>
@@ -7,7 +7,7 @@ set -u
 
 VENV_PY=$1
 PRE_COMMIT=$2
-BASE_REF=${CHECK_FAST_BASE:-origin/v2}
+BASE_REF=${CHECK_FAST_BASE:-origin/main}
 
 cd "$(git rev-parse --show-toplevel)"
 ROOT=$(pwd)

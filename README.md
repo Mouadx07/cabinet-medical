@@ -1,6 +1,6 @@
 # MediCAB
 
-[![CI](https://github.com/Mouadx07/cabinet-medical/actions/workflows/ci.yml/badge.svg?branch=v2)](https://github.com/Mouadx07/cabinet-medical/actions/workflows/ci.yml?query=branch%3Av2)
+[![CI](https://github.com/Mouadx07/cabinet-medical/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Mouadx07/cabinet-medical/actions/workflows/ci.yml?query=branch%3Amain)
 
 Système d’information intégré pour un cabinet de médecine générale au Maroc : patients, dossier médical, agenda et salle d’attente, consultations, ordonnances et documents PDF, facturation, tableaux de bord, journal d’audit et assistant IA **local** qui rédige des brouillons SOAP validés par le médecin.
 
@@ -29,7 +29,7 @@ Système d’information intégré pour un cabinet de médecine générale au Ma
 ```bash
 git clone https://github.com/Mouadx07/cabinet-medical.git medicab
 cd medicab
-git checkout v2
+git checkout main
 make up
 ```
 
@@ -184,7 +184,7 @@ make e2e                      # tests Playwright (Python) sur https://localhost 
 
 ### Intégration continue
 
-`.github/workflows/ci.yml` tourne à chaque pull request et à chaque push sur `main` et `v2` (cahier §12.3) : lint, formatage et types ; tests avec seuils de couverture ; dérive du client d’API ; sécurité (gitleaks sur tout l’historique, pip-audit, npm audit, Trivy sur le dépôt et sur les images, échec sur toute vulnérabilité haute ou critique) ; construction des images Docker ; pile complète puis tests Playwright. Les dépendances pip, npm, Playwright et les couches Docker sont mises en cache.
+`.github/workflows/ci.yml` tourne à chaque pull request et à chaque push sur `main` (cahier §12.3) : lint, formatage et types ; tests avec seuils de couverture ; dérive du client d’API ; sécurité (gitleaks sur tout l’historique, pip-audit, npm audit, Trivy sur le dépôt et sur les images, échec sur toute vulnérabilité haute ou critique) ; construction des images Docker ; pile complète puis tests Playwright. Les dépendances pip, npm, Playwright et les couches Docker sont mises en cache.
 
 L’API expose `/api/health` ; le schéma OpenAPI et Swagger UI (`/api/schema`, `/api/docs`) sont actifs en développement et désactivés en production sauf si `API_DOCS_ENABLED=true`. Les URL de l’API ne se terminent jamais par `/`.
 

@@ -114,10 +114,10 @@ check-begin:
 
 check-all: lint test-backend test-ai test-infra bundle-size
 
-check-fast: test-db $(FE_STAMP) ## Quick check of what changed since origin/v2 (no coverage gates, no stamp)
+check-fast: test-db $(FE_STAMP) ## Quick check of what changed since origin/main (no coverage gates, no stamp)
 	@sh scripts/check-fast.sh "$(VENV_PY)" "$(PRE_COMMIT)"
 
-check-task: test-db $(FE_STAMP) ## Per-task gate: lint, types and tests of what changed since origin/v2, then stamp
+check-task: test-db $(FE_STAMP) ## Per-task gate: lint, types and tests of what changed since origin/main, then stamp
 	@sh scripts/check-task.sh "$(VENV_PY)" "$(PRE_COMMIT)" "$(MAKE)"
 
 check-stamp: ## Is the last green make check / check-task still valid? (STAMP VALID / STAMP STALE / NO STAMP)

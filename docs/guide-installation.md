@@ -51,7 +51,7 @@ Sans Ollama natif, un conteneur facultatif existe : `docker compose --profile ol
 ```bash
 git clone https://github.com/Mouadx07/cabinet-medical.git medicab
 cd medicab
-git checkout v2
+git checkout main
 make up
 ```
 

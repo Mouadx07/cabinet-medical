@@ -1,5 +1,5 @@
 # MediCAB pipeline (T-06, cahier §12.3, CA-07, ENF-08, ENF-09, ENF-29).
-# Runs on every pull request and on pushes to main / v2. No deploy step (D-36).
+# Runs on every pull request and on pushes to main. No deploy step (D-36).
 # Lighthouse CI (T-58, ENF-17) runs on main and on pull requests (§12.3 step 7, §13); image
 # publication on main comes later. k6 runs on demand before the acceptance run (§12.3, D-36).
 name: CI
@@ -7,7 +7,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, v2]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:

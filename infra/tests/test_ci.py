@@ -41,7 +41,7 @@ def test_ca07_ci_runs_on_every_pull_request(workflow: dict[str, Any]) -> None:
     triggers = workflow.get("on", workflow.get(True))
     assert "pull_request" in triggers
     assert triggers["pull_request"] is None  # every target branch
-    assert set(triggers["push"]["branches"]) >= {"main", "v2"}
+    assert set(triggers["push"]["branches"]) == {"main"}
 
 
 def test_ca07_ci_has_the_six_stages_of_the_pipeline(jobs: dict[str, Any]) -> None:

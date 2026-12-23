@@ -1,5 +1,5 @@
 #!/bin/sh
-# `make check-task`: the per-task gate. Verifies precisely what changed since origin/v2 (commits +
+# `make check-task`: the per-task gate. Verifies precisely what changed since origin/main (commits +
 # working tree + new files); CI runs everything from scratch on every push, and the full
 # `make check` runs once a day and before tagging v1.0.0.
 #   1. API drift check (it regenerates the client), only if the backend or the OpenAPI files changed;
@@ -13,13 +13,13 @@
 # No coverage gates, no bundle size, no `slow` timing tests (CI and make check run them).
 # On success writes the stamp .make-check.ok (scripts/check-stamp.sh, scope "make check-task").
 # Usage: sh scripts/check-task.sh <venv python> <pre-commit command> <make command>
-# CHECK_TASK_BASE overrides the base ref (default origin/v2).
+# CHECK_TASK_BASE overrides the base ref (default origin/main).
 set -u
 
 VENV_PY=$1
 PRE_COMMIT=$2
 MAKE_CMD=${3:-make}
-BASE_REF=${CHECK_TASK_BASE:-origin/v2}
+BASE_REF=${CHECK_TASK_BASE:-origin/main}
 WORKERS=${PYTEST_WORKERS:-4}
 
 cd "$(git rev-parse --show-toplevel)"
