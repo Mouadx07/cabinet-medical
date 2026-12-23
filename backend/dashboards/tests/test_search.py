@@ -139,7 +139,11 @@ def test_ef69_no_role_gets_a_clinical_section(role: Role, patient: Patient):
 def test_d10_responsable_cannot_find_by_phone_or_cin(secretary: User):
     """D-10: no contact data for the Responsable, so no matching on it either: a phone or a
     CIN must not reveal a patient's appointments or invoices (nor rebuild them digit by digit)."""
-    patient = PatientFactory.create(last_name="Kettani", phone="0698765432", cin="BK123456")
+    # Fixed file number: the factory's sequence may give one containing « 0698 », which the
+    # Responsable may search.
+    patient = PatientFactory.create(
+        last_name="Kettani", phone="0698765432", cin="BK123456", file_number="P-1999-00001"
+    )
     AppointmentFactory.create(patient=patient, start=timezone.now() + timedelta(days=1))
     _issued_invoice(secretary, patient)
     manager = _user(Role.RESPONSABLE)
