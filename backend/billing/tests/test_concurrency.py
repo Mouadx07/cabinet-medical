@@ -52,7 +52,7 @@ def _in_thread[T](work: Callable[[], T]) -> T:
     return outcome["value"]
 
 
-def test_ca10_rg22_50_concurrent_emissions_get_50_consecutive_numbers(
+def test_ca10_ef47_rg22_50_concurrent_emissions_get_50_consecutive_numbers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(services, "log", lambda *args, **kwargs: None)

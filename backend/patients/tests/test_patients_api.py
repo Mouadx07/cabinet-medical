@@ -422,7 +422,7 @@ def test_ef15_list_sorts_by_column(client: APIClient) -> None:
     assert _ids(client.get("/api/patients", {"ordering": "birth_date"})) == [str(b.pk), str(a.pk)]
 
 
-def test_ef15_list_filters_by_status_and_coverage(client: APIClient) -> None:
+def test_ef15_ef63_list_filters_by_status_and_coverage(client: APIClient) -> None:
     cnss = PatientFactory.create(coverage_organism="CNSS")
     PatientFactory.create(coverage_organism="CNOPS")
     archived = PatientFactory.create(coverage_organism="CNSS", status=PatientStatus.ARCHIVED)

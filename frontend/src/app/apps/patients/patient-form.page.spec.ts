@@ -183,7 +183,7 @@ describe('PatientFormPage (EF-12 → EF-18, RG-05, RG-06, RG-26, RG-30)', () => 
     vi.restoreAllMocks();
   });
 
-  it('test_ef18_header_shows_identity_age_file_number_and_coverage', async () => {
+  it('test_ef18_ef63_header_shows_identity_age_file_number_and_coverage', async () => {
     await openFile(aPatient({ is_ald: true }));
 
     const header = query(root, '[data-testid="patient-header"]');

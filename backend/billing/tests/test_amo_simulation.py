@@ -104,7 +104,7 @@ def test_ef64_rounding_is_half_up(patient: Patient, make_invoice: Callable[..., 
     assert result["reimbursed"] == D("28.46")
 
 
-def test_ef64_ald_patient_uses_ald_rate(
+def test_ef63_ef64_ald_patient_uses_ald_rate(
     patient: Patient, consultation_act: Act, make_invoice: Callable[..., Invoice]
 ) -> None:
     cover(patient, "CNSS", ald=True)
@@ -231,7 +231,7 @@ def test_ef64_to_verify_propagates(
     assert checked["to_verify"] is False
 
 
-def test_ef64_simulation_api_response(
+def test_ef63_ef64_simulation_api_response(
     patient: Patient,
     consultation_act: Act,
     make_invoice: Callable[..., Invoice],

@@ -61,19 +61,30 @@ Chaque push sur `v2` exécute la même porte, plus les analyses de sécurité (g
 
 ## 3. Exigences sans test nommé
 
-La matrice liste 15 exigences qu’aucun nom de test ne cite. Preuve retenue pour chacune :
+La matrice liste 12 exigences qu’aucun nom de test ne cite : six ont une autre preuve, ci-dessous, et six sont des perspectives (Lot 3), à la suite.
 
-| Exigence                                 | Preuve ou statut                                                                                                                                                                                                                                                         |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| EF-47 Numérotation des factures          | Prouvée par les tests RG-22 (`test_rg22_*`) et CA-10, qui portent la même règle.                                                                                                                                                                                         |
-| EF-63 Couverture du patient              | Prouvée par les tests EF-64 de la simulation AMO (organisme, n° d’immatriculation, ALD) et `test_ef15_list_filters_by_status_and_coverage`.                                                                                                                              |
-| ENF-07 Injections                        | ORM uniquement (seul SQL direct : `SELECT 1` constant du contrôle de santé) ; aucun `innerHTML` ; deux `bypassSecurityTrustResourceUrl` sur des URL `blob:` créées par l’application (aperçu PDF). Checklist ASVS V5 : 22 points conformes ([`asvs-l1.md`](asvs-l1.md)). |
-| ENF-15 Bundle initial                    | Contrôlé à chaque `make check` et en CI (`check-bundle-size.mjs`, échec au-delà de 500 Ko) ; 67,5 Ko mesurés le 06/12/2026 ([`performance.md`](performance.md)), 67,7 Ko à la porte `make check` du 21/12/2026.                                                          |
-| ENF-21 Navigateurs                       | **Partiel** : tests e2e et Lighthouse sur Chromium (Chrome, Edge). Firefox et Safari ne sont pas testés automatiquement : contrôle manuel des parcours de la démonstration à faire avant la livraison.                                                                   |
-| ENF-30 Décisions                         | Fiches ADR 0001 à 0004 dans [`docs/adr/`](../adr/) ; décisions du projet D-01 à D-66 dans `docs/DECISIONS.md`.                                                                                                                                                           |
-| CA-13, CA-14                             | Rapports cités au § 2.                                                                                                                                                                                                                                                   |
-| EF-67, EF-68, EF-70, EF-71, EF-73, EF-75 | Lot 3 non réalisé (notifications temps réel, CIM-10, double authentification, vérification d’ordonnance, arabe, réservation en ligne).                                                                                                                                   |
-| ENF-26 Supervision                       | Lot 3, planifié (T-64, D-66), non réalisé à la date du rapport.                                                                                                                                                                                                          |
+| Exigence              | Preuve ou statut                                                                                                                                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ENF-07 Injections     | ORM uniquement (seul SQL direct : `SELECT 1` constant du contrôle de santé) ; aucun `innerHTML` ; deux `bypassSecurityTrustResourceUrl` sur des URL `blob:` créées par l’application (aperçu PDF). Checklist ASVS V5 : 22 points conformes ([`asvs-l1.md`](asvs-l1.md)). |
+| ENF-15 Bundle initial | Contrôlé à chaque `make check` et en CI (`check-bundle-size.mjs`, échec au-delà de 500 Ko) ; 67,5 Ko mesurés le 06/12/2026 ([`performance.md`](performance.md)), 67,7 Ko à la porte `make check` du 21/12/2026.                                                          |
+| ENF-21 Navigateurs    | **Partiel** : tests e2e et Lighthouse sur Chromium (Chrome, Edge). Firefox et Safari ne sont pas testés automatiquement : contrôle manuel des parcours de la démonstration à faire avant la livraison.                                                                   |
+| ENF-30 Décisions      | Fiches ADR 0001 à 0004 dans [`docs/adr/`](../adr/) ; décisions du projet D-01 à D-66 dans `docs/DECISIONS.md`.                                                                                                                                                           |
+| CA-13, CA-14          | Rapports cités au § 2.                                                                                                                                                                                                                                                   |
+
+### Perspectives (Lot 3)
+
+Ces exigences « Could » ne sont pas réalisées dans la version livrée ; aucun test ne les couvre.
+
+| Exigence | Intitulé                              | Module |
+| -------- | ------------------------------------- | ------ |
+| EF-67    | Notifications internes en temps réel  | M-17   |
+| EF-68    | Codage CIM-10                         | M-18   |
+| EF-70    | Double authentification (TOTP)        | M-19   |
+| EF-71    | Vérification d’ordonnance par QR code | M-19   |
+| EF-73    | Interface en arabe (RTL)              | M-20   |
+| EF-75    | Réservation en ligne                  | M-22   |
+
+Du Lot 3, la prévision des absences (EF-74) et la supervision (ENF-26) sont réalisées et testées.
 
 ## 4. Défauts ouverts à la livraison
 
@@ -81,7 +92,6 @@ La matrice liste 15 exigences qu’aucun nom de test ne cite. Preuve retenue pou
 | ---- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | A-04 | Mineure                | URL de plus de 4 Ko : gunicorn répond par une page HTML 414 au lieu du format d’erreur JSON                                                                                                                        | Documentée ([`anomalies.md`](anomalies.md))                                  |
 | A-06 | Cosmétique             | Agenda à nombreux médecins : le lien « +N autres » de FullCalendar peut chevaucher un événement                                                                                                                    | Documentée                                                                   |
-| R-01 | Mineure                | Santé du système (EF-56) affiche la version `0.1.0` : `APP_VERSION` n’est renseignée nulle part (tag `v1.0.0` posé)                                                                                                | À corriger avec le tag `v1.1.0` (T-61)                                       |
 | R-02 | Mineure (exploitation) | `make backup` dont la sortie est redirigée vers un tube (`make backup \| tail`) ne rend pas la main : l’agent gpg lancé par le chiffrement garde le tube ouvert. La sauvegarde elle-même est complète et vérifiée. | Contournement : ne pas rediriger vers un tube, ou `gpgconf --kill gpg-agent` |
 
 Aucun défaut bloquant ni majeur ouvert.

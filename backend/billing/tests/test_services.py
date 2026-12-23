@@ -196,26 +196,26 @@ def test_ef46_consultation_of_another_patient_rejected(
 # --- RG-22 numbering --------------------------------------------------------------------------
 
 
-def test_rg22_draft_has_no_number(make_invoice: MakeInvoice) -> None:
+def test_ef47_rg22_draft_has_no_number(make_invoice: MakeInvoice) -> None:
     invoice = make_invoice()
     assert invoice.number is None and invoice.status == InvoiceStatus.DRAFT
 
 
-def test_rg22_issue_numbers_consecutively(make_invoice: MakeInvoice) -> None:
+def test_ef47_rg22_issue_numbers_consecutively(make_invoice: MakeInvoice) -> None:
     year = timezone.localdate().year
     numbers = [str(make_invoice(issued=True).number) for _ in range(3)]
     first = int(numbers[0][-5:])
     assert numbers == [f"FAC-{year}-{first + n:05d}" for n in range(3)]
 
 
-def test_rg22_numbers_restart_each_year() -> None:
+def test_ef47_rg22_numbers_restart_each_year() -> None:
     assert services.next_invoice_number(2031) == "FAC-2031-00001"
     assert services.next_invoice_number(2031) == "FAC-2031-00002"
     assert services.next_invoice_number(2032) == "FAC-2032-00001"
     assert services.next_credit_note_number(2032) == "AV-2032-00001"  # its own sequence
 
 
-def test_rg22_failed_issue_gives_its_number_back(
+def test_ef47_rg22_failed_issue_gives_its_number_back(
     make_invoice: MakeInvoice, secretary: User
 ) -> None:
     first = make_invoice(issued=True)
